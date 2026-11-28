@@ -137,6 +137,7 @@ class FileEditCacheInvalidationTest extends BaseT
     }
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         foreach($this->arrFileIds as $fileId) {

@@ -13,6 +13,7 @@ class UserCollection extends BaseServiceEntityCollection
     protected array $arrTopEmailProviders = [];
 
 
+    #[\Override]
     public function getRepository() : UserRepository { return $this->em->getRepository(UserEntity::class); }
 
 

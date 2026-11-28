@@ -81,6 +81,7 @@ class TagEditorCollection extends TagCollection
     }
 
 
+    #[\Override]
     public function createService(?TagEntity $entity = null) : TagEditor
     {
         return $this->factory->createTagEditor($entity);

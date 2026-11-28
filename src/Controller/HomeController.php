@@ -37,6 +37,7 @@ class HomeController extends BaseController
     }
 
 
+    #[\Override]
     protected function buildHtmlNumPage(?int $page) : Response|string
     {
         $mainArticleCollection = $this->factory->createArticleCollection()->loadLatestPublished($page);

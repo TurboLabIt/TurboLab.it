@@ -31,7 +31,7 @@ class NewsletterController extends BaseController
 
     public function __construct(
         protected Encryptor $encryptor, protected User $user, protected EntityManagerInterface $entityManager,
-        RequestStack $requestStack, protected FrontendHelper $frontendHelper
+        RequestStack $requestStack, #[\Override] protected FrontendHelper $frontendHelper
     )
     {
         $this->request = $requestStack->getCurrentRequest();

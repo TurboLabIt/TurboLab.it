@@ -57,6 +57,7 @@ class ArticleAuthorCollection extends BaseArticleCollection
 
 
     // every publishing status, drafts and KO included. Reserve it to editors (see AuthorContoller)
+    #[\Override]
     public function loadAll(?int $page = 1) : static
     {
         $userEntity = $this->author->getEntity();

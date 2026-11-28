@@ -69,5 +69,6 @@ class ImageEditorCollection extends BaseImageCollection
     }
 
 
+    #[\Override]
     public function createService(?ImageEntity $entity = null) : ImageEditor { return $this->factory->createImageEditor($entity); }
 }

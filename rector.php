@@ -21,6 +21,7 @@ use Rector\PHPUnit\CodeQuality\Rector\Class_\YieldDataProviderRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\AddInstanceofAssertForNullableArgumentRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\AddInstanceofAssertForNullableInstanceRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\DataProviderArrayItemsNewLinedRector;
+use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\NoSetupWithParentCallOverrideRector;
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEmptyNullableObjectToAssertInstanceofRector;
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\StringCastAssertStringContainsStringRector;
 use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTestsRector;
@@ -91,6 +92,8 @@ return RectorConfig::configure()
         // the project has no declare(strict_types=1): a decision for the whole codebase, not for the files Rector can prove
         SafeDeclareStrictTypesRector::class,
         DeclareStrictTypesTestsRector::class,
+        // strips #[\Override] from setUp()/tearDown(), which PHPStan requires (checkMissingOverrideMethodAttribute)
+        NoSetupWithParentCallOverrideRector::class,
         // wrong here
         AbsolutizeRequireAndIncludePathRector::class,           // tests/bootstrap.php resolves its paths from the project root
         DirnameDirConcatStringToDirectStringPathRector::class,

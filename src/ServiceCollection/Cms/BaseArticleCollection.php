@@ -11,6 +11,7 @@ abstract class BaseArticleCollection extends BaseServiceEntityCollection
 {
     const string ENTITY_CLASS = Article::ENTITY_CLASS;
 
+    #[\Override]
     public function getRepository() : ArticleRepository { return $this->em->getRepository(ArticleEntity::class); }
 
     public function createService(?ArticleEntity $entity = null) : Article { return $this->factory->createArticle($entity); }

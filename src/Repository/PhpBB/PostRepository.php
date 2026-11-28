@@ -15,6 +15,7 @@ class PostRepository extends BasePhpBBRepository
     const string DEFAULT_INDEXED_BY = 't.id';
 
 
+    #[\Override]
     protected function getQueryBuilder() : QueryBuilder
     {
         return

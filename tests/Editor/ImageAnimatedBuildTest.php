@@ -45,6 +45,7 @@ class ImageAnimatedBuildTest extends BaseT
     private int $previousWaitSeconds = 0;
 
 
+    #[\Override]
     protected function setUp() : void
     {
         parent::setUp();
@@ -54,6 +55,7 @@ class ImageAnimatedBuildTest extends BaseT
     }
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         new ReflectionProperty(Image::class, 'buildFileExtension')->setValue(null, $this->previousBuildFormat);

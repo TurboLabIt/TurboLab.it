@@ -75,9 +75,11 @@ class Topic extends BaseEntity
     }
 
 
+    #[\Override]
     public function getId() : ?int { return $this->id; }
 
 
+    #[\Override]
     public function getTitle() : ?string { return $this->title; }
 
     public function setTitle(string $title) : static

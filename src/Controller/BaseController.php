@@ -50,6 +50,7 @@ abstract class BaseController extends AbstractController
      * Narrows Symfony's ?UserInterface: phpBBCookiesAuthenticator is the only authenticator,
      * so the token can only ever hold a phpBB User entity (App\Service\User is getCurrentUser()).
      */
+    #[\Override]
     protected function getUser() : ?UserEntity
     {
         $user = parent::getUser();

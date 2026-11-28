@@ -75,5 +75,6 @@ class FileEditorCollection extends FileCollection
     }
 
 
+    #[\Override]
     public function createService(?FileEntity $entity = null) : FileEditor { return $this->factory->createFileEditor($entity); }
 }

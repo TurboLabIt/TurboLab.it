@@ -42,6 +42,7 @@ abstract class BaseT extends WebTestCase
     protected static ?Crawler $crawler;
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         self::ensureKernelShutdown();

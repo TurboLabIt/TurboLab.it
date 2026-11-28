@@ -12,6 +12,7 @@ class TopicCollection extends BaseServiceEntityCollection
     const string ENTITY_CLASS = TopicService::ENTITY_CLASS;
 
 
+    #[\Override]
     public function getRepository() : TopicRepository { return $this->em->getRepository(TopicEntity::class); }
 
 

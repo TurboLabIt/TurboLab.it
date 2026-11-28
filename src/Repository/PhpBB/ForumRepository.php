@@ -14,6 +14,7 @@ class ForumRepository extends BasePhpBBRepository
     ];
 
 
+    #[\Override]
     protected function getQueryBuilder() : QueryBuilder
     {
         return

@@ -44,6 +44,7 @@ class Forum extends BaseEntity
     protected ?int $last_post_time = null;
 
 
+    #[\Override]
     public function getId() : ?int
     {
         return $this->id;

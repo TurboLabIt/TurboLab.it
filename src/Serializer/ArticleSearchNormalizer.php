@@ -15,18 +15,21 @@ class ArticleSearchNormalizer implements NormalizerInterface
     ) {}
 
 
+    #[\Override]
     public function getSupportedTypes(?string $format): array
     {
         return [ArticleEntity::class => true];
     }
 
 
+    #[\Override]
     public function supportsNormalization($data, ?string $format = null, array $context = []): bool
     {
         return $data instanceof ArticleEntity && in_array('searchable', $context['groups'] ?? [], true);
     }
 
 
+    #[\Override]
     public function normalize(mixed $data, ?string $format = null, array $context = []): array
     {
         $normalizedData = $this->normalizer->normalize($data, $format, $context);

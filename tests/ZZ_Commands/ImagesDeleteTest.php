@@ -118,6 +118,7 @@ class ImagesDeleteTest extends BaseT
     }
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         // the articles first, and their junctions with them

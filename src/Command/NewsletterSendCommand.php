@@ -34,6 +34,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
 
 
     public function __construct(
+        #[\Override]
         protected ParameterBagInterface $parameters,
         protected ArticleCollection $articleCollection, protected TopicCollection $topicCollection,
         protected Newsletter $newsletter
@@ -45,6 +46,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
     }
 
 
+    #[\Override]
     protected function configure() : void
     {
         parent::configure();
@@ -56,6 +58,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
     }
 
 
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output) : int
     {
         parent::execute($input, $output);
@@ -256,6 +259,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
     }
 
 
+    #[\Override]
     protected function buildItemTitle(mixed $key, mixed $item) : string
     {
         return "[$key] " . $item->getUsername() . " <" . $item->getEmail() . ">";

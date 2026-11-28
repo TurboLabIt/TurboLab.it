@@ -20,6 +20,7 @@ class Post extends BaseServiceEntity
     public function __construct(protected Factory $factory) { $this->clear(); }
 
 
+    #[\Override]
     public function getTitle() : ?string
     {
         // this returns: Commenti a &quot;Ricevere &quot;TurboLab.it&quot; via email: Come dis/iscriversi dalla newsletter&quot;

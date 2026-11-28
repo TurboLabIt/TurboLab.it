@@ -22,6 +22,7 @@ class TimestampDiffFunction extends FunctionNode
     protected Node $end;
 
 
+    #[\Override]
     public function parse(Parser $parser) : void
     {
         $parser->match(TokenType::T_IDENTIFIER);
@@ -43,6 +44,7 @@ class TimestampDiffFunction extends FunctionNode
     }
 
 
+    #[\Override]
     public function getSql(SqlWalker $sqlWalker) : string
     {
         return

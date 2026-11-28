@@ -10,7 +10,7 @@ use TurboLabIt\Encryptor\Encryptor;
 class UserUrlGenerator extends UrlGenerator
 {
     public function __construct(
-        protected ForumUrlGenerator $forumUrlGenerator, protected UrlGeneratorInterface $symfonyUrlGenerator,
+        protected ForumUrlGenerator $forumUrlGenerator, #[\Override] protected UrlGeneratorInterface $symfonyUrlGenerator,
         protected Encryptor $encryptor
     ) {}
 

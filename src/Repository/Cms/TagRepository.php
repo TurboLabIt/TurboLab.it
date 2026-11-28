@@ -15,6 +15,7 @@ class TagRepository extends BaseRepository
     const SortDirection DEFAULT_ORDER_DIRECTION = SortDirection::Ascending;
 
 
+    #[\Override]
     protected function getQueryBuilderComplete() : QueryBuilder
     {
         return

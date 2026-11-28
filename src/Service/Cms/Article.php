@@ -70,6 +70,7 @@ class Article extends BaseCmsService
     public function __construct(protected Factory $factory) { $this->clear(); }
 
 
+    #[\Override]
     public function clear() : static
     {
         parent::clear();
@@ -459,6 +460,7 @@ class Article extends BaseCmsService
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="*** 🛋️ Text ***">
+    #[\Override]
     public function getTitle() : ?string
     {
         if( $this->isListable() ) {

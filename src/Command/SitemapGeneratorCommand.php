@@ -62,6 +62,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         protected Environment $twig, protected ProjectDir $projectDir,
         protected Filesystem $filesystem,
         protected ForumUrlGenerator $forumUrlGenerator, protected UrlGeneratorInterface $symfonyUrlGenerator,
+        #[\Override]
         protected ParameterBagInterface $parameters
     )
     {
@@ -69,6 +70,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
     }
 
 
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output) : int
     {
         parent::execute($input, $output);

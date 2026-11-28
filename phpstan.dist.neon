@@ -4,6 +4,9 @@ includes:
 
 parameters:
     level: 6
+    ## an override carries #[\Override] (methods; properties too on PHP 8.5): a parent member renamed or removed,
+    ## in Symfony or in one of our packages, then fails at compile time instead of leaving dead code behind
+    checkMissingOverrideMethodAttribute: true
     paths:
         - bin/
         - config/

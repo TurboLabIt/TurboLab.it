@@ -152,6 +152,7 @@ class TagCollection extends BaseServiceEntityCollection
     }
 
 
+    #[\Override]
     public function getRepository() : TagRepository { return $this->em->getRepository(TagEntity::class); }
 
     public function createService(?TagEntity $entity = null) : TagService { return $this->factory->createTag($entity); }

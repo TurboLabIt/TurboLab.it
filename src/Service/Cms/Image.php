@@ -690,6 +690,7 @@ class Image extends BaseCmsService
     }
 
 
+    #[\Override]
     public function getTitle(): ?string
     {
         $title = (string)parent::getTitle();

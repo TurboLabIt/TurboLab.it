@@ -121,6 +121,7 @@ class User extends BaseEntity implements UserInterface
     }
 
 
+    #[\Override]
     public function getId() : ?int { return $this->user_id; }
 
     public function setId(int $id) : static
@@ -256,6 +257,7 @@ class User extends BaseEntity implements UserInterface
      *
      * @see UserInterface
      */
+    #[\Override]
     public function getUserIdentifier() : string { return (string)$this->username; }
 
 
@@ -275,6 +277,7 @@ class User extends BaseEntity implements UserInterface
     /**
      * @see UserInterface
      */
+    #[\Override]
     public function getRoles() : array
     {
         $roles = $this->roles;

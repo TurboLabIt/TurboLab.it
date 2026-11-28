@@ -239,6 +239,7 @@ class ArticleNewSponsorFormatTest extends BaseT
     }
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         $conn = $this->getConnection();

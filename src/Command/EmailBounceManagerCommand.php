@@ -37,13 +37,15 @@ class EmailBounceManagerCommand extends AbstractBaseCommand
 
 
     public function __construct(
-        protected array $arrConfig, protected ParameterBagInterface $parameters, protected UserRepository $userRepository
+        #[\Override]
+        protected array $arrConfig, #[\Override] protected ParameterBagInterface $parameters, protected UserRepository $userRepository
     )
     {
         parent::__construct($arrConfig);
     }
 
 
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output) : int
     {
         parent::execute($input, $output);
@@ -124,6 +126,7 @@ class EmailBounceManagerCommand extends AbstractBaseCommand
     }
 
 
+    #[\Override]
     protected function buildItemTitle(mixed $key, mixed $item) : string
     {
         $date       = $item->getDate()->toDate()->format("Y-m-d H:i:s");
@@ -134,6 +137,7 @@ class EmailBounceManagerCommand extends AbstractBaseCommand
     }
 
 
+    #[\Override]
     protected function iteratorSkipCondition(mixed $key, mixed $item) : bool
     {
         $subject = (string)$item->getSubject();

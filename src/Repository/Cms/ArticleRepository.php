@@ -34,6 +34,7 @@ class ArticleRepository extends BaseRepository
 
 
     //<editor-fold defaultstate="collapsed" desc="*** 👷 Query Builders ***">
+    #[\Override]
     protected function getQueryBuilderComplete() : QueryBuilder
     {
         return

@@ -15,10 +15,12 @@ use Throwable;
  */
 class WebDebugToolbarExtension extends AbstractDataCollector
 {
+    #[\Override]
     public function collect(Request $request, Response $response, ?Throwable $exception = null) : void
     {
         // Nothing to collect: the toolbar item is a static template.
     }
 
+    #[\Override]
     public static function getTemplate() : ?string { return 'dev/web-debug-toolbar-extension.html.twig'; }
 }

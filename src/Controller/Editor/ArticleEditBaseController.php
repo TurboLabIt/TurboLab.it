@@ -21,10 +21,13 @@ use Twig\Environment;
 abstract class ArticleEditBaseController extends BaseController
 {
     public function __construct(
-        protected Factory $factory, protected TagAwareCacheInterface $cache,
+        #[\Override]
+        protected Factory $factory, #[\Override] protected TagAwareCacheInterface $cache,
         protected ArticleEditor $articleEditor, protected ArticleSentinel $sentinel,
         RequestStack $requestStack,
-        protected FrontendHelper $frontendHelper, protected CsrfTokenManagerInterface $csrfTokenManager,
+        #[\Override]
+        protected FrontendHelper $frontendHelper, #[\Override] protected CsrfTokenManagerInterface $csrfTokenManager,
+        #[\Override]
         protected Environment $twig
     )
     {

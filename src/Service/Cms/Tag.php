@@ -144,6 +144,7 @@ class Tag extends BaseCmsService
     //</editor-fold>
 
 
+    #[\Override]
     public function loadByTitle(string $title) : static
     {
         $this->clear();

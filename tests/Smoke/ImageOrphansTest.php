@@ -183,6 +183,7 @@ class ImageOrphansTest extends BaseT
                 parent::__construct($factory);
             }
 
+            #[\Override]
             public function loadOrphans() : static
             {
                 if( empty($this->arrImageIds) ) {

@@ -123,6 +123,7 @@ class FileCollection extends BaseServiceEntityCollection
     }
 
 
+    #[\Override]
     public function getRepository() : FileRepository { return $this->em->getRepository(FileEntity::class); }
 
     public function createService(?FileEntity $entity = null) : FileService

@@ -50,7 +50,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
 
 
     public function __construct(
-        protected EntityManagerInterface $em, protected ParameterBagInterface $parameters,
+        protected EntityManagerInterface $em, #[\Override] protected ParameterBagInterface $parameters,
         protected ArticleCollection $articleCollection, protected YouTubeChannelApi $YouTubeChannel,
         protected TelegramMessenger $telegram, protected FacebookPageMessenger $facebook,
         protected TwitterMessenger $twitter, protected LinkedInPageMessenger $linkedIn
@@ -61,6 +61,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
     }
 
 
+    #[\Override]
     protected function configure() : void
     {
         parent::configure();
@@ -77,6 +78,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
     }
 
 
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output) : int
     {
         parent::execute($input, $output);

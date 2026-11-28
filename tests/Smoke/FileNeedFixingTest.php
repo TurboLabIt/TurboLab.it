@@ -181,6 +181,7 @@ class FileNeedFixingTest extends BaseT
     }
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         if( !empty($this->reportsDir) && is_dir($this->reportsDir) ) {
@@ -220,6 +221,7 @@ class FileNeedFixingTest extends BaseT
 
             public function __construct(private readonly string $reportsDir) {}
 
+            #[\Override]
             public function getVarDirFromFilePath(array|string $filePath) : string
             {
                 return $this->reportsDir . implode(DIRECTORY_SEPARATOR, (array)$filePath);
@@ -235,6 +237,7 @@ class FileNeedFixingTest extends BaseT
                 parent::__construct($factory);
             }
 
+            #[\Override]
             public function loadOrphans() : static
             {
                 return $this->foundSomething ? $this->load(File::ID_LOGO) : $this->setEntities([]);

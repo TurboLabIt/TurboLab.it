@@ -26,7 +26,7 @@ class UserRepository extends BasePhpBBRepository
     protected ?array $arrPhpBBSessionConfig = null;
 
 
-    public function __construct(protected array $arrConfig, ManagerRegistry $registry, private readonly ManagerRegistry $managerRegistry)
+    public function __construct(#[\Override] protected array $arrConfig, ManagerRegistry $registry, private readonly ManagerRegistry $managerRegistry)
     {
         parent::__construct($arrConfig, $registry);
     }

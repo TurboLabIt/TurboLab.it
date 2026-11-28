@@ -11,6 +11,7 @@ class TLINamingStrategy extends UnderscoreNamingStrategy
         { parent::__construct(); }
 
 
+    #[\Override]
     public function classToTableName($className) : string
     {
         // this returns "article", "article_author", "user", "topic", ...

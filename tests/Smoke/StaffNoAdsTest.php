@@ -160,6 +160,7 @@ class StaffNoAdsTest extends BaseT
     private function fakeSessionId(int $userId) : string { return md5(self::class . $userId); }
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         $conn = $this->getConnection();

@@ -15,7 +15,7 @@ class Mailer extends \TurboLabIt\BaseCommand\Service\Mailer
     public function __construct(
         array $arrConfig,
         protected ForumUrlGenerator $forumUrlGenerator,
-        MailerInterface $mailer, ProjectDir $projectDir, protected ParameterBagInterface $parameters
+        MailerInterface $mailer, ProjectDir $projectDir, #[\Override] protected ParameterBagInterface $parameters
     )
     {
         parent::__construct($mailer, $projectDir, $parameters, $arrConfig);

@@ -34,6 +34,7 @@ class ImageUploadAnimationLimitsTest extends BaseT
     private array $tmpFiles = [];
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         foreach($this->tmpFiles as $file) {

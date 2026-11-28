@@ -24,6 +24,7 @@ class NewsController extends BaseController
         { return $this->tliStandardControllerResponse(["app_news"], $page); }
 
 
+    #[\Override]
     protected function buildHtmlNumPage(?int $page) : Response|string
     {
         $articleCollection = $this->factory->createArticleCollection()->loadLatestNewsPublished($page);

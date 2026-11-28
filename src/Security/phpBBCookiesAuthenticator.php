@@ -34,6 +34,7 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
      * used for the request. Returning `false` will cause this authenticator
      * to be skipped.
      */
+    #[\Override]
     public function supports(Request $request) : ?bool
     {
         $route = $request->attributes->get('_route');
@@ -99,6 +100,7 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
     }
 
 
+    #[\Override]
     public function authenticate(Request $request) : Passport
     {
         /**
@@ -119,6 +121,7 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
     }
 
 
+    #[\Override]
     public function onAuthenticationSuccess(Request $request, TokenInterface $token, string $firewallName) : ?Response
     {
         // on success, let the request continue
@@ -126,6 +129,7 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
     }
 
 
+    #[\Override]
     public function onAuthenticationFailure(Request $request, AuthenticationException $exception) : ?Response
     {
         $currentUser = $this->security->getUser();

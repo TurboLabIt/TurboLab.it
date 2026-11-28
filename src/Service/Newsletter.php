@@ -52,7 +52,7 @@ class Newsletter extends Mailer
         protected UserCollection $userCollection, protected Factory $factory,
         protected UrlGeneratorInterface $urlGenerator, protected Encryptor $encryptor,
         protected Environment $twig, protected TelegramMessenger $alertMessenger,
-        MailerInterface $mailer, ProjectDir $projectDir, protected ParameterBagInterface $parameters,
+        MailerInterface $mailer, ProjectDir $projectDir, #[\Override] protected ParameterBagInterface $parameters,
         protected Image $spotlight, protected ArticleEditor $articleOnTheWebEditor
     )
     {

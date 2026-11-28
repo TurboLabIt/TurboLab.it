@@ -39,9 +39,11 @@ class Post extends BaseEntity
     protected ?int $postTime = null;
 
 
+    #[\Override]
     public function getId() : ?int { return $this->id; }
 
 
+    #[\Override]
     public function getTitle() : ?string { return $this->title; }
 
     public function setTitle(string $title) : static

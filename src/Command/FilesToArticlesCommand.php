@@ -48,6 +48,7 @@ class FilesToArticlesCommand extends AbstractBaseCommand
     }
 
 
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output) : int
     {
         parent::execute($input, $output);

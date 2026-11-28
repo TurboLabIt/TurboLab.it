@@ -188,6 +188,7 @@ class FileReplaceTest extends BaseT
     }
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         static::ensureKernelShutdown();

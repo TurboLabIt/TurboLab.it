@@ -180,6 +180,7 @@ class ArticleNewCsrfTest extends BaseT
     }
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         $conn = $this->getConnection();

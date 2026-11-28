@@ -33,6 +33,7 @@ class CacheWarmer implements CacheWarmerInterface
     ) {}
 
 
+    #[\Override]
     public function warmUp(string $cacheDir, ?string $buildDir = null) : array
     {
         if(PHP_SAPI === 'cli') {
@@ -61,6 +62,7 @@ class CacheWarmer implements CacheWarmerInterface
     }
 
 
+    #[\Override]
     public function isOptional() : bool { return true; }
 
 

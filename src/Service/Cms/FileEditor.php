@@ -311,6 +311,7 @@ class FileEditor extends File
     }
 
 
+    #[\Override]
     public function clear() : static
     {
         $this->previousFilePath = null;
@@ -318,6 +319,7 @@ class FileEditor extends File
     }
 
 
+    #[\Override]
     public function setEntity(?FileEntity $entity = null): static
     {
         parent::setEntity($entity);

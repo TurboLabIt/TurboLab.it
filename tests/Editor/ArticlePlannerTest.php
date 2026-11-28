@@ -176,6 +176,7 @@ class ArticlePlannerTest extends BaseT
     }
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         foreach($this->arrArticles as $article) {

@@ -58,6 +58,7 @@ class TagAggregatorCommand extends AbstractBaseCommand
     }
 
 
+    #[\Override]
     protected function execute(InputInterface $input, OutputInterface $output) : int
     {
         parent::execute($input, $output);
@@ -80,6 +81,7 @@ class TagAggregatorCommand extends AbstractBaseCommand
      * @param $id
      * @param $tag Tag
      */
+    #[\Override]
     protected function iteratorSkipCondition(mixed $id, mixed $tag) : bool
     {
         $key = $tag->getTitleComparable();

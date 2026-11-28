@@ -128,6 +128,7 @@ class CommentsTopicModerationBypassTest extends BaseT
     //</editor-fold>
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         foreach($this->arrTopics as $topic) {

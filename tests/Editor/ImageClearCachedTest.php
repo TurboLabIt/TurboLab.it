@@ -28,6 +28,7 @@ class ImageClearCachedTest extends BaseT
     private ?string $previousBuildFormat = null;
 
 
+    #[\Override]
     protected function setUp() : void
     {
         parent::setUp();
@@ -36,6 +37,7 @@ class ImageClearCachedTest extends BaseT
     }
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         new ReflectionProperty(Image::class, 'buildFileExtension')->setValue(null, $this->previousBuildFormat);

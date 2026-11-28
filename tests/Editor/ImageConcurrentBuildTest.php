@@ -29,6 +29,7 @@ class ImageConcurrentBuildTest extends BaseT
     private ?string $tmpFile = null;
 
 
+    #[\Override]
     protected function setUp() : void
     {
         parent::setUp();
@@ -37,6 +38,7 @@ class ImageConcurrentBuildTest extends BaseT
     }
 
 
+    #[\Override]
     protected function tearDown() : void
     {
         new ReflectionProperty(Image::class, 'buildFileExtension')->setValue(null, $this->previousBuildFormat);

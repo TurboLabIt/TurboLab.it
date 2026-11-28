@@ -14,5 +14,6 @@ class ArticleEditorCollection extends BaseArticleCollection
     }
 
 
+    #[\Override]
     public function createService(?ArticleEntity $entity = null) : ArticleEditor { return $this->factory->createArticleEditor($entity); }
 }
