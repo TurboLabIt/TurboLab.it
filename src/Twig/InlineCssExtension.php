@@ -4,23 +4,15 @@ namespace App\Twig;
 use RuntimeException;
 use Symfony\Component\Asset\Packages;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
-use Twig\Extension\AbstractExtension;
-use Twig\TwigFunction;
+use Twig\Attribute\AsTwigFunction;
 
 
-class InlineCssExtension extends AbstractExtension
+class InlineCssExtension
 {
     public function __construct(protected Packages $packages, protected ProjectDir $projectDir) {}
 
 
-    public function getFunctions(): array
-    {
-        return [
-            new TwigFunction('inline_css', [$this, 'inlineCss'], ['is_safe' => ['html']])
-        ];
-    }
-
-
+    #[AsTwigFunction(name: 'inline_css', isSafe: ['html'])]
     public function inlineCss(string $path): string
     {
         $fullPath = $this->packages->getUrl($path);

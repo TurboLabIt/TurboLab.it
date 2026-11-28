@@ -6,7 +6,6 @@ use App\Repository\Cms\ArticleImageRepository;
 use App\Repository\Cms\ImageRepository;
 use App\Service\Cms\Article;
 use App\Service\Cms\Image;
-use App\Service\Entity\Article as ArticleEntity;
 use App\Service\HtmlProcessorForDisplay;
 use App\ServiceCollection\Cms\ArticleCollection;
 use App\ServiceCollection\Cms\ImageCollection;
@@ -29,6 +28,7 @@ use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 )]
 class ImagesToArticlesCommand extends AbstractBaseCommand
 {
+    #[\Override]
     protected bool $allowDryRunOpt          = true;
     protected array $arrArticleMap          = [];
     protected array $arrDeletedJunctions    = [];
@@ -55,7 +55,7 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
         $this->loadAllArticles($this->articles);
 
         $this->fxTitle("🔬 Scanning each article text to determine which images it actually uses....");
-        $this->processItems($this->articles, [$this, 'scanOneArticle']);
+        $this->processItems($this->articles, $this->scanOneArticle(...));
 
 
         $junctions =
@@ -76,11 +76,11 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
 
 
         $this->fxTitle("🚮 Deleting unused junctions....");
-        $this->processItems($junctions, [$this, 'deleteOneJunctionIfUnused']);
+        $this->processItems($junctions, $this->deleteOneJunctionIfUnused(...));
 
 
         $this->fxTitle("🆕 Creating new junctions....");
-        $this->processItems($this->arrArticleMap, [$this, 'createNewJunction']);
+        $this->processItems($this->arrArticleMap, $this->createNewJunction(...));
 
 
         $this->fxTitle("💾 Persisting....");
@@ -92,16 +92,14 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
         $this->fxTitle("📊 Deleted junction(s)...");
         if( !empty($this->arrDeletedJunctions) ) {
 
-            usort($this->arrDeletedJunctions, function(array $arr1, array $arr2) {
-                return $arr1["articleId"] <=> $arr2["articleId"];
-            });
+            usort($this->arrDeletedJunctions, fn(array $arr1, array $arr2) => $arr1["articleId"] <=> $arr2["articleId"]);
 
             $arrDeletedJunctionsForReport =
                 array_map(
                     fn($item) => array_intersect_key($item, array_flip(['articleUrl', 'imageUrl'])), $this->arrDeletedJunctions
                 );
 
-            (new Table($output))
+            new Table($output)
                 ->setHeaders(['Art. URL', 'Img URL'])
                 ->setRows($arrDeletedJunctionsForReport)
                 ->render();
@@ -114,16 +112,14 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
         $this->fxTitle("📊 Created junction(s)...");
         if( !empty($this->arrNewJunctions) ) {
 
-            usort($this->arrNewJunctions, function(array $arr1, array $arr2) {
-                return $arr1["articleId"] <=> $arr2["articleId"];
-            });
+            usort($this->arrNewJunctions, fn(array $arr1, array $arr2) => $arr1["articleId"] <=> $arr2["articleId"]);
 
             $arrCreatedJunctionsForReport =
                 array_map(
                     fn($item) => array_intersect_key($item, array_flip(['articleUrl', 'imageUrl'])), $this->arrNewJunctions
                 );
 
-            (new Table($output))
+            new Table($output)
                 ->setHeaders(['Art. URL', 'Img URL'])
                 ->setRows($arrCreatedJunctionsForReport)
                 ->render();
@@ -165,7 +161,7 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
         }
 
         $imgNodes = $domDoc->getElementsByTagName('img');
-        if( $imgNodes->length == 0 ) {
+        if( $imgNodes->length === 0 ) {
             return $this;
         }
 
@@ -206,7 +202,7 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
         }
 
 
-        $dateCutoff = (new DateTimeImmutable())->modify('-' . ImageRepository::ORPHANS_AFTER_MONTHS . ' months');
+        $dateCutoff = new DateTimeImmutable()->modify('-' . ImageRepository::ORPHANS_AFTER_MONTHS . ' months');
         if( $junction->getUpdatedAt() > $dateCutoff ||  $article->getUpdatedAt() > $dateCutoff ) {
 
             // don't delete "too new" assoc
@@ -285,7 +281,7 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
             $this->arrNewJunctions[] = $logEntry;
 
             $newJunction =
-                (new ArticleImage())
+                new ArticleImage()
                     ->setArticle($article->getEntity())
                     ->setImage($image->getEntity())
                     ->setRanking(0);

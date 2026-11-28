@@ -76,7 +76,7 @@ trait phpBBCookiesAuthenticatorTrait
         }
 
         unset($_COOKIE[static::COOKIE_NO_REMEMBER_ME_WORKAROUND]);
-        setcookie( static::COOKIE_NO_REMEMBER_ME_WORKAROUND, '', time()-3600 );
+        setcookie( static::COOKIE_NO_REMEMBER_ME_WORKAROUND, '', ['expires' => time()-3600] );
         return $this;
     }
     //</editor-fold>

@@ -8,7 +8,6 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\QueryBuilder;
-use Exception;
 use http\Exception\InvalidArgumentException;
 use SortDirection;
 
@@ -47,7 +46,7 @@ class TopicRepository extends BasePhpBBRepository
 
     public function findLatest(?int $num = null) : array
     {
-        $num = $num ?? 10;
+        $num ??= 10;
 
         $qb =
             $this->getQueryBuilderCompleteFromSqlQuery(
@@ -98,7 +97,7 @@ class TopicRepository extends BasePhpBBRepository
 
     public function getRandomComplete(?int $num = null) : array
     {
-        $num = $num ?? 10;
+        $num ??= 10;
 
         $qb =
             $this->getQueryBuilderCompleteFromSqlQuery(
@@ -125,12 +124,10 @@ class TopicRepository extends BasePhpBBRepository
 
         $connection = $this->getEntityManager()->getConnection();
 
-        try {
+        $newTopicId =
+            $connection->transactional(function(Connection $connection) use ($titleForPhpBB, $plainTextBody, $forumId) {
 
-            $newTopicId =
-                $connection->transactional(function(Connection $connection) use ($titleForPhpBB, $plainTextBody, $forumId) {
-
-                    $sqlInsertTopic = "
+                $sqlInsertTopic = "
                         INSERT INTO " . $this->getPhpBBTableName('topics', false) . " SET
                             forum_id                = :forumId,
                             topic_title             = :title,
@@ -146,20 +143,20 @@ class TopicRepository extends BasePhpBBRepository
                             topic_visibility        = :visibility
                     ";
 
-                    $connection->executeQuery($sqlInsertTopic, [
-                        'forumId'           => $forumId,
-                        'title'             => $titleForPhpBB,
+                $connection->executeQuery($sqlInsertTopic, [
+                    'forumId'           => $forumId,
+                    'title'             => $titleForPhpBB,
 
-                        'posterUserId'      => 1,
-                        'posterUserName'    => 'TurboLab.it',
+                    'posterUserId'      => 1,
+                    'posterUserName'    => 'TurboLab.it',
 
-                        'visibility'        => Topic::ITEM_APPROVED
-                    ]);
+                    'visibility'        => Topic::ITEM_APPROVED
+                ]);
 
-                    $newTopicId = $connection->lastInsertId();
+                $newTopicId = $connection->lastInsertId();
 
 
-                    $sqlInsertPost = "
+                $sqlInsertPost = "
                         INSERT INTO " . $this->getPhpBBTableName('posts', false) . " SET
                             topic_id            = :topicId,
                             forum_id            = :forumId,
@@ -179,22 +176,22 @@ class TopicRepository extends BasePhpBBRepository
                             enable_magic_url    = 1
                     ";
 
-                    $connection->executeQuery($sqlInsertPost, [
-                        'topicId'           => $newTopicId,
-                        'forumId'           => $forumId,
-                        'title'             => $titleForPhpBB,
+                $connection->executeQuery($sqlInsertPost, [
+                    'topicId'           => $newTopicId,
+                    'forumId'           => $forumId,
+                    'title'             => $titleForPhpBB,
 
-                        'posterUserId'      => 1,
-                        'posterUserName'    => 'TurboLab.it',
+                    'posterUserId'      => 1,
+                    'posterUserName'    => 'TurboLab.it',
 
-                        'body'              => trim(strip_tags($plainTextBody)),
-                        'visibility'        => Topic::ITEM_APPROVED
-                    ]);
+                    'body'              => trim(strip_tags($plainTextBody)),
+                    'visibility'        => Topic::ITEM_APPROVED
+                ]);
 
-                    $postId = $connection->lastInsertId();
+                $postId = $connection->lastInsertId();
 
 
-                    $sqlUpdateTopic = "
+                $sqlUpdateTopic = "
                         UPDATE " . $this->getPhpBBTableName('topics', false) . " SET
                             topic_first_post_id     = :postId,
                             topic_last_post_id      = :postId,
@@ -202,13 +199,13 @@ class TopicRepository extends BasePhpBBRepository
                         WHERE topic_id = :topicId
                     ";
 
-                    $connection->executeQuery($sqlUpdateTopic, [
-                        'postId'    => $postId,
-                        'topicId'   => $newTopicId
-                    ]);
+                $connection->executeQuery($sqlUpdateTopic, [
+                    'postId'    => $postId,
+                    'topicId'   => $newTopicId
+                ]);
 
 
-                    $sqlUpdateForum = "
+                $sqlUpdateForum = "
                         UPDATE " . $this->getPhpBBTableName('forums', false) . " SET
                             forum_posts_approved    = forum_posts_approved + 1,
                             forum_topics_approved   = forum_topics_approved + 1,
@@ -226,10 +223,6 @@ class TopicRepository extends BasePhpBBRepository
 
                 return $newTopicId;
             });
-
-        } catch(Exception $ex) {
-            throw $ex;
-        }
 
         return $this->getOneById($newTopicId);
     }

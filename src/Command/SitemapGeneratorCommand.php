@@ -41,6 +41,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
     const string VAR_PATH       = 'sitemaps';
     const string VAR_PATH_TEMP  = 'sitemaps_new';
 
+    #[\Override]
     protected bool $allowDryRunOpt = true;
 
     protected string $outDir;
@@ -101,7 +102,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $this->fxTitle("The sitemap is ready!");
         $finalUrlSitemapIndex = $this->symfonyUrlGenerator->generate('app_home', [], UrlGeneratorInterface::ABSOLUTE_URL) . 'sitemap/sitemap.xml';
 
-        (new Table($this->output))
+        new Table($this->output)
             ->setHeaders(['Version', 'Available', 'URL'])
             ->setRows([
                 ['🗜 Compressed', "✅", $finalUrlSitemapIndex . ".gz"],
@@ -131,7 +132,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
 
         $this->output->writeln('');
 
-        (new Table($this->output))
+        new Table($this->output)
             ->setHeaders(['Purpose', 'Path', 'Result'])
             ->setRows([
                 ['Temporary', $this->outDir, 'OK'],
@@ -149,7 +150,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $url = trim($url, "/");
         $this->arrSections["site"][0][] = [
             "url"           => $url,
-            "lastmod"       => (new DateTimeImmutable())->format(DATE_W3C),
+            "lastmod"       => new DateTimeImmutable()->format(DATE_W3C),
             "changefreq"    => 'hourly',
             "priority"      => 0.9
         ];
@@ -164,7 +165,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $url = $this->symfonyUrlGenerator->generate('app_news', [], UrlGeneratorInterface::ABSOLUTE_URL);
         $this->arrSections["site"][0][] = [
             "url"           => $url,
-            "lastmod"       => (new DateTimeImmutable())->format(DATE_W3C),
+            "lastmod"       => new DateTimeImmutable()->format(DATE_W3C),
             "changefreq"    => 'hourly',
             "priority"      => 0.8
         ];
@@ -187,7 +188,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         /** @var Tag $tag */
         foreach($this->tagCollection as $tag) {
 
-            if( $currentFileItem == static::URL_LIMIT_PER_FILE ) {
+            if( $currentFileItem === static::URL_LIMIT_PER_FILE ) {
 
                 $currentFileIndex++;
                 $currentFileItem = 0;
@@ -220,7 +221,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
        /** @var Article $article */
         foreach($this->articleCollection as $article) {
 
-            if( $currentFileItem == static::URL_LIMIT_PER_FILE ) {
+            if( $currentFileItem === static::URL_LIMIT_PER_FILE ) {
 
                 $currentFileIndex++;
                 $currentFileItem = 0;
@@ -246,7 +247,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
 
     protected function buildScanFrequencyFromDateTime(DateTimeImmutable $date) : string
     {
-        $diff       = (new DateTimeImmutable())->format('U') - $date->getTimestamp();
+        $diff       = new DateTimeImmutable()->format('U') - $date->getTimestamp();
         $diffDays   = round($diff / 86400);
 
         if( $diffDays < 7 ) {
@@ -267,7 +268,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $url = $this->forumUrlGenerator->generateHomeUrl();
         $this->arrSections["forum"][0][] = [
             "url"       => $url,
-            "lastmod"   => (new DateTimeImmutable())->format(DATE_W3C),
+            "lastmod"   => new DateTimeImmutable()->format(DATE_W3C),
             "changefreq"=> 'hourly'
         ];
 
@@ -309,7 +310,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         /** @var Topic $topic */
         foreach($this->topicCollection as $topic) {
 
-            if( $currentFileItem == static::URL_LIMIT_PER_FILE ) {
+            if( $currentFileItem === static::URL_LIMIT_PER_FILE ) {
 
                 $currentFileIndex++;
                 $currentFileItem = 0;
@@ -391,7 +392,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
 
             $arrItems[] = [
                 "url"       => $url,
-                "lastmod"   => (new DateTimeImmutable())->format(DATE_W3C)
+                "lastmod"   => new DateTimeImmutable()->format(DATE_W3C)
             ];
         }
 
@@ -437,7 +438,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $this->fxTitle("Move the new directory to the final, public path...");
 
         // the new dir must exist and have some files in it
-        if( !is_dir($this->outDir) || !(new FilesystemIterator($this->outDir))->valid() ) {
+        if( !is_dir($this->outDir) || !new FilesystemIterator($this->outDir)->valid() ) {
             throw new Exception("##" . $this->outDir . "## must exist and have some XML in it!");
         }
 

@@ -25,7 +25,7 @@ class NewsletterOpenerRepository extends BaseRepository
         }
 
         return
-            (new NewsletterOpener())
+            new NewsletterOpener()
                 ->setUser($user);
     }
 

@@ -105,9 +105,9 @@ class ImageOrphansTest extends BaseT
             // goes in months
             Image::ID_DEFAULT_SPOTLIGHT     => new DateTimeImmutable('-1 month'),
             // goes in 10 days
-            Image::ID_404                   => (new DateTimeImmutable('+10 days'))->modify("-$months months"),
+            Image::ID_404                   => new DateTimeImmutable('+10 days')->modify("-$months months"),
             // due: the next run deletes it
-            Image::ID_CHRISTMAS_SPOTLIGHT   => (new DateTimeImmutable('-1 hour'))->modify("-$months months"),
+            Image::ID_CHRISTMAS_SPOTLIGHT   => new DateTimeImmutable('-1 hour')->modify("-$months months"),
         ];
 
         $crawler = $this->renderPage( array_keys($arrOrphanedAt), $arrOrphanedAt );
@@ -240,7 +240,7 @@ class ImageOrphansTest extends BaseT
     private function formatDate(DateTimeImmutable $date) : string
     {
         return
-            (new IntlDateFormatter('it', IntlDateFormatter::NONE, IntlDateFormatter::NONE, null, null, 'd MMM y'))
+            new IntlDateFormatter('it', IntlDateFormatter::NONE, IntlDateFormatter::NONE, null, null, 'd MMM y')
                 ->format($date);
     }
 

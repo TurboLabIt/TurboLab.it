@@ -12,7 +12,6 @@ use App\Service\HtmlProcessorForStorage;
 use App\Service\Views;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Pinky;
 
 
 class TestController extends BaseController

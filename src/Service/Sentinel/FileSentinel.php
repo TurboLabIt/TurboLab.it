@@ -19,14 +19,14 @@ class FileSentinel extends BaseSentinel
 
     public function canView(?File $file = null) : bool
     {
-        $file = $file ?? $this->file;
+        $file ??= $this->file;
         return $file->isVisitable() || $this->canEdit($file) || $this->canEditAnyArticle($file);
     }
 
 
     public function canEdit(?File $file = null) : bool
     {
-        $file           = $file ?? $this->file;
+        $file           ??= $this->file;
         $currentUser    = $this->getCurrentUser();
 
         if( empty($currentUser?->getId()) ) {
@@ -39,7 +39,7 @@ class FileSentinel extends BaseSentinel
 
     protected function isAuthor(?File $file = null) : bool
     {
-        $file = $file ?? $this->file;
+        $file ??= $this->file;
         return array_key_exists($this->getCurrentUser()?->getId() ?? -1, $file->getAuthors());
     }
 
@@ -51,22 +51,15 @@ class FileSentinel extends BaseSentinel
      */
     protected function canEditAnyArticle(?File $file = null) : bool
     {
-        $file = $file ?? $this->file;
+        $file ??= $this->file;
 
-        foreach($file->getArticles() as $article) {
-
-            if( $this->factory->createArticleSentinel($article)->canEdit() ) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($file->getArticles(), fn($article) => $this->factory->createArticleSentinel($article)->canEdit());
     }
 
 
     public function enforceCanView(?File $file = null, string $errorMessage = "You're not authorized to download this file") : static
     {
-        $file = $file ?? $this->file;
+        $file ??= $this->file;
 
         if( empty( $this->canView($file) ) ) {
             throw new AccessDeniedException($errorMessage);
@@ -78,7 +71,7 @@ class FileSentinel extends BaseSentinel
 
     public function enforceCanEdit(?File $file = null, string $errorMessage = "You're not authorized to edit this file") : static
     {
-        $file = $file ?? $this->file;
+        $file ??= $this->file;
 
         if( empty( $this->canEdit($file) ) ) {
             throw new AccessDeniedException($errorMessage);

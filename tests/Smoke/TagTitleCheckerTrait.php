@@ -19,10 +19,10 @@ trait TagTitleCheckerTrait
         // serializes & < > as entities (quotes stay raw), matching htmlspecialchars(ENT_NOQUOTES).
         $tagTitleAsRendered = htmlspecialchars($tagTitle, ENT_NOQUOTES | ENT_HTML5, 'UTF-8');
         $H1FromCrawler = $crawler->filter('body h1')->html();
-        $this->assertEquals("$tagTitleAsRendered: articoli, guide e news", $H1FromCrawler, $assertFailureMessage);
+        $this->assertSame("$tagTitleAsRendered: articoli, guide e news", $H1FromCrawler, $assertFailureMessage);
 
         if( $expectedH1 !== null ) {
-            $this->assertEquals($expectedH1, $H1FromCrawler, "Explict H1 check failure! " . $assertFailureMessage);
+            $this->assertSame($expectedH1, $H1FromCrawler, "Explict H1 check failure! " . $assertFailureMessage);
         }
     }
 }

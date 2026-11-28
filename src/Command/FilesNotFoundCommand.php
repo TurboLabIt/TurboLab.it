@@ -3,8 +3,6 @@ namespace App\Command;
 
 use App\Repository\Cms\ArticleFileRepository;
 use App\Service\Cms\File;
-use App\Service\Entity\Article as ArticleEntity;
-use App\Service\Entity\File as FileEntity;
 use App\Service\HtmlProcessorForDisplay;
 use App\ServiceCollection\Cms\ArticleCollection;
 use App\ServiceCollection\Cms\FileCollection;
@@ -61,7 +59,7 @@ class FilesNotFoundCommand extends AbstractBaseCommand
 
 
         $this->fxTitle("🔬 Matching each database entity with its file....");
-        $this->processItems($this->files, [$this, 'matchEntitiesToFilesystem']);
+        $this->processItems($this->files, $this->matchEntitiesToFilesystem(...));
 
         $missingOnFilesystemNum = count($this->arrMissingOnFilesystem);
         $this->fxWarning("##$missingOnFilesystemNum## file(s) missing on disk");
@@ -78,7 +76,7 @@ class FilesNotFoundCommand extends AbstractBaseCommand
             ->indexFilesByPath();
 
         $this->fxTitle("🔬 Matching each file with its database entity....");
-        $this->processItems($this->arrFilesOnFilesystem, [$this, 'matchFilesystemToEntities']);
+        $this->processItems($this->arrFilesOnFilesystem, $this->matchFilesystemToEntities(...));
 
         $this->fxTitle("📄 Storing missing file to json....");
         $this->filePathMissingOnDatabase = $this->projectDir->getVarDirFromFilePath(File::MISSING_ON_DATABASE_FILE_NAME);
@@ -100,7 +98,7 @@ class FilesNotFoundCommand extends AbstractBaseCommand
         $this->arrFilesOnFilesystem =
             array_filter(
                 array_map( fn($item) => $this->filesUploadDir . $item,  scandir($this->filesUploadDir) ),
-                fn($path) => is_file($path)
+                is_file(...)
             );
 
         //reindex
@@ -130,9 +128,7 @@ class FilesNotFoundCommand extends AbstractBaseCommand
 
     protected function storeMissingOnFilesystem() : static
     {
-        usort($this->arrMissingOnFilesystem, function(File $file1, File $file2) {
-            return $file2->getUpdatedAt() <=>  $file1->getUpdatedAt();
-        });
+        usort($this->arrMissingOnFilesystem, fn(File $file1, File $file2) => $file2->getUpdatedAt() <=>  $file1->getUpdatedAt());
 
         $arrDataSource = [];
         foreach($this->arrMissingOnFilesystem as $file) {
@@ -212,9 +208,7 @@ class FilesNotFoundCommand extends AbstractBaseCommand
 
     protected function storeMissingOnDatabase() : static
     {
-        usort($this->arrMissingOnDatabase, function(string $filepath1, string $filepath2) {
-            return filemtime($filepath2) <=>  filemtime($filepath1);
-        });
+        usort($this->arrMissingOnDatabase, fn(string $filepath1, string $filepath2) => filemtime($filepath2) <=>  filemtime($filepath1));
 
         $arrDataSource = [];
         foreach($this->arrMissingOnDatabase as $filepath) {

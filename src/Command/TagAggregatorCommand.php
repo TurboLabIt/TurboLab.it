@@ -68,7 +68,7 @@ class TagAggregatorCommand extends AbstractBaseCommand
 
         $this->fxOK( count($this->tags) . " tag(s) loaded");
 
-        $this->processItems($this->tags, [$this, 'assignReplacement']);
+        $this->processItems($this->tags, $this->assignReplacement(...));
 
         $this->em->flush();
 
@@ -79,7 +79,6 @@ class TagAggregatorCommand extends AbstractBaseCommand
     /**
      * @param $id
      * @param $tag Tag
-     * @return bool
      */
     protected function iteratorSkipCondition(mixed $id, mixed $tag) : bool
     {

@@ -40,7 +40,9 @@ class ShareOnSocialCommand extends AbstractBaseCommand
     const string CLI_OPT_CRON       = 'cron';
     const string CLI_OPT_SERVICES   = 'service';
 
+    #[\Override]
     protected bool $allowDryRunOpt  = true;
+    #[\Override]
     protected bool $allowIdOpt      = true;
 
     protected DateTimeImmutable $oNow;
@@ -108,13 +110,13 @@ class ShareOnSocialCommand extends AbstractBaseCommand
             $this->fxWarning("Loading ##$cliArticleId## provided via CLI");
             $this->articleCollection->load($cliArticleId);
 
-            if( $this->articleCollection->count() == 0 ) {
+            if( $this->articleCollection->count() === 0 ) {
                 $this->endWithError("Article ##$cliArticleId## not found!");
             }
         }
 
 
-        if( $this->articleCollection->count() == 0 && count($this->arrYouTubeVideos) == 0) {
+        if( $this->articleCollection->count() === 0 && count($this->arrYouTubeVideos) === 0) {
 
             $this->fxWarning("There are neither articles nor videos to share");
 
@@ -216,7 +218,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
             $maxMinutes = static::EXEC_INTERVAL;
         }
 
-        $maxEligibleTime = (new DateTimeImmutable())->modify("-$maxMinutes minutes")->format('Y-m-d H:i:s');
+        $maxEligibleTime = new DateTimeImmutable()->modify("-$maxMinutes minutes")->format('Y-m-d H:i:s');
         $this->fxInfo("⏱ Max eligible: $maxMinutes minutes ago ($maxEligibleTime)");
 
         return $maxMinutes;
@@ -257,7 +259,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
         $this->io->writeLn("🔗 $url");
 
         $arrServiceFilter = $this->getCliOption(static::CLI_OPT_SERVICES);
-        $arrServiceFilter = array_map('strtolower', $arrServiceFilter);
+        $arrServiceFilter = array_map(strtolower(...), $arrServiceFilter);
 
         if( !empty($arrServiceFilter) && in_array(BaseMessenger::SERVICE_X, $arrServiceFilter) ) {
             $arrServiceFilter[] = BaseMessenger::SERVICE_TWITTER;

@@ -29,7 +29,7 @@ class HomeTest extends BaseT
         $crawler = $this->fetchDomNode("/");
         $H1FromCrawler = $crawler->filter('body h1')->html();
         $this->assertNoLegacyEntities($H1FromCrawler);
-        $this->assertEquals("Guide PC, Windows, Linux, Android e Bitcoin", $H1FromCrawler, "Homepage H1 test failed");
+        $this->assertSame("Guide PC, Windows, Linux, Android e Bitcoin", $H1FromCrawler, "Homepage H1 test failed");
     }
 
 

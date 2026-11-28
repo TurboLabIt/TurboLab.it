@@ -62,7 +62,7 @@ class HtmlProcessorForDisplay extends HtmlProcessorBase
                 if( empty($srvImage) ) {
 
                     // this will display an error, but we want to keep the original image URL
-                    $fakeImageEntity    = (new ImageEntity())->setId($imgId);
+                    $fakeImageEntity    = new ImageEntity()->setId($imgId);
                     $imgUrl             = $this->factory->createImage($fakeImageEntity)->getUrl(Image::SIZE_REG);
                     $imageAltText       = 'Immagine non trovata';
 

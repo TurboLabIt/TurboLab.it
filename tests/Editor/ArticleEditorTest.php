@@ -168,13 +168,13 @@ class ArticleEditorTest extends BaseT
 
         $entityTitle = $editor->getEntity()->getTitle();
         $this->assertNoEntities($entityTitle);
-        $this->assertEquals( trim($arrTestData['title-stored']), $entityTitle );
+        $this->assertSame( trim($arrTestData['title-stored']), $entityTitle );
 
         // getTitle() now returns the RAW title — display safety moved to Twig auto-escape on output
         // (see docs/security-audit.md #19 / raw-removal). Rendered-escaping is covered by the smoke test.
         $editorTitle = $editor->getTitle();
         $this->assertNoLegacyEntities($editorTitle);
-        $this->assertEquals( trim($arrTestData['title-stored']), $editorTitle);
+        $this->assertSame( trim($arrTestData['title-stored']), $editorTitle);
     }
 
 
@@ -188,11 +188,11 @@ class ArticleEditorTest extends BaseT
 
         $entityAbstract = $editor->getEntity()->getAbstract();
         $this->assertNoLegacyEntities($entityAbstract);
-        $this->assertEquals( trim($arrTestData['abstract-stored']), $entityAbstract);
+        $this->assertSame( trim($arrTestData['abstract-stored']), $entityAbstract);
 
         $editorAbstract = $editor->getAbstract();
         $this->assertNoLegacyEntities($editorAbstract);
-        $this->assertEquals( trim($arrTestData['abstract-output']), $editorAbstract);
+        $this->assertSame( trim($arrTestData['abstract-output']), $editorAbstract);
     }
 
 
@@ -206,11 +206,11 @@ class ArticleEditorTest extends BaseT
 
         $entityBody = $editor->getEntity()->getBody();
         $this->assertNoLegacyEntities($entityBody);
-        $this->assertEquals( trim($arrTestData['body-stored']), $entityBody);
+        $this->assertSame( trim($arrTestData['body-stored']), $entityBody);
 
         $editorBody = $editor->getBodyForDisplay();
         $this->assertNoLegacyEntities($editorBody);
-        $this->assertEquals( trim($arrTestData['body-output']), $editorBody);
+        $this->assertSame( trim($arrTestData['body-output']), $editorBody);
     }
 
 
@@ -242,12 +242,12 @@ class ArticleEditorTest extends BaseT
                     '<p><img src="https://dev0.turbolab.it/immagini/reg/amp-appbuster-rimuove-reinstalla-app-windows-10-11-22106.img?t=1714650000"></p>'
                 );
 
-        $this->assertEquals(
+        $this->assertSame(
             '<p><img src="==###immagine::id::22106###=="></p>',
             $editor->getEntity()->getBody()
         );
 
-        $this->assertEquals(22106, $editor->getEntity()->getSpotlight()?->getId());
+        $this->assertSame(22106, $editor->getEntity()->getSpotlight()?->getId());
     }
 
 

@@ -2,7 +2,6 @@
 namespace App\Tests\Smoke;
 
 use App\Service\Cms\Article;
-use App\Service\User;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\Depends;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,7 +34,7 @@ class NewsletterTest extends BaseT
         $crawler = $this->fetchDomNode($url, 'body');
         $H2s = $crawler->filter('h2');
         $countH2 = $H2s->count();
-        $this->assertEquals(5, $countH2);
+        $this->assertSame(5, $countH2);
     }
 
 

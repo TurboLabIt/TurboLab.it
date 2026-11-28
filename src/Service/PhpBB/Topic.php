@@ -23,7 +23,7 @@ class Topic extends BaseServiceEntity
     const int ID_NEWSLETTER_COMMENTS    = 2676;
     const int TITLE_MAX_LENGTH_FRONTEND = 120;
 
-    protected ?TopicEntity $entity;
+    protected ?TopicEntity $entity = null;
 
 
     public function __construct(protected Factory $factory) { $this->clear(); }
@@ -137,7 +137,7 @@ class Topic extends BaseServiceEntity
 
             $message .= $ex->getMessage();
 
-            throw new TopicDeleteException($message);
+            throw new TopicDeleteException($message, $ex->getCode(), $ex);
         }
 
         return true;

@@ -51,8 +51,8 @@ class CalendarController extends BaseController
                 throw new BadRequestException();
             }
 
-            $startDate  = (new DateTimeImmutable($txtStartDate))->setTime(0, 0);
-            $endDate    = (new DateTimeImmutable($txtEndDate))->setTime(23, 59);
+            $startDate  = new DateTimeImmutable($txtStartDate)->setTime(0, 0);
+            $endDate    = new DateTimeImmutable($txtEndDate)->setTime(23, 59);
 
             $articles   = $this->factory->createArticleCollection()->loadByPublishedDateInterval($startDate, $endDate);
 

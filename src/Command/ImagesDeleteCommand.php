@@ -2,7 +2,6 @@
 namespace App\Command;
 
 use App\Repository\Cms\ImageRepository;
-use App\Service\Entity\Image as ImageEntity;
 use App\Service\Cms\ImageEditor;
 use App\ServiceCollection\Cms\ImageEditorCollection;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -18,6 +17,7 @@ use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 #[AsCommand(name: 'ImagesDelete')]
 class ImagesDeleteCommand extends AbstractBaseCommand
 {
+    #[\Override]
     protected bool $allowDryRunOpt      = true;
     protected array $arrDeletedImages   = [];
 
@@ -43,10 +43,10 @@ class ImagesDeleteCommand extends AbstractBaseCommand
         $count = $this->images->count();
         $this->fxOK("##$count## image(s) loaded");
 
-        if($count == 0) { return $this->endWithSuccess(); }
+        if($count === 0) { return $this->endWithSuccess(); }
 
         $this->fxTitle("🚮 Deleting...");
-        $this->processItems($this->images, [$this, 'deleteOneImage']);
+        $this->processItems($this->images, $this->deleteOneImage(...));
 
         $this->fxTitle("📊 Deleted image(s)...");
         if( !empty($this->arrDeletedImages) ) {
@@ -56,7 +56,7 @@ class ImagesDeleteCommand extends AbstractBaseCommand
                     fn($item) => array_intersect_key($item, array_flip(['imageId', 'imageUrl'])), $this->arrDeletedImages
                 );
 
-            (new Table($output))
+            new Table($output)
                 ->setHeaders(['Image ID', 'Image URL'])
                 ->setRows($arrDeletedImagesForReport)
                 ->render();

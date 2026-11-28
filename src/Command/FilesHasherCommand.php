@@ -15,6 +15,7 @@ use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 #[AsCommand(name: 'FilesHasher')]
 class FilesHasherCommand extends AbstractBaseCommand
 {
+    #[\Override]
     protected bool $allowDryRunOpt  = true;
     protected array $arrHashedFiles = [];
 
@@ -34,7 +35,7 @@ class FilesHasherCommand extends AbstractBaseCommand
         $this->loadAllFiles($this->files);
 
         $this->fxTitle("#️⃣ Hashing...");
-        $this->processItems($this->files, [$this, 'hashOneFile'], null, [$this, 'buildItemTitle']);
+        $this->processItems($this->files, $this->hashOneFile(...), null, $this->buildItemTitle(...));
 
         $this->fxTitle("💾 Persisting....");
         if( $this->isNotDryRun() ) {
@@ -44,7 +45,7 @@ class FilesHasherCommand extends AbstractBaseCommand
         $this->fxTitle("📊 Hashed file(s)...");
         if( !empty($this->arrHashedFiles) ) {
 
-            (new Table($output))
+            new Table($output)
                 ->setHeaders(['ID', 'Title'])
                 ->setRows($this->arrHashedFiles)
                 ->render();

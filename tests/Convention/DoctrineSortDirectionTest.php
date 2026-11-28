@@ -76,7 +76,7 @@ class DoctrineSortDirectionTest extends TestCase
      */
     public function testDefaultOrderDirectionIsTyped() : void
     {
-        $type = (new ReflectionClassConstant(SEPRepository::class, 'DEFAULT_ORDER_DIRECTION'))->getType();
+        $type = new ReflectionClassConstant(SEPRepository::class, 'DEFAULT_ORDER_DIRECTION')->getType();
         $this->assertSame(SortDirection::class, (string)$type);
     }
 
@@ -138,11 +138,11 @@ class DoctrineSortDirectionTest extends TestCase
     /** @return string[] "line: direction" for each direction that isn't visibly a SortDirection case */
     private function findUnsafeDirections(string $code) : array
     {
-        $ast        = (new ParserFactory())->createForNewestSupportedVersion()->parse($code);
+        $ast        = new ParserFactory()->createForNewestSupportedVersion()->parse($code);
         $printer    = new Standard();
         $arrUnsafe  = [];
 
-        foreach( (new NodeFinder())->find($ast, fn(Node $node) : bool => true) as $node ) {
+        foreach( new NodeFinder()->find($ast, fn(Node $node) : bool => true) as $node ) {
 
             foreach( $this->getDirections($node) as $direction ) {
 
@@ -164,7 +164,7 @@ class DoctrineSortDirectionTest extends TestCase
             $node->name instanceof Identifier &&
             in_array($node->name->toLowerString(), ['orderby', 'addorderby']);
 
-        $isNewOrderBy = $node instanceof New_ && $node->class instanceof Name && $node->class->getLast() == 'OrderBy';
+        $isNewOrderBy = $node instanceof New_ && $node->class instanceof Name && $node->class->getLast() === 'OrderBy';
 
         if( $isOrderByCall || $isNewOrderBy ) {
 
@@ -172,7 +172,7 @@ class DoctrineSortDirectionTest extends TestCase
             return array_column(array_slice($node->getArgs(), 1), 'value');
         }
 
-        if( $node instanceof Attribute && $node->name->getLast() == 'OrderBy' ) {
+        if( $node instanceof Attribute && $node->name->getLast() === 'OrderBy' ) {
 
             $value = $node->args[0]->value;
             return $value instanceof Array_ ? array_column($value->items, 'value') : [$value];
@@ -197,6 +197,6 @@ class DoctrineSortDirectionTest extends TestCase
 
         return
             ( $direction->class instanceof Name && $direction->class->getLast() == 'SortDirection' ) ||
-            ( $direction->name instanceof Identifier && $direction->name->name == 'DEFAULT_ORDER_DIRECTION' );
+            ( $direction->name instanceof Identifier && $direction->name->name === 'DEFAULT_ORDER_DIRECTION' );
     }
 }

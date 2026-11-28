@@ -38,7 +38,7 @@ class StopWordsNoDiskCacheTest extends BaseT
 
         // clean slate: drop any dir left behind by an older build
         foreach($this->cacheDirs() as $dir) {
-            array_map('unlink', glob($dir . '/*') ?: []);
+            array_map(unlink(...), glob($dir . '/*') ?: []);
             @rmdir($dir);
         }
 

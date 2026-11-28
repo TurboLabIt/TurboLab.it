@@ -83,7 +83,7 @@ class FileEditCacheInvalidationTest extends BaseT
         static::loginAsSystem();
         $articleIds = $this->articlesTheSystemAuthors(2);
         $fileId     = $this->createFileFixture($articleIds);
-        $probes     = array_map(fn(int $articleId) => $this->cacheProbe($articleId), $articleIds);
+        $probes     = array_map($this->cacheProbe(...), $articleIds);
 
         $response = $this->callEndpoint(
             Request::create("/ajax/editor/file/update/$fileId/{$articleIds[0]}", 'POST', [
@@ -167,7 +167,7 @@ class FileEditCacheInvalidationTest extends BaseT
             $this->markTestSkipped("The System user authors less than $num article(s): nothing to attach a file to");
         }
 
-        return array_map('intval', $arrIds);
+        return array_map(intval(...), $arrIds);
     }
 
 

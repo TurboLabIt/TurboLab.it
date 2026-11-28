@@ -24,7 +24,9 @@ class NewsletterSendCommand extends AbstractBaseCommand
     const string CLI_OPT_REAL_RECIPIENTS    = 'real-recipients';
     const string CLI_OPT_USE_LOCAL_SMTP     = 'local-smtp';
 
+    #[\Override]
     protected bool $allowSendMessagesOpt    = true;
+    #[\Override]
     protected bool $allowDryRunOpt          = true;
     protected int $pauseBetweenSends        = 2;
 
@@ -106,7 +108,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
 
         $canLoadTestContent = !$this->isSendingMessageAllowed(true) || !$realRecipients;
 
-        if( $countArticles == 0 ) {
+        if( $countArticles === 0 ) {
 
             $this->fxWarning("No articles loaded!");
 
@@ -124,7 +126,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
 
 
         $countTopics = $this->newsletter->countTopics();
-        if( $countTopics == 0 ) {
+        if( $countTopics === 0 ) {
 
             $this->fxWarning("No topics loaded!");
 
@@ -146,7 +148,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
             ->fxInfo( $this->newsletter->getSubject() );
 
 
-        if( $countArticles == 0 && $countTopics == 0 ) {
+        if( $countArticles === 0 && $countTopics === 0 ) {
 
             $errorMessage = $this->newsletter->sendLowContentNotification();
             $errorMessage = strip_tags($errorMessage);
@@ -161,7 +163,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
 
         $this->fxTitle("Processing every recipient...");
         $arrRecipients = $this->newsletter->getRecipients();
-        $this->processItems($arrRecipients, [$this, 'sendOne'], null, [$this, 'buildItemTitle']);
+        $this->processItems($arrRecipients, $this->sendOne(...), null, $this->buildItemTitle(...));
 
         $this->fxTitle("Error report");
         $arrErrorReport = $this->newsletter->getFailingReport();
@@ -174,7 +176,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
             $this->bashFx->fxError("Some items are FAILING!");
 
             $arrHeader = array_keys( reset($arrErrorReport));
-            (new Table($output))
+            new Table($output)
                 ->setHeaders($arrHeader)
                 ->setRows($arrErrorReport)
                 ->render();

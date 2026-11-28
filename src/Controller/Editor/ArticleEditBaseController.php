@@ -98,7 +98,7 @@ abstract class ArticleEditBaseController extends BaseController
         ];
 
         return $this->json([
-            "message"       => "✅ OK! $okMessage - " . (new DateTimeImmutable())->format('Y-m-d H:i:s'),
+            "message"       => "✅ OK! $okMessage - " . new DateTimeImmutable()->format('Y-m-d H:i:s'),
             "path"          => $this->articleEditor->getUrl(UrlGeneratorInterface::RELATIVE_PATH),
             "title"         => $this->articleEditor->getTitle(),
             "strip"         => $this->twig->render('article/meta-strip.html.twig', $arrData),
@@ -119,12 +119,12 @@ abstract class ArticleEditBaseController extends BaseController
         if(
             (
                 !empty($previousPublishedAt) &&
-                $previousPublishedAt >= (new DateTimeImmutable())->modify('-30 days') &&
+                $previousPublishedAt >= new DateTimeImmutable()->modify('-30 days') &&
                 $previousPublishedAt <= (new DateTimeImmutable())
             ) ||
             (
                 !empty($publishedAt) &&
-                $publishedAt >= (new DateTimeImmutable())->modify('-30 days') &&
+                $publishedAt >= new DateTimeImmutable()->modify('-30 days') &&
                 $publishedAt <= (new DateTimeImmutable())
             )
         ) {

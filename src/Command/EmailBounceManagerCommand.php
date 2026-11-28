@@ -28,6 +28,7 @@ class EmailBounceManagerCommand extends AbstractBaseCommand
         'Unacceptable Mail Content'
     ];
 
+    #[\Override]
     protected bool $allowDryRunOpt  = true;
 
     protected array $arrMessagesToDelete        = [];
@@ -49,7 +50,7 @@ class EmailBounceManagerCommand extends AbstractBaseCommand
 
         $this->fxTitle("Authenticating on ##" . $this->arrConfig["mailbox"]["hostname"] . "##...");
         $client =
-            (new ClientManager())
+            new ClientManager()
                 ->make([
                     'host'          => $this->arrConfig["mailbox"]["hostname"],
                     'port'          => 993,
@@ -85,7 +86,7 @@ class EmailBounceManagerCommand extends AbstractBaseCommand
             $mailboxName = mb_strtoupper( $mailbox->name );
             $this->fxInfo("📬 Working on ##$mailboxName##");
             $messages = $mailbox->messages()->whereAll()->leaveUnread()->get();
-            $this->processItems($messages, [$this, 'processOneMessage'], null, [$this, 'buildItemTitle']);
+            $this->processItems($messages, $this->processOneMessage(...), null, $this->buildItemTitle(...));
         }
 
         //
@@ -301,7 +302,7 @@ class EmailBounceManagerCommand extends AbstractBaseCommand
         $this->fxOK("$addressesNum address(es) extracted");
 
         if( $addressesNum > 0 ) {
-            (new Table($this->output))
+            new Table($this->output)
                 ->setRows( array_map(fn($str) => [$str], $arrAddresses) )
                 ->render();
         }

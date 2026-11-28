@@ -89,7 +89,7 @@ final class ImageFrames
 
         while( $this->frames < $stopAfter && ($block = fread($handle, 1)) !== false && $block !== '' ) {
 
-            if( $block == "\x2C" ) {
+            if( $block === "\x2C" ) {
 
                 // image descriptor: left, top, width, height (2 bytes each) + packed fields
                 $descriptor = fread($handle, 9);
@@ -105,7 +105,7 @@ final class ImageFrames
                 fseek($handle, 1, SEEK_CUR);
                 $this->skipGifSubBlocks($handle);
 
-            } elseif( $block == "\x21" ) {
+            } elseif( $block === "\x21" ) {
 
                 // extension: label, then its sub-blocks
                 fseek($handle, 1, SEEK_CUR);
@@ -133,7 +133,7 @@ final class ImageFrames
     protected function skipGifSubBlocks($handle) : void
     {
         while( ($size = fread($handle, 1)) !== false && $size !== '' && $size !== "\x00" ) {
-            fseek($handle, ord($size), SEEK_CUR);
+            fseek($handle, ord($size[0]), SEEK_CUR);
         }
     }
 
@@ -147,11 +147,11 @@ final class ImageFrames
     protected function readWebp($handle, int $stopAfter) : void
     {
         $header = fread($handle, 30);
-        if( strlen($header) < 16 || !str_starts_with($header, 'RIFF') || substr($header, 8, 4) != 'WEBP' ) {
+        if( strlen($header) < 16 || !str_starts_with($header, 'RIFF') || substr($header, 8, 4) !== 'WEBP' ) {
             return;
         }
 
-        if( substr($header, 12, 4) != 'VP8X' || strlen($header) < 30 || !(ord($header[20]) & 0x02) ) {
+        if( substr($header, 12, 4) !== 'VP8X' || strlen($header) < 30 || !(ord($header[20]) & 0x02) ) {
             $this->frames = 1;
             return;
         }
@@ -164,12 +164,12 @@ final class ImageFrames
 
         // first chunk after VP8X (whose payload is 10 bytes)
         fseek($handle, 30);
-        while( $this->frames < $stopAfter && strlen($chunkHeader = (string)fread($handle, 8)) == 8 ) {
+        while( $this->frames < $stopAfter && strlen($chunkHeader = (string)fread($handle, 8)) === 8 ) {
 
             $fourCC = substr($chunkHeader, 0, 4);
             $length = unpack('V', $chunkHeader, 4)[1];
 
-            if( $fourCC == 'ANMF' ) {
+            if( $fourCC === 'ANMF' ) {
 
                 if( $length < 12 ) {
                     break;
@@ -211,46 +211,46 @@ final class ImageFrames
         $isApng         = false;
         $countedFrames  = 0;
 
-        while( $countedFrames < $stopAfter && strlen($chunkHeader = (string)fread($handle, 8)) == 8 ) {
+        while( $countedFrames < $stopAfter && strlen($chunkHeader = (string)fread($handle, 8)) === 8 ) {
 
             $length = unpack('N', $chunkHeader)[1];
             $type   = substr($chunkHeader, 4, 4);
             $read   = 0;
 
-            if( $type == 'IHDR' ) {
+            if( $type === 'IHDR' ) {
 
                 $data = (string)fread($handle, 8);
                 $read = strlen($data);
-                if( $read == 8 ) {
+                if( $read === 8 ) {
                     ['width' => $this->canvasWidth, 'height' => $this->canvasHeight] = unpack('Nwidth/Nheight', $data);
                 }
 
-            } elseif( $type == 'acTL' ) {
+            } elseif( $type === 'acTL' ) {
 
                 // only reached before the first IDAT: an acTL after it is not APNG
                 $data = (string)fread($handle, 4);
                 $read = strlen($data);
-                $isApng = $this->animationContainer = $read == 4;
+                $isApng = $this->animationContainer = $read === 4;
                 $declaredFrames = $isApng ? unpack('N', $data)[1] : 0;
 
-            } elseif( $type == 'fcTL' && $isApng ) {
+            } elseif( $type === 'fcTL' && $isApng ) {
 
                 // sequence number, width, height, x offset, y offset: 4 bytes each
                 $data = (string)fread($handle, 20);
                 $read = strlen($data);
-                if( $read == 20 ) {
+                if( $read === 20 ) {
                     $rect = unpack('Nsequence/Nwidth/Nheight/Nleft/Ntop', $data);
                     $this->addFrame($rect['left'], $rect['top'], $rect['width'], $rect['height']);
                     $countedFrames++;
                 }
 
-            } elseif( $type == 'IDAT' && !$isApng ) {
+            } elseif( $type === 'IDAT' && !$isApng ) {
 
                 // a plain PNG: its single frame is the image
                 $this->frames = 1;
                 return;
 
-            } elseif( $type == 'IEND' ) {
+            } elseif( $type === 'IEND' ) {
 
                 break;
             }
@@ -278,7 +278,7 @@ final class ImageFrames
     protected function readAvif($handle) : void
     {
         $header = fread($handle, 8);
-        if( strlen($header) < 8 || substr($header, 4, 4) != 'ftyp' ) {
+        if( strlen($header) < 8 || substr($header, 4, 4) !== 'ftyp' ) {
             return;
         }
 
@@ -301,14 +301,14 @@ final class ImageFrames
 
         // top-level boxes, up to moov
         $offset = $ftypSize;
-        while( fseek($handle, $offset) === 0 && strlen($boxHeader = (string)fread($handle, 8)) == 8 ) {
+        while( fseek($handle, $offset) === 0 && strlen($boxHeader = (string)fread($handle, 8)) === 8 ) {
 
             $boxSize = unpack('N', $boxHeader)[1];
             $type    = substr($boxHeader, 4, 4);
 
             if( $boxSize == 1 ) {
                 $largeSize = (string)fread($handle, 8);
-                $boxSize = strlen($largeSize) == 8 ? unpack('J', $largeSize)[1] : 0;
+                $boxSize = strlen($largeSize) === 8 ? unpack('J', $largeSize)[1] : 0;
                 $headerSize = 16;
             } else {
                 $headerSize = 8;
@@ -318,7 +318,7 @@ final class ImageFrames
                 return;
             }
 
-            if( $type == 'moov' ) {
+            if( $type === 'moov' ) {
 
                 if( $boxSize > static::AVIF_MOOV_MAX_BYTES ) {
                     return;
@@ -383,7 +383,7 @@ final class ImageFrames
                 break;
             }
 
-            if( substr($payload, $offset + 4, 4) == $type ) {
+            if( substr($payload, $offset + 4, 4) === $type ) {
                 $arrChildren[] = substr($payload, $offset + 8, $boxSize - 8);
             }
 

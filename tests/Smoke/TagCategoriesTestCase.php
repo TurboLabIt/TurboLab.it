@@ -28,7 +28,7 @@ abstract class TagCategoriesTestCase extends BaseT
         $i = 0;
         foreach($arrData as $key => $category) {
 
-            if( $i++ % static::SHARDS == static::SHARD - 1 ) {
+            if( $i++ % static::SHARDS === static::SHARD - 1 ) {
                 $arrShard[$key] = $category;
             }
         }

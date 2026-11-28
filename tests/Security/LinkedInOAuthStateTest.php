@@ -31,14 +31,14 @@ class LinkedInOAuthStateTest extends BaseT
 
     private function stateFilePath(LinkedInPageMessenger $messenger) : string
     {
-        return (new ReflectionMethod(LinkedInPageMessenger::class, 'getVarDirPath'))
+        return new ReflectionMethod(LinkedInPageMessenger::class, 'getVarDirPath')
             ->invoke($messenger, LinkedInPageMessenger::OAUTH_STATE_FILENAME);
     }
 
 
     private function generateStoredState(LinkedInPageMessenger $messenger) : string
     {
-        return (new ReflectionMethod(LinkedInPageMessenger::class, 'generateAndStoreOAuthState'))->invoke($messenger);
+        return new ReflectionMethod(LinkedInPageMessenger::class, 'generateAndStoreOAuthState')->invoke($messenger);
     }
 
 

@@ -95,14 +95,14 @@ class YouTubeChannelApi
         try {
             $txtJsonResponse= $response->getContent(false);
             $statusCode = $response->getStatusCode();
-            if( $statusCode != Response::HTTP_OK ) {
+            if( $statusCode !== Response::HTTP_OK ) {
                 throw new Exception($txtJsonResponse, $statusCode);
             }
 
             $this->storeResponse($txtJsonResponse, $storeFileName);
 
         } catch(Exception $ex) {
-            throw new YouTubeException($ex->getCode(), $ex->getMessage());
+            throw new YouTubeException($ex->getCode(), $ex->getMessage(), $ex);
         }
 
         return $this->parseLatestVideosResponse($txtJsonResponse);

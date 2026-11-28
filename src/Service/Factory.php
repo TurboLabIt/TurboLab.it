@@ -47,8 +47,8 @@ use App\Service\Cms\Badge as BadgeService;
 
 class Factory
 {
-    protected ?ImageService $defaultSpotlight;
-    protected ?TagService $defaultTag;
+    protected ?ImageService $defaultSpotlight = null;
+    protected ?TagService $defaultTag = null;
     protected User $currentUser;
     protected User $currentUserAsAuthor;
 
@@ -198,7 +198,7 @@ class Factory
         }
 
         $entity =
-            (new TagEntity())
+            new TagEntity()
                 ->setId(TagService::ID_DEFAULT_TAG)
                 ->setTitle("PC");
 
@@ -230,7 +230,7 @@ class Factory
         }
 
         $entity =
-            (new ImageEntity())
+            new ImageEntity()
                 ->setId(ImageService::ID_DEFAULT_SPOTLIGHT)
                 ->setFormat(ImageEntity::FORMAT_PNG)
                 ->setWatermarkPosition(ImageEntity::WATERMARK_DISABLED)

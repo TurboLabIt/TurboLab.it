@@ -61,7 +61,7 @@ class ImageEditor extends Image
         }
 
         if( empty($filename) ) {
-            $filename = 'image-' . (new DateTimeImmutable())->format('Y-m-d H:i:s') . '-' . rand(0, PHP_INT_MAX);
+            $filename = 'image-' . new DateTimeImmutable()->format('Y-m-d H:i:s') . '-' . random_int(0, PHP_INT_MAX);
         }
 
         $this
@@ -159,7 +159,7 @@ class ImageEditor extends Image
     public function addAuthor(User $author) : static
     {
         $this->entity->addAuthor(
-            (new ImageAuthor())
+            new ImageAuthor()
                 ->setUser( $author->getEntity() )
         );
 

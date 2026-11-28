@@ -93,7 +93,7 @@ class FileRemoveConfirmationTest extends BaseT
         $current = $this->buildArticle(PHP_INT_MAX - 1, 'Articolo corrente', Article::PUBLISHING_STATUS_DRAFT, true);
 
         $file =
-            (new FileEntity())
+            new FileEntity()
                 ->setId(PHP_INT_MAX)
                 ->setTitle('File di prova')
                 ->setFormat('zip')
@@ -101,12 +101,12 @@ class FileRemoveConfirmationTest extends BaseT
 
         if($fileAuthoredBySystem) {
             $file->addAuthor(
-                (new FileAuthor())->setUser( static::getEntityManager()->find(UserEntity::class, User::ID_SYSTEM) )
+                new FileAuthor()->setUser( static::getEntityManager()->find(UserEntity::class, User::ID_SYSTEM) )
             );
         }
 
         foreach([$current, ...$otherArticles] as $article) {
-            $file->addArticle( (new ArticleFile())->setArticle($article) );
+            $file->addArticle( new ArticleFile()->setArticle($article) );
         }
 
         // both sides share the junction to the current article, as when Doctrine loads it
@@ -125,14 +125,14 @@ class FileRemoveConfirmationTest extends BaseT
     private function buildArticle(int $id, string $title, int $publishingStatus, bool $authoredBySystem = false) : ArticleEntity
     {
         $article =
-            (new ArticleEntity())
+            new ArticleEntity()
                 ->setId($id)
                 ->setTitle($title)
                 ->setPublishingStatus($publishingStatus);
 
         if($authoredBySystem) {
             $article->addAuthor(
-                (new ArticleAuthor())->setUser( static::getEntityManager()->find(UserEntity::class, User::ID_SYSTEM) )
+                new ArticleAuthor()->setUser( static::getEntityManager()->find(UserEntity::class, User::ID_SYSTEM) )
             );
         }
 

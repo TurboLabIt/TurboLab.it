@@ -181,9 +181,7 @@ class User extends BaseServiceEntity
     //<editor-fold defaultstate="collapsed" desc="*** ✏ Articles ***">
     public function getArticlesNum(bool $formatted = true) : int|string
     {
-        if( $this->articlesNum === null ) {
-            $this->articlesNum = $this->factory->createArticleAuthorCollection($this)->countByArticleStatus();
-        }
+        $this->articlesNum ??= $this->factory->createArticleAuthorCollection($this)->countByArticleStatus();
 
         if( !$formatted ) {
             return $this->articlesNum;
@@ -195,12 +193,9 @@ class User extends BaseServiceEntity
 
     public function getArticlesPublishedNum(bool $formatted = true) : int|string
     {
-        if( $this->articlesPublishedNum === null ) {
-
-            $this->articlesPublishedNum =
-                $this->factory->createArticleAuthorCollection($this)
-                    ->countByArticleStatus(Article::PUBLISHING_STATUS_PUBLISHED);
-        }
+        $this->articlesPublishedNum ??=
+            $this->factory->createArticleAuthorCollection($this)
+                ->countByArticleStatus(Article::PUBLISHING_STATUS_PUBLISHED);
 
         if( !$formatted ) {
             return $this->articlesPublishedNum;

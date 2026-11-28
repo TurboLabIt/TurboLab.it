@@ -150,7 +150,7 @@ class ImmutableDatesTest extends KernelTestCase
     {
         return
             array_values(array_filter(
-                (new ReflectionClass(Types::class))->getConstants(),
+                new ReflectionClass(Types::class)->getConstants(),
                 fn(string $name) => str_ends_with($name, '_MUTABLE'), ARRAY_FILTER_USE_KEY
             ));
     }
@@ -159,17 +159,17 @@ class ImmutableDatesTest extends KernelTestCase
     /** @return string[] "line: code" for each place the code names DateTime */
     private function findDateTimes(string $code) : array
     {
-        $ast = (new ParserFactory())->createForNewestSupportedVersion()->parse($code);
+        $ast = new ParserFactory()->createForNewestSupportedVersion()->parse($code);
 
         // the names as PHP reads them: an import, an alias, the namespace...
         $traverser = new NodeTraverser(new NameResolver());
         $ast = $traverser->traverse($ast);
-        $ast = (new NodeTraverser(new ParentConnectingVisitor()))->traverse($ast);
+        $ast = new NodeTraverser(new ParentConnectingVisitor())->traverse($ast);
 
         $printer = new Standard();
         $arrFound = [];
 
-        foreach( (new NodeFinder())->findInstanceOf($ast, Name::class) as $name ) {
+        foreach( new NodeFinder()->findInstanceOf($ast, Name::class) as $name ) {
 
             $parent = $name->getAttribute('parent');
             if( $name->toLowerString() != 'datetime' || $parent instanceof UseItem ) {

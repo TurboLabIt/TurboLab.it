@@ -59,7 +59,7 @@ class ArticleEditTags extends ArticleEditBaseController
             $currentUserAsAuthor = $this->sentinel->getCurrentUserAsAuthor();
 
             $tags =
-                (new TagEditorCollection($this->factory))
+                new TagEditorCollection($this->factory)
                     ->setFromIdsAndTags($arrIdsAndTags, $currentUserAsAuthor);
 
             $this->articleEditor

@@ -1,8 +1,6 @@
 <?php
 namespace App\Tests\Smoke;
 
-use App\Controller\SearchController;
-use App\Service\Cms\Article;
 use App\Service\Cms\Tag;
 use App\Tests\BaseT;
 use Generator;
@@ -65,7 +63,7 @@ class SearchTest extends BaseT
 
         $crawler = $this->fetchDomNode($urlToFetch, '.alert.alert-warning');
         $count   = $crawler->count();
-        $this->assertEquals(1, $count);
+        $this->assertSame(1, $count);
 
         $html = $this->fetchHtml($urlToFetch, Request::METHOD_GET, false);
         $this->assertStringContainsString('Nessun risultato', $html, "Failing URL: $urlToFetch");

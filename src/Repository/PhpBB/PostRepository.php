@@ -53,7 +53,7 @@ class PostRepository extends BasePhpBBRepository
         $startTs    = (int)$start->format('U');
         $endTs      = (int)$end->format('U') + 86399;
 
-        $offlimits  = implode(',', array_map('intval', Forum::ID_OFFLIMIT));
+        $offlimits  = implode(',', array_map(intval(...), Forum::ID_OFFLIMIT));
 
         $sql = "
             SELECT
@@ -92,7 +92,7 @@ class PostRepository extends BasePhpBBRepository
         $startTs    = (int)$start->format('U');
         $endTs      = (int)$end->format('U') + 86399;
 
-        $offlimits  = implode(',', array_map('intval', Forum::ID_OFFLIMIT));
+        $offlimits  = implode(',', array_map(intval(...), Forum::ID_OFFLIMIT));
         $usersTable = $this->arrConfig['forumDatabaseName'] . '.' . static::TABLE_PREFIX . 'users';
 
         $sql = "

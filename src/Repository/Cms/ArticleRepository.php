@@ -392,7 +392,7 @@ class ArticleRepository extends BaseRepository
 
             $maxPublishedToAdd--;
 
-            if( $maxPublishedToAdd == 0 ) {
+            if( $maxPublishedToAdd === 0 ) {
                 break;
             }
         }
@@ -472,7 +472,7 @@ class ArticleRepository extends BaseRepository
 
     public function findLatestForSocialSharing(int $maxPublishedMinutes) : array
     {
-        $lowLimit   = (new DateTimeImmutable())->modify('-' . $maxPublishedMinutes . " minutes");
+        $lowLimit   = new DateTimeImmutable()->modify('-' . $maxPublishedMinutes . " minutes");
         // reset the time to zero seconds
         $lowHour    = (int)$lowLimit->format('G');
         $lowMinute  = (int)$lowLimit->format('i');
@@ -516,7 +516,7 @@ class ArticleRepository extends BaseRepository
 
     public function findLatestSecurityNews(?int $num = null) : ?\Doctrine\ORM\Tools\Pagination\Paginator
     {
-        $num = $num ?? $this->itemsPerPage;
+        $num ??= $this->itemsPerPage;
 
         // we need to extract "having at least this tag" first
         // otherwise, the call to getQueryBuilderComplete() would load ONLY "this tag" in the articles,
@@ -654,9 +654,7 @@ class ArticleRepository extends BaseRepository
 
         $arrResults = $qb->getQuery()->getResult();
 
-        uasort($arrResults, function(Article $a1, Article $a2) {
-            return $a1->getPublishedAt() <=> $a2->getPublishedAt();
-        });
+        uasort($arrResults, fn(Article $a1, Article $a2) => $a1->getPublishedAt() <=> $a2->getPublishedAt());
 
         return $arrResults;
     }
@@ -664,9 +662,9 @@ class ArticleRepository extends BaseRepository
 
     public function getRandomComplete(?int $num = null) : array
     {
-        $num = $num ?? $this->itemsPerPage;
+        $num ??= $this->itemsPerPage;
 
-        if( $num == 1 ) {
+        if( $num === 1 ) {
 
             $sqlQuery = "
                 SELECT id FROM ". $this->getTableName() . "
@@ -705,7 +703,7 @@ class ArticleRepository extends BaseRepository
             $arrQueryParams = $arrParams[$i];
             $sqlQuery .= strtr($sqlQueryTemplate, $arrQueryParams);
 
-            if( $i == 0 ) {
+            if( $i === 0 ) {
                 $sqlQuery .= 'UNION';
             }
         }
@@ -743,7 +741,7 @@ class ArticleRepository extends BaseRepository
             $arrQueryParams = $arrParams[$i];
             $sqlQuery .= str_replace( array_keys($arrQueryParams), $arrQueryParams, $sqlQueryTemplate);
 
-            if( $i == 0 ) {
+            if( $i === 0 ) {
                 $sqlQuery .= 'UNION';
             }
         }
@@ -755,9 +753,7 @@ class ArticleRepository extends BaseRepository
         }
 
         $arrEntities = $qb->getQuery()->getResult();
-        uasort($arrEntities, function(Article $a, Article $b) {
-            return $a->getPublishedAt() <=> $b->getPublishedAt();
-        });
+        uasort($arrEntities, fn(Article $a, Article $b) => $a->getPublishedAt() <=> $b->getPublishedAt());
 
         return $arrEntities;
     }
@@ -945,7 +941,7 @@ class ArticleRepository extends BaseRepository
             $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
                 ->andWhere('t.format = ' . Article::FORMAT_ARTICLE)
                 ->andWhere('t.publishedAt >= :lowLimit')
-                    ->setParameter('lowLimit', (new DateTimeImmutable())->modify('today midnight') )
+                    ->setParameter('lowLimit', new DateTimeImmutable()->modify('today midnight') )
                 ->orderBy('t.publishedAt', SortDirection::Ascending)
                 ->getQuery()
                 ->getResult();

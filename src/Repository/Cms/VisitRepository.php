@@ -70,7 +70,7 @@ class VisitRepository extends BaseRepository
     public function createVisit(?User $userEntity, Article|Tag|File $entity, ?string $ipAddress) : Visit
     {
         $visitEntity =
-            (new Visit())
+            new Visit()
                 ->setIpAddress($ipAddress)
                 ->setUser($userEntity);
 

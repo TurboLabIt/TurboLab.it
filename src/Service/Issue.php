@@ -44,7 +44,7 @@ class Issue
         $visit =
             $this->entityManager->getRepository(Visit::class)->getByContentAndUser(
                 $author->getEntity(), $article->getEntity(),
-                (new DateTimeImmutable())->modify('-' . static::READ_GUIDE_AGAIN_AFTER_DAYS . ' days')
+                new DateTimeImmutable()->modify('-' . static::READ_GUIDE_AGAIN_AFTER_DAYS . ' days')
             );
 
         if( empty($visit) ) {
@@ -123,7 +123,7 @@ class Issue
         $remoteUrl  = $arrGitHubResponse["html_url"];
 
         $bug =
-            (new Bug())
+            new Bug()
                 ->setRemoteId($remoteId)
                 ->setRemoteUrl($remoteUrl)
                 ->setPost($this->post->getEntity())
@@ -178,7 +178,7 @@ class Issue
                 Dettagli dell\'errore: ' . $errorMessage
             );
 
-            throw new HttpException($statusCode, $errorMessage);
+            throw new HttpException($statusCode, $errorMessage, $ex);
         }
     }
 

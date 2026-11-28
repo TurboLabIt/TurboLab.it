@@ -11,7 +11,7 @@ use Symfony\Component\Clock\ClockInterface;
 
 class ArticlePlanner
 {
-    protected ?ArticleCollection $articles;
+    protected ?ArticleCollection $articles = null;
 
 
     // the time comes from the clock, not from PHP: the tests set it (tests/Editor/ArticlePlannerTest.php)
@@ -43,26 +43,26 @@ class ArticlePlanner
         if( $article->isNews() ) {
 
             // this is an "urgent" news publication
-            if( $publishingStatus == ArticleEditor::PUBLISHING_STATUS_PUBLISHED && $publishUrgently ) {
+            if( $publishingStatus === ArticleEditor::PUBLISHING_STATUS_PUBLISHED && $publishUrgently ) {
                 return $this->publishOnDate($article, $this->clock->now());
             }
 
             // this is a "regular" news publication
-            if( $publishingStatus == ArticleEditor::PUBLISHING_STATUS_PUBLISHED ) {
+            if( $publishingStatus === ArticleEditor::PUBLISHING_STATUS_PUBLISHED ) {
                 return $this->publishOnDate($article, $this->findNewsPacedDate($article));
             }
 
             // this is a staff member marking the news as "done" --> override and publish (no review)
             if(
                 $sentinel->getCurrentUser()->isEditor() &&
-                $publishingStatus == ArticleEditor::PUBLISHING_STATUS_READY_FOR_REVIEW
+                $publishingStatus === ArticleEditor::PUBLISHING_STATUS_READY_FOR_REVIEW
             ) {
                 return $this->publishOnDate($article, $this->findNewsPacedDate($article));
             }
         }
 
         //
-        if( $publishingStatus != ArticleEditor::PUBLISHING_STATUS_PUBLISHED ) {
+        if( $publishingStatus !== ArticleEditor::PUBLISHING_STATUS_PUBLISHED ) {
 
             $article->setPublishingStatus($publishingStatus);
             return $this;
@@ -199,9 +199,7 @@ class ArticlePlanner
         $articles = $this->getScheduledArticlesCollection();
 
         $existingArticle =
-            $articles->getFilteredData( function(Article $article) use($candidateYmd) {
-                return $article->getPublishedAt()->format('Y-m-d') == $candidateYmd;
-            });
+            $articles->getFilteredData( fn(Article $article) => $article->getPublishedAt()->format('Y-m-d') === $candidateYmd);
 
         return empty($existingArticle);
     }
@@ -237,18 +235,16 @@ class ArticlePlanner
         $now = $this->clock->now();
 
         $arrArticlesOfEarlierToday =
-            $articles->getFilteredData( function(Article $article) use($now) {
-                return
-                    $article->getPublishedAt()->format('Y-m-d') == $now->format('Y-m-d') &&
-                    $article->getPublishedAt() < $now;
-            });
+            $articles->getFilteredData( fn(Article $article) =>
+                $article->getPublishedAt()->format('Y-m-d') === $now->format('Y-m-d') &&
+                $article->getPublishedAt() < $now
+            );
 
         $arrArticlesOfLaterToday =
-            $articles->getFilteredData( function(Article $article) use($now) {
-                return
-                    $article->getPublishedAt()->format('Y-m-d') == $now->format('Y-m-d') &&
-                    $article->getPublishedAt() > $now;
-            });
+            $articles->getFilteredData( fn(Article $article) =>
+                $article->getPublishedAt()->format('Y-m-d') === $now->format('Y-m-d') &&
+                $article->getPublishedAt() > $now
+            );
 
 
         if( (int)$now->format('H') < 12 && empty($arrArticlesOfEarlierToday) && empty($arrArticlesOfLaterToday) ) {
@@ -274,9 +270,7 @@ class ArticlePlanner
         $this->publishOnDate($article, $publishingDate);
 
         $arrArticlesToShift =
-            $articles->getFilteredData( function(Article $article) use($publishingDate) {
-                return $article->getPublishedAt()->format('Y-m-d') == $publishingDate->format('Y-m-d');
-            });
+            $articles->getFilteredData( fn(Article $article) => $article->getPublishedAt()->format('Y-m-d') === $publishingDate->format('Y-m-d'));
 
         foreach($arrArticlesToShift as $articleToShift) {
 

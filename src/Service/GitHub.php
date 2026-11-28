@@ -9,7 +9,7 @@ use TurboLabIt\BaseCommand\Traits\EnvTrait;
 
 class GitHub
 {
-    private const API_BASE_URL = 'https://api.github.com/';
+    private const string API_BASE_URL = 'https://api.github.com/';
 
     use EnvTrait;
 

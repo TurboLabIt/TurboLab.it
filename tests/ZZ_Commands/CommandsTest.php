@@ -17,7 +17,7 @@ class CommandsTest extends BaseT
     {
         $command = static::getService(NewsletterSendCommand::class);
         $result = $command->run( new ArrayInput([]), new ConsoleOutput() );
-        $this->assertEquals($result, NewsletterSendCommand::SUCCESS);
+        $this->assertEquals(NewsletterSendCommand::SUCCESS, $result);
     }
 
 
@@ -25,7 +25,7 @@ class CommandsTest extends BaseT
     {
         $command = static::getService(ShareOnSocialCommand::class);
         $result = $command->run( new ArrayInput([]), new ConsoleOutput() );
-        $this->assertEquals($result, ShareOnSocialCommand::SUCCESS);
+        $this->assertEquals(ShareOnSocialCommand::SUCCESS, $result);
     }
 
 
@@ -33,7 +33,7 @@ class CommandsTest extends BaseT
     {
         $command = static::getService(SitemapGeneratorCommand::class);
         $result = $command->run( new ArrayInput([]), new ConsoleOutput() );
-        $this->assertEquals($result, SitemapGeneratorCommand::SUCCESS);
+        $this->assertEquals(SitemapGeneratorCommand::SUCCESS, $result);
     }
 
 
@@ -41,7 +41,7 @@ class CommandsTest extends BaseT
     {
         $command = static::getService(ChristmasArticleGeneratorCommand::class);
         $result = $command->run( new ArrayInput([]), new ConsoleOutput() );
-        $this->assertEquals($result, ChristmasArticleGeneratorCommand::SUCCESS);
+        $this->assertEquals(ChristmasArticleGeneratorCommand::SUCCESS, $result);
     }
 
 
@@ -49,6 +49,6 @@ class CommandsTest extends BaseT
     {
         $command = static::getService(FilesNotFoundCommand::class);
         $result = $command->run( new ArrayInput([]), new ConsoleOutput() );
-        $this->assertEquals($result, FilesNotFoundCommand::SUCCESS);
+        $this->assertEquals(FilesNotFoundCommand::SUCCESS, $result);
     }
 }

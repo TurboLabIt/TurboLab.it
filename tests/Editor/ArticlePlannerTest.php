@@ -275,7 +275,7 @@ class ArticlePlannerTest extends BaseT
 
         return [
             (int)$row['publishing_status'],
-            $row['published_at'] === null ? null : (new DateTimeImmutable($row['published_at']))->format('D Y-m-d H:i')
+            $row['published_at'] === null ? null : new DateTimeImmutable($row['published_at'])->format('D Y-m-d H:i')
         ];
     }
 

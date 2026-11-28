@@ -24,7 +24,7 @@ class ArticleImageGallery extends ArticleEditBaseController
             $currentUserAsAuthor = $this->sentinel->getCurrentUserAsAuthor();
 
             $images =
-                (new ImageEditorCollection($this->factory))
+                new ImageEditorCollection($this->factory)
                     ->setFromUpload($uploadedImages, $currentUserAsAuthor);
 
             $this->articleEditor->addImages($images, $currentUserAsAuthor);
@@ -48,7 +48,7 @@ class ArticleImageGallery extends ArticleEditBaseController
             $this->loadArticleEditor($articleId);
 
             $image->load($imageId);
-            if( $image->getWatermarkPosition() == $watermarkPosition ) {
+            if( $image->getWatermarkPosition() === $watermarkPosition ) {
                 return new Response('La posizione del watermark è già quella desiderata. Nessuna modifica necessaria');
             }
 

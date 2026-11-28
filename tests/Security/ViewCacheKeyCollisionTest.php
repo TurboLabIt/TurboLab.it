@@ -35,8 +35,8 @@ class ViewCacheKeyCollisionTest extends BaseT
     private function buildViewCacheKey(string $namespace, int|string ...$parts) : string
     {
         // BaseController is abstract; use a concrete subclass that inherits the method
-        $instance = (new ReflectionClass(AuthorContoller::class))->newInstanceWithoutConstructor();
-        return (new ReflectionMethod(BaseController::class, 'buildViewCacheKey'))
+        $instance = new ReflectionClass(AuthorContoller::class)->newInstanceWithoutConstructor();
+        return new ReflectionMethod(BaseController::class, 'buildViewCacheKey')
             ->invokeArgs($instance, [$namespace, ...$parts]);
     }
 
@@ -69,7 +69,7 @@ class ViewCacheKeyCollisionTest extends BaseT
         ];
 
         foreach ($keys as $key) {
-            $this->assertSame(0, preg_match('#[{}()/\\\\@:]#', $key), "Reserved char in cache key: $key");
+            $this->assertDoesNotMatchRegularExpression('#[{}()/\\\\@:]#', $key, "Reserved char in cache key: $key");
         }
     }
 

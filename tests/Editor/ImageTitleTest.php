@@ -57,7 +57,7 @@ class ImageTitleTest extends BaseT
     {
         $image =
             static::getService(Factory::class)
-                ->createImage( (new ImageEntity())->setTitle($storedTitle) );
+                ->createImage( new ImageEntity()->setTitle($storedTitle) );
 
         $this->assertSame($expectedTitle, $image->getTitle());
     }
@@ -69,7 +69,7 @@ class ImageTitleTest extends BaseT
 
         foreach(['iPhone' => 'iphone', 'screenshot-wifi.png' => 'screenshot-wifi'] as $storedTitle => $expectedSlug) {
 
-            $image = $factory->createImage( (new ImageEntity())->setTitle($storedTitle) );
+            $image = $factory->createImage( new ImageEntity()->setTitle($storedTitle) );
             $this->assertSame($expectedSlug, $image->getSlug());
         }
     }

@@ -153,7 +153,8 @@ class ArticleEditorController extends ArticleEditBaseController
 
         } catch(Exception $ex) {
             throw new Exception($jsonOkMessage .
-                ". Si è però verificato un errore durante la creazione del topic dei commenti: " . $ex->getMessage()
+                ". Si è però verificato un errore durante la creazione del topic dei commenti: " . $ex->getMessage(),
+                $ex->getCode(), $ex
             );
         }
 
@@ -204,7 +205,7 @@ class ArticleEditorController extends ArticleEditBaseController
                 // the very first message of the topic is still a post, so a topic without comments still have num=1
                 $commentsNum--;
 
-                $commentsNumText = $commentsNum == 1 ? "1 risposta" : "$commentsNum risposte";
+                $commentsNumText = $commentsNum === 1 ? "1 risposta" : "$commentsNum risposte";
 
                 throw new TopicHasRepliesException(
                     "$articleDeletedMessage Tuttavia, il $commentsTopicHtmlLink contiene $commentsNumText, e quindi non è stato eliminato. " .

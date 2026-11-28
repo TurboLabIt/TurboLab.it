@@ -147,7 +147,7 @@ while( $arrPost = $db->sql_fetchrow($result) ) {
             ? '' : '<img src="/forum/images/ranks/' . $arrPost['tli_rank']['rank_image'] . '" class="">';
 
     $postDateTime = DateTime::createFromFormat('U', $arrPost['post_time']);
-    $arrPost['tli_date'] = (new App\Twig\TliRuntime())->friendlyDate($postDateTime);
+    $arrPost['tli_date'] = new App\Twig\TliRuntime()->friendlyDate($postDateTime);
 
     $arrPost["tli_text"] =
         generate_text_for_display(

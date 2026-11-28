@@ -245,6 +245,6 @@ class AuthorTest extends BaseT
         $H1FromCrawler = $crawler->filter('body h1')->html();
         // workaround: the crawler decodes entities automatically
         $H1FromCrawlerNormalized = $this->encodeQuotes($H1FromCrawler);
-        $this->assertEquals($expectedH1, $H1FromCrawlerNormalized, "Explict H1 check failure! " . $assertFailureMessage);
+        $this->assertSame($expectedH1, $H1FromCrawlerNormalized, "Explict H1 check failure! " . $assertFailureMessage);
     }
 }

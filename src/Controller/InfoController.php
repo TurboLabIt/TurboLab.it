@@ -129,7 +129,7 @@ class InfoController extends BaseController
                 $stats['topReferrers']  = [];
             }
 
-            return (string)(new JsonResponse($stats))->getContent();
+            return (string)new JsonResponse($stats)->getContent();
 
         } catch(GoogleAnalyticsException $ex) {
 

@@ -1,7 +1,6 @@
 <?php
 namespace App\Tests\Smoke;
 
-use App\Service\Cms\File;
 use App\Tests\BaseT;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;

@@ -5,8 +5,6 @@ use App\Entity\Cms\ArticleFile;
 use App\Repository\Cms\ArticleFileRepository;
 use App\Service\Cms\Article;
 use App\Service\Cms\File;
-use App\Service\Entity\Article as ArticleEntity;
-use App\Service\Entity\File as FileEntity;
 use App\Service\HtmlProcessorForDisplay;
 use App\Service\User;
 use App\ServiceCollection\Cms\ArticleCollection;
@@ -28,6 +26,7 @@ use TurboLabIt\BaseCommand\Service\ProjectDir;
 )]
 class FilesToArticlesCommand extends AbstractBaseCommand
 {
+    #[\Override]
     protected bool $allowDryRunOpt      = true;
     protected array $arrArticleMap      = [];
     protected array $arrDeletedJunctions= [];
@@ -56,7 +55,7 @@ class FilesToArticlesCommand extends AbstractBaseCommand
         $this->loadAllArticles($this->articles);
 
         $this->fxTitle("🔬 Scanning each article text to determine which files it actually uses....");
-        $this->processItems($this->articles, [$this, 'scanOneArticle']);
+        $this->processItems($this->articles, $this->scanOneArticle(...));
 
 
         $junctions =
@@ -70,7 +69,7 @@ class FilesToArticlesCommand extends AbstractBaseCommand
         $this->loadAllFiles($this->files);
 
         $this->fxTitle("🚮 Deleting unused junctions....");
-        $this->processItems($junctions, [$this, 'deleteOneJunctionIfUnused']);
+        $this->processItems($junctions, $this->deleteOneJunctionIfUnused(...));
 
         $this->fxTitle("📄 Storing deleted junctions to file....");
         $this->filePath = $this->projectDir->getVarDirFromFilePath(File::ATTACHED_BUT_UNUSED_FILE_NAME);
@@ -80,7 +79,7 @@ class FilesToArticlesCommand extends AbstractBaseCommand
 
 
         $this->fxTitle("🆕 Creating new junctions....");
-        $this->processItems($this->arrArticleMap, [$this, 'createNewJunction']);
+        $this->processItems($this->arrArticleMap, $this->createNewJunction(...));
 
 
         $this->fxTitle("💾 Persisting....");
@@ -92,16 +91,14 @@ class FilesToArticlesCommand extends AbstractBaseCommand
         $this->fxTitle("📊 Deleted junction(s)...");
         if( !empty($this->arrDeletedJunctions) ) {
 
-            usort($this->arrDeletedJunctions, function(array $arr1, array $arr2) {
-                return $arr1["articleId"] <=> $arr2["articleId"];
-            });
+            usort($this->arrDeletedJunctions, fn(array $arr1, array $arr2) => $arr1["articleId"] <=> $arr2["articleId"]);
 
             $arrDeletedJunctionsForReport =
                 array_map(
                     fn($item) => array_intersect_key($item, array_flip(['articleUrl', 'fileUrl', 'authors'])), $this->arrDeletedJunctions
                 );
 
-            (new Table($output))
+            new Table($output)
                 ->setHeaders(['Art. URL', 'File URL', 'Author(s)'])
                 ->setRows($arrDeletedJunctionsForReport)
                 ->render();
@@ -114,16 +111,14 @@ class FilesToArticlesCommand extends AbstractBaseCommand
         $this->fxTitle("📊 Created junction(s)...");
         if( !empty($this->arrNewJunctions) ) {
 
-            usort($this->arrNewJunctions, function(array $arr1, array $arr2) {
-                return $arr1["articleId"] <=> $arr2["articleId"];
-            });
+            usort($this->arrNewJunctions, fn(array $arr1, array $arr2) => $arr1["articleId"] <=> $arr2["articleId"]);
 
             $arrCreatedJunctionsForReport =
                 array_map(
                     fn($item) => array_intersect_key($item, array_flip(['articleUrl', 'fileUrl'])), $this->arrNewJunctions
                 );
 
-            (new Table($output))
+            new Table($output)
                 ->setHeaders(['Art. URL', 'File URL'])
                 ->setRows($arrCreatedJunctionsForReport)
                 ->render();
@@ -136,16 +131,14 @@ class FilesToArticlesCommand extends AbstractBaseCommand
         $this->fxTitle("⚠️ File(s) not found...");
         if( !empty($this->arrFilesNotFound) ) {
 
-            usort($this->arrFilesNotFound, function(array $arr1, array $arr2) {
-                return $arr1["fileId"] <=> $arr2["fileId"];
-            });
+            usort($this->arrFilesNotFound, fn(array $arr1, array $arr2) => $arr1["fileId"] <=> $arr2["fileId"]);
 
             $arrFilesNotFoundForReport =
                 array_map(
                     fn($item) => array_intersect_key($item, array_flip(['articleUrl', 'fileId'])), $this->arrFilesNotFound
                 );
 
-            (new Table($output))
+            new Table($output)
                 ->setHeaders(['File ID', 'Art. URL'])
                 ->setRows($arrFilesNotFoundForReport)
                 ->render();
@@ -293,9 +286,7 @@ class FilesToArticlesCommand extends AbstractBaseCommand
         }
 
 
-        usort($arrDataSource, function(array $arr1, array $arr2) {
-            return $arr2["Article"]->getUpdatedAt() <=>  $arr1["Article"]->getUpdatedAt();
-        });
+        usort($arrDataSource, fn(array $arr1, array $arr2) => $arr2["Article"]->getUpdatedAt() <=>  $arr1["Article"]->getUpdatedAt());
 
 
         $arrDataToWrite = [];
@@ -369,7 +360,7 @@ class FilesToArticlesCommand extends AbstractBaseCommand
             $authorEntity   = reset($authors)->getEntity();
 
             $newJunction =
-                (new ArticleFile())
+                new ArticleFile()
                     ->setArticle($article->getEntity())
                     ->setFile($file->getEntity())
                     ->setUser($authorEntity)

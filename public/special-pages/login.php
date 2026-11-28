@@ -59,11 +59,11 @@ if( ($result["status"] ?? null) == LOGIN_SUCCESS && !$rememberMe ) {
     require_once TLI_PROJECT_DIR . 'vendor/turbolabit/php-encryptor/src/Encryptor.php';
     require_once TLI_PROJECT_DIR . 'public/special-pages/includes/phpBBCookies.php';
 
-    (new phpBBCookies())
+    new phpBBCookies()
         ->setNoRememberMeCookie([
             "id"            => $user->id(),
             "session_id"    => $user->session_id,
-            "timestamp"     => (new DateTime())->modify('-1 minute')->format('Y-m-d H:i:s')
+            "timestamp"     => new DateTime()->modify('-1 minute')->format('Y-m-d H:i:s')
         ]);
 }
 

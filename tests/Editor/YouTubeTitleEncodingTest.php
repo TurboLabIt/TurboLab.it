@@ -67,7 +67,7 @@ class YouTubeTitleEncodingTest extends BaseT
         ];
 
         $arrVideos =
-            (new ReflectionMethod(YouTubeChannelApi::class, 'parseLatestVideosResponse'))
+            new ReflectionMethod(YouTubeChannelApi::class, 'parseLatestVideosResponse')
                 ->invoke(static::getService(YouTubeChannelApi::class), json_encode($searchResponse));
 
         $this->assertCount(1, $arrVideos);
@@ -93,12 +93,12 @@ class YouTubeTitleEncodingTest extends BaseT
         $video = $this->parseVideo($apiTitle);
 
         $composed =
-            (new ReflectionMethod(ShareOnSocialCommand::class, 'buildTelegramArticleMessageHtml'))
+            new ReflectionMethod(ShareOnSocialCommand::class, 'buildTelegramArticleMessageHtml')
                 ->invoke(static::getService(ShareOnSocialCommand::class), '📺', $video->url, $video->title);
 
         // messageEncoder() is the final transform sendMessage() applies before POSTing
         $sent =
-            (new ReflectionMethod(TelegramMessenger::class, 'messageEncoder'))
+            new ReflectionMethod(TelegramMessenger::class, 'messageEncoder')
                 ->invoke(static::getService(TelegramMessenger::class), $composed);
 
         $this->assertSame("📺 $expectedTitle", $this->renderedText($sent));

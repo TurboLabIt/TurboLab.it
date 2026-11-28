@@ -82,7 +82,7 @@ if( !defined('THIS_SPECIAL_PAGE_PATH') ) {
 }
 
 $requestUri = $_SERVER["REQUEST_URI"] ?? null;
-if( strpos($requestUri, THIS_SPECIAL_PAGE_PATH) !== 0 ) {
+if( !str_starts_with($requestUri, THIS_SPECIAL_PAGE_PATH) ) {
     tliHtmlResponse("L'URL di questa pagina è " . TLI_SITE_URL . THIS_SPECIAL_PAGE_PATH, 400);
 }
 

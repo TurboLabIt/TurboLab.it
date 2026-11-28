@@ -86,9 +86,7 @@ class TagCollection extends BaseServiceEntityCollection
         $newTag = $this->factory->createTagEditor()->setTitle($tag);
 
         $arrPerfectMatch =
-            $this->lookupSearchExtract($newTag, function(TagService $newTagToCheck, TagService $existingTag) {
-                return $newTagToCheck->getSlug() == $existingTag->getSlug();
-            });
+            $this->lookupSearchExtract($newTag, fn(TagService $newTagToCheck, TagService $existingTag) => $newTagToCheck->getSlug() == $existingTag->getSlug());
 
         $perfectMatch = reset($arrPerfectMatch) ?: null;
         $perfectMatchReplacement = $perfectMatch?->getReplacement();

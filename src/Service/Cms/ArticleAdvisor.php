@@ -60,7 +60,7 @@ class ArticleAdvisor
 
         $num = count($arrMatches);
         $message =
-            $num == 1
+            $num === 1
                 ? "Nel testo c'è un riferimento a un documento Google Docs («docs.google.com/document/…»). " .
                   "Non è necessariamente un errore, ma è insolito: spesso è un residuo della bozza di lavoro. " .
                   "Controlla che il collegamento sia davvero voluto e raggiungibile dai lettori."

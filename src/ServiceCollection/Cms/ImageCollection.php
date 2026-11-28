@@ -14,7 +14,7 @@ class ImageCollection extends BaseImageCollection
     public function get404() : ImageService
     {
         $entity =
-            (new ImageEntity())
+            new ImageEntity()
                 ->setId(Image::ID_404)
                 ->setFormat(ImageEntity::FORMAT_PNG)
                 ->setWatermarkPosition(ImageEntity::WATERMARK_DISABLED);

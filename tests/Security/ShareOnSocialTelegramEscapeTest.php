@@ -36,11 +36,11 @@ class ShareOnSocialTelegramEscapeTest extends BaseT
         $command  = static::getService(ShareOnSocialCommand::class);
         $telegram = static::getService(TelegramMessenger::class);
 
-        $composed = (new ReflectionMethod(ShareOnSocialCommand::class, 'buildTelegramArticleMessageHtml'))
+        $composed = new ReflectionMethod(ShareOnSocialCommand::class, 'buildTelegramArticleMessageHtml')
             ->invoke($command, '📰', $url, $title);
 
         // messageEncoder() is the final transform sendMessage() applies before POSTing.
-        return (new ReflectionMethod(TelegramMessenger::class, 'messageEncoder'))->invoke($telegram, $composed);
+        return new ReflectionMethod(TelegramMessenger::class, 'messageEncoder')->invoke($telegram, $composed);
     }
 
 
@@ -66,7 +66,7 @@ class ShareOnSocialTelegramEscapeTest extends BaseT
         // assertions above would pass vacuously (e.g. if messageEncoder silently stripped anchors).
         $telegram = static::getService(TelegramMessenger::class);
         $rawComposed = '<b>📰 <a href="https://turbolab.it/x-1">' . self::EVIL_TITLE . '</a></b>';
-        $sent = (new ReflectionMethod(TelegramMessenger::class, 'messageEncoder'))->invoke($telegram, $rawComposed);
+        $sent = new ReflectionMethod(TelegramMessenger::class, 'messageEncoder')->invoke($telegram, $rawComposed);
 
         $this->assertStringContainsString('href="https://evil.example/phish"', $sent,
             'Sanity: an unescaped title should reach Telegram as a live anchor.');

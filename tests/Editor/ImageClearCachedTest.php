@@ -32,13 +32,13 @@ class ImageClearCachedTest extends BaseT
     {
         parent::setUp();
         // the build format is static: restore it, for the tests that run next in this process
-        $this->previousBuildFormat = (new ReflectionProperty(Image::class, 'buildFileExtension'))->getValue();
+        $this->previousBuildFormat = new ReflectionProperty(Image::class, 'buildFileExtension')->getValue();
     }
 
 
     protected function tearDown() : void
     {
-        (new ReflectionProperty(Image::class, 'buildFileExtension'))->setValue(null, $this->previousBuildFormat);
+        new ReflectionProperty(Image::class, 'buildFileExtension')->setValue(null, $this->previousBuildFormat);
 
         foreach($this->tmpFiles as $file) {
             @unlink($file);

@@ -51,7 +51,7 @@ abstract class EmailBaseT extends BaseT
             }
         }
 
-        $this->assertEquals( count($arrExpectedRecipients), $numOk );
+        $this->assertSame( count($arrExpectedRecipients), $numOk );
 
         return $this;
     }

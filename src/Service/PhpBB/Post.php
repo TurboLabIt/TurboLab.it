@@ -14,7 +14,7 @@ class Post extends BaseServiceEntity
 {
     const string ENTITY_CLASS = PostEntity::class;
 
-    protected ?PostEntity $entity;
+    protected ?PostEntity $entity = null;
 
 
     public function __construct(protected Factory $factory) { $this->clear(); }

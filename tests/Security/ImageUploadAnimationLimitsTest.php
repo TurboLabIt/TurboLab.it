@@ -97,7 +97,7 @@ class ImageUploadAnimationLimitsTest extends BaseT
         // real upload entry point; the check throws before anything is persisted or moved
         $this->expectException(UnprocessableEntityHttpException::class);
         // ...and for the expected reason, not by an earlier check
-        $this->expectExceptionMessage($reason);
+        $this->expectExceptionMessageIsOrContains($reason);
         static::getService(Factory::class)->createImageEditor()->createFromUploadedFile($file);
     }
 
@@ -146,7 +146,7 @@ class ImageUploadAnimationLimitsTest extends BaseT
     {
         $frames = ImageFrames::read($this->writeTmp($bytes), $format, Image::ANIMATED_FRAMES_MAX + 1);
         $editor = static::getService(Factory::class)->createImageEditor();
-        return (new ReflectionMethod(ImageEditor::class, 'assertWithinAnimationLimits'))->invoke($editor, $frames);
+        return new ReflectionMethod(ImageEditor::class, 'assertWithinAnimationLimits')->invoke($editor, $frames);
     }
 
 

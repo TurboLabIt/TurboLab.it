@@ -63,7 +63,7 @@ class FilesToArticlesReportTest extends BaseT
         $attachedIds = array_map( fn($file) => (int)$file->getId(), array_values( $article->getFiles() ) );
         preg_match_all(HtmlProcessorForDisplay::REGEX_FILE_PLACEHOLDER, (string)$article->getEntity()->getBody(), $arrMatches);
 
-        if( empty( array_diff($attachedIds, array_map('intval', $arrMatches[0])) ) ) {
+        if( empty( array_diff($attachedIds, array_map(intval(...), $arrMatches[0])) ) ) {
             $this->markTestSkipped("The quality-test article links every Download it has: nothing that could be listed");
         }
 

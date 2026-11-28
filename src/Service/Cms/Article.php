@@ -121,16 +121,16 @@ class Article extends BaseCmsService
 
     public function getPublishingStatus() : int { return $this->entity->getPublishingStatus(); }
 
-    public function isDraft() : bool { return $this->entity->getPublishingStatus() == static::PUBLISHING_STATUS_DRAFT; }
+    public function isDraft() : bool { return $this->entity->getPublishingStatus() === static::PUBLISHING_STATUS_DRAFT; }
 
-    public function isInReview() : bool { return $this->entity->getPublishingStatus() == static::PUBLISHING_STATUS_READY_FOR_REVIEW; }
+    public function isInReview() : bool { return $this->entity->getPublishingStatus() === static::PUBLISHING_STATUS_READY_FOR_REVIEW; }
 
     public function isPublished() : bool
     {
-        return $this->entity->getPublishingStatus() == static::PUBLISHING_STATUS_PUBLISHED && !empty( $this->getPublishedAt() );
+        return $this->entity->getPublishingStatus() === static::PUBLISHING_STATUS_PUBLISHED && !empty( $this->getPublishedAt() );
     }
 
-    public function isKo() : bool { return $this->entity->getPublishingStatus() == static::PUBLISHING_STATUS_KO; }
+    public function isKo() : bool { return $this->entity->getPublishingStatus() === static::PUBLISHING_STATUS_KO; }
 
     public function getPublishedAt() : ?DateTimeImmutable { return $this->entity->getPublishedAt(); }
 
@@ -140,7 +140,7 @@ class Article extends BaseCmsService
             return null;
         }
 
-        $diff = $this->getPublishedAt()->getTimestamp() - (new DateTimeImmutable())->getTimestamp();
+        $diff = $this->getPublishedAt()->getTimestamp() - new DateTimeImmutable()->getTimestamp();
 
         // upcoming, less than 24 ours)
         if( $diff > 0 && $diff <= 24 * 60 * 60 ) {
@@ -202,9 +202,7 @@ class Article extends BaseCmsService
                         ->setTempOrder($junctionRanking);
             }
 
-            uasort($this->arrImages, function(Image $img1, Image $img2) {
-                return $img1->getTempOrder() <=> $img2->getTempOrder();
-            });
+            uasort($this->arrImages, fn(Image $img1, Image $img2) => $img1->getTempOrder() <=> $img2->getTempOrder());
         }
 
         return $this->arrImages;
@@ -301,11 +299,10 @@ class Article extends BaseCmsService
         $this->arrTags = [];
         $tagJunctionEntities = $this->entity->getTags()->getValues();
 
-        usort($tagJunctionEntities, function(ArticleTag $junction1, ArticleTag $junction2) {
-            return
-                $junction2->getTag()->getRanking() <=> $junction1->getTag()->getRanking() ?:
-                    $junction2->getRanking() <=> $junction1->getRanking();
-        });
+        usort($tagJunctionEntities, fn(ArticleTag $junction1, ArticleTag $junction2) =>
+            $junction2->getTag()->getRanking() <=> $junction1->getTag()->getRanking() ?:
+                $junction2->getRanking() <=> $junction1->getRanking()
+        );
 
         foreach($tagJunctionEntities as $junctionEntity) {
 
@@ -430,14 +427,7 @@ class Article extends BaseCmsService
             return false;
         }
 
-        foreach($authors as $author) {
-
-            if( !$author->isTrustedAuthor() ) {
-                return false;
-            }
-        }
-
-        return true;
+        return array_all($authors, fn($author) => $author->isTrustedAuthor());
     }
     //</editor-fold>
 
@@ -488,14 +478,14 @@ class Article extends BaseCmsService
         }
 
         $updatedAt  = $this->getUpdatedAt();
-        $dateLimit  = (new DateTimeImmutable())->modify('-2 months');
+        $dateLimit  = new DateTimeImmutable()->modify('-2 months');
 
         if( !$this->isPublished() || $updatedAt < $dateLimit) {
             return $title;
         }
 
         $txtUpdatedAt =
-            (new IntlDateFormatter(
+            new IntlDateFormatter(
                 'it_IT', IntlDateFormatter::NONE, IntlDateFormatter::NONE, null, IntlDateFormatter::GREGORIAN,
                 /**
                  * news     : 28 agosto 2024, ore 22:37
@@ -503,7 +493,7 @@ class Article extends BaseCmsService
                  */
                 $this->isNews() ? "d MMMM yyyy, 'ore' HH:mm" : 'MMMM yyyy'
 
-            ))->format($updatedAt);
+            )->format($updatedAt);
 
         return "$title (aggiornato: $txtUpdatedAt)";
     }
@@ -572,7 +562,7 @@ class Article extends BaseCmsService
     {
         $candidateUrl   = '/' . $tagSlugDashId . '/' . $articleSlugDashId;
         $realUrl        = $this->factory->getArticleUrlGenerator()->generateUrl($this, UrlGeneratorInterface::ABSOLUTE_PATH);
-        return $candidateUrl == $realUrl ? null : $this->getUrl();
+        return $candidateUrl === $realUrl ? null : $this->getUrl();
     }
 
     public function getSlug() : ?string { return $this->factory->getArticleUrlGenerator()->buildSlug($this); }

@@ -405,7 +405,7 @@ class IssueTest extends BaseT
     protected static function findNonAllowedForumPostId() : int
     {
         $forum    = static::forum();
-        $excluded = implode(',', array_map('intval', array_merge([Forum::ID_TLI, Forum::ID_COMMENTS], Forum::ID_OFFLIMIT)));
+        $excluded = implode(',', array_map(intval(...), array_merge([Forum::ID_TLI, Forum::ID_COMMENTS], Forum::ID_OFFLIMIT)));
         $sql =
             "SELECT post_id
              FROM `$forum`.phpbb_posts

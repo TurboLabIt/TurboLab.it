@@ -118,7 +118,7 @@ class FileNeedFixingTest extends BaseT
 
         if( !empty($arrExpectedPassed) ) {
             $arrExpectedHeadings[] =
-                count($arrExpectedPassed) == count(self::CHECKS) ? 'Controlli effettuati' : 'Altri controlli effettuati';
+                count($arrExpectedPassed) === count(self::CHECKS) ? 'Controlli effettuati' : 'Altri controlli effettuati';
         }
 
         $arrExpectedHeadings[] = 'Altre risorse per gli autori';
@@ -185,7 +185,7 @@ class FileNeedFixingTest extends BaseT
     {
         if( !empty($this->reportsDir) && is_dir($this->reportsDir) ) {
 
-            array_map('unlink', glob($this->reportsDir . '*'));
+            array_map(unlink(...), glob($this->reportsDir . '*'));
             rmdir($this->reportsDir);
         }
 

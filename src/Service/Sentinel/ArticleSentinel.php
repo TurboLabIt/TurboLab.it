@@ -19,7 +19,7 @@ class ArticleSentinel extends BaseSentinel
 
     public function canList(?Article $article = null) : bool
     {
-        $article = $article ?? $this->article;
+        $article ??= $this->article;
         return
             in_array($article->getPublishingStatus(), Article::PUBLISHING_STATUSES_LISTABLE) ||
             $this->canView($article);
@@ -28,14 +28,14 @@ class ArticleSentinel extends BaseSentinel
 
     public function canView(?Article $article = null) : bool
     {
-        $article = $article ?? $this->article;
+        $article ??= $this->article;
         return $article->isVisitable() || $this->canEdit($article);
     }
 
 
     public function canEdit(?Article $article = null) : bool
     {
-        $article        = $article ?? $this->article;
+        $article        ??= $this->article;
         $currentUser    = $this->getCurrentUser();
 
         if( empty($currentUser?->getId()) ) {
@@ -54,14 +54,14 @@ class ArticleSentinel extends BaseSentinel
 
     protected function isAuthor(?Article $article = null) : bool
     {
-        $article = $article ?? $this->article;
+        $article ??= $this->article;
         return array_key_exists($this->getCurrentUser()?->getId() ?? -1, $article->getAuthors());
     }
 
 
     public function getAvailablePublishingStatuses(?Article $article = null) : array
     {
-        $article        = $article ?? $this->article;
+        $article        ??= $this->article;
         $currentUser    = $this->getCurrentUser();
 
         if( $currentUser->isAdmin() ) {
@@ -78,7 +78,7 @@ class ArticleSentinel extends BaseSentinel
 
     public function enforceCanEdit(?Article $article = null, string $errorMessage = "You're not authorized to edit this article") : static
     {
-        $article = $article ?? $this->article;
+        $article ??= $this->article;
 
         if( empty( $this->canEdit($article) ) ) {
             throw new AccessDeniedException($errorMessage);

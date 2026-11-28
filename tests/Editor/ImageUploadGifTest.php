@@ -32,13 +32,13 @@ class ImageUploadGifTest extends BaseT
     {
         parent::setUp();
         // the build format is static: restore it, for the tests that run next in this process
-        $this->previousBuildFormat = (new ReflectionProperty(Image::class, 'buildFileExtension'))->getValue();
+        $this->previousBuildFormat = new ReflectionProperty(Image::class, 'buildFileExtension')->getValue();
     }
 
 
     protected function tearDown() : void
     {
-        (new ReflectionProperty(Image::class, 'buildFileExtension'))->setValue(null, $this->previousBuildFormat);
+        new ReflectionProperty(Image::class, 'buildFileExtension')->setValue(null, $this->previousBuildFormat);
 
         foreach($this->tmpFiles as $file) {
             @unlink($file);
@@ -118,7 +118,7 @@ class ImageUploadGifTest extends BaseT
             $this->assertSame($expectedRgb, [$centerColor['red'], $centerColor['green'], $centerColor['blue']]);
 
             $cornerAlpha = imagecolorsforindex($built, imagecolorat($built, 0, 0))['alpha'];
-            $this->assertSame($expectedTransparentCorner, $cornerAlpha == 127);
+            $this->assertSame($expectedTransparentCorner, $cornerAlpha === 127);
 
         } finally {
             $image->delete();

@@ -99,7 +99,7 @@ class GoogleAnalytics
             );
         }
 
-        $end        = (new DateTimeImmutable('yesterday'))->setTime(0, 0);
+        $end        = new DateTimeImmutable('yesterday')->setTime(0, 0);
         $start      = $end->modify('-' . ($rangeDays - 1) . ' days');
 
         $lastYearEnd    = $end->modify('-' . static::LAST_YEAR_OFFSET_DAYS . ' days');
@@ -643,13 +643,11 @@ class GoogleAnalytics
 
             $normalizedUrl = $this->normalizeReferrerUrl($refUrl);
 
-            if( !isset($arrByUrl[$normalizedUrl]) ) {
-                $arrByUrl[$normalizedUrl] = [
-                    'url'           => $normalizedUrl,
-                    'displayUrl'    => rtrim( preg_replace('#^https?://#i', '', $normalizedUrl) ?? $normalizedUrl, '/' ),
-                    'views'         => 0
-                ];
-            }
+            $arrByUrl[$normalizedUrl] ??= [
+                'url'           => $normalizedUrl,
+                'displayUrl'    => rtrim( preg_replace('#^https?://#i', '', $normalizedUrl) ?? $normalizedUrl, '/' ),
+                'views'         => 0
+            ];
 
             $arrByUrl[$normalizedUrl]['views'] += $views;
         }

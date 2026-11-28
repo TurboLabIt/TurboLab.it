@@ -138,7 +138,7 @@ class ServerInfo
                 $this->arrCpuInfo["cores"] = trim($cpuCores);
             }
 
-            if( count($this->arrCpuInfo) == 2 ) {
+            if( count($this->arrCpuInfo) === 2 ) {
                 break;
             }
         }
@@ -237,7 +237,7 @@ class ServerInfo
                 }
             }
 
-            if( count($this->arrRamInfo) == count($arrMap) ) {
+            if( count($this->arrRamInfo) === count($arrMap) ) {
                 break;
             }
         }

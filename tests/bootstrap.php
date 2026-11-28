@@ -27,7 +27,7 @@ $arrEnvFiles =
 foreach($arrEnvFiles as $envFile) {
 
     if( file_exists($envFile) ) {
-        (new Dotenv())->bootEnv($envFile);
+        new Dotenv()->bootEnv($envFile);
     }
 }
 

@@ -55,12 +55,12 @@ class NewsletterController extends BaseController
                 ->loadRecipients()
                 ->countArticles();
 
-        if( $countArticles == 0 && $this->isNotProd() ) {
+        if( $countArticles === 0 && $this->isNotProd() ) {
             $newsletter->loadTestArticles();
         }
 
         $countTopics = $newsletter->countTopics();
-        if( $countTopics == 0 && $this->isNotProd() ) {
+        if( $countTopics === 0 && $this->isNotProd() ) {
             $newsletter->loadTestTopics();
         }
 

@@ -37,7 +37,7 @@ class FeedTest extends BaseT
         ]);
 
         $statusCode = $response->getStatusCode();
-        $this->assertEquals(Response::HTTP_OK, $statusCode, "W3C submit error: ##$statusCode##");
+        $this->assertSame(Response::HTTP_OK, $statusCode, "W3C submit error: ##$statusCode##");
 
         $responseHtml = $response->getContent();
         $this->assertStringContainsString("Congratulations!", $responseHtml, "W3C didn't congratulate for $url");

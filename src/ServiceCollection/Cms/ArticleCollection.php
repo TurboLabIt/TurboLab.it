@@ -279,9 +279,7 @@ class ArticleCollection extends BaseArticleCollection
     public function loadNewOfTheYearWithTag(Tag $tag, ?int $num = null) : static
     {
         $this->loadNewOfTheYear();
-        $this->filter(function(Article $article) use ($tag) {
-            return $article->hasTag($tag);
-        });
+        $this->filter(fn(Article $article) => $article->hasTag($tag));
 
         if( !empty($num) ) {
             $this->arrData = $this->getItems($num);

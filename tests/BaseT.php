@@ -196,8 +196,7 @@ abstract class BaseT extends WebTestCase
     {
         $crawler = $this->browse($url);
         $this->assertResponseIsSuccessful("Failure before extracting form from $url");
-        $form = $crawler->filter("form" . $formSelector)->form();
-        return $form;
+        return $crawler->filter("form" . $formSelector)->form();
     }
 
 
@@ -227,9 +226,7 @@ abstract class BaseT extends WebTestCase
     {
         $crawler = $this->browse($url);
         $this->assertResponseIsSuccessful("Failing URL: " . $url);
-
-        $node = $crawler->filter($selector);
-        return $node;
+        return $crawler->filter($selector);
     }
 
 
@@ -336,7 +333,7 @@ abstract class BaseT extends WebTestCase
                 // local file: Estensioni video HEVC (appx 64 bit)
             } else if(
                 static::getService(FileUrlGenerator::class)->isUrl($href) &&
-                str_ends_with($href, "/scarica/400") !== false
+                str_ends_with($href, "/scarica/400")
             ) {
                 $file = $this->fetchHtml($href, Request::METHOD_GET, false);
                 $this->assertNotEmpty($file);
@@ -345,7 +342,7 @@ abstract class BaseT extends WebTestCase
                 // local file: Batch configurazione macOS in VirtualBox
             } else if(
                 static::getService(FileUrlGenerator::class)->isUrl($href) &&
-                str_ends_with($href, "/scarica/362") !== false
+                str_ends_with($href, "/scarica/362")
             ) {
                 $file = $this->fetchHtml($href, Request::METHOD_GET, false);
                 $this->assertNotEmpty($file);
@@ -439,7 +436,7 @@ abstract class BaseT extends WebTestCase
         // mirrors TurboLabIt\PaginatorBundle\Service\Paginator::buildByTotalItems()
         $itemsPerPage   = static::getService(Paginator::class)->getItemsPerPageNum();
         $totalPages     = (int)ceil($totalItemsBeforePagination / $itemsPerPage);
-        return $totalPages < 1 ? 1 : $totalPages;
+        return max(1, $totalPages);
     }
 
 
@@ -475,7 +472,7 @@ abstract class BaseT extends WebTestCase
             $link = $li->filter('a');
             $this->assertNotEmpty( $link->getNode(0) );
 
-            if( $class != 'tli-pagination-next' ) {
+            if( $class !== 'tli-pagination-next' ) {
                 continue;
             }
 
@@ -508,7 +505,7 @@ abstract class BaseT extends WebTestCase
                 $link = $li->filter('a');
                 $this->assertNotEmpty( $link->getNode(0) );
 
-                if( $class != 'tli-pagination-prev' ) {
+                if( $class !== 'tli-pagination-prev' ) {
                     continue;
                 }
 
@@ -529,7 +526,7 @@ abstract class BaseT extends WebTestCase
                 $link = $li->filter('a');
                 $this->assertNotEmpty( $link->getNode(0) );
 
-                if( $class != 'tli-pagination-next' ) {
+                if( $class !== 'tli-pagination-next' ) {
                     continue;
                 }
 
@@ -560,7 +557,7 @@ abstract class BaseT extends WebTestCase
             $link = $li->filter('a');
             $this->assertNotEmpty( $link->getNode(0) );
 
-            if( $class != 'tli-pagination-prev' ) {
+            if( $class !== 'tli-pagination-prev' ) {
                 continue;
             }
 
@@ -614,9 +611,7 @@ abstract class BaseT extends WebTestCase
     {
         $arrEntities = $this->getService(HtmlProcessorForDisplay::class)->getLegacyEntities();
 
-        $escapedEntities = array_map(function($entity) {
-            return preg_quote($entity, '/');
-        }, $arrEntities );
+        $escapedEntities = array_map(fn($entity) => preg_quote($entity, '/'), $arrEntities );
 
         $pattern = '/' . implode('|', $escapedEntities) . '/';
 
@@ -628,9 +623,7 @@ abstract class BaseT extends WebTestCase
     {
         $arrEntities = get_html_translation_table(HTML_ENTITIES);
 
-        $escapedEntities = array_map(function($entity) {
-            return preg_quote($entity, '/');
-        }, $arrEntities );
+        $escapedEntities = array_map(fn($entity) => preg_quote($entity, '/'), $arrEntities );
 
         $pattern = '/' . implode('|', $escapedEntities) . '/';
 

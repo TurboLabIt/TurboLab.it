@@ -33,13 +33,13 @@ class ImageConcurrentBuildTest extends BaseT
     {
         parent::setUp();
         // the build format is static: restore it, for the tests that run next in this process
-        $this->previousBuildFormat = (new ReflectionProperty(Image::class, 'buildFileExtension'))->getValue();
+        $this->previousBuildFormat = new ReflectionProperty(Image::class, 'buildFileExtension')->getValue();
     }
 
 
     protected function tearDown() : void
     {
-        (new ReflectionProperty(Image::class, 'buildFileExtension'))->setValue(null, $this->previousBuildFormat);
+        new ReflectionProperty(Image::class, 'buildFileExtension')->setValue(null, $this->previousBuildFormat);
 
         if( $this->tmpFile !== null && file_exists($this->tmpFile) ) {
             unlink($this->tmpFile);
@@ -56,7 +56,7 @@ class ImageConcurrentBuildTest extends BaseT
         try {
             // AVIF is the slowest to encode, so the widest window: about 60 ms for this fixture, on an idle box
             Image::setBuildFormat(ImageEntity::FORMAT_AVIF);
-            $builtFilePath = (new ReflectionMethod(Image::class, 'getBuiltFilePath'))->invoke($image, Image::SIZE_MAX, false);
+            $builtFilePath = new ReflectionMethod(Image::class, 'getBuiltFilePath')->invoke($image, Image::SIZE_MAX, false);
             $this->assertFileDoesNotExist($builtFilePath);
 
             $pid = pcntl_fork();

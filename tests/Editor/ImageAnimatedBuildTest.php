@@ -49,15 +49,15 @@ class ImageAnimatedBuildTest extends BaseT
     {
         parent::setUp();
         // the build format is static: restore it, for the tests that run next in this process
-        $this->previousBuildFormat = (new ReflectionProperty(Image::class, 'buildFileExtension'))->getValue();
-        $this->previousWaitSeconds = (new ReflectionProperty(Image::class, 'animatedBuildWaitSeconds'))->getValue();
+        $this->previousBuildFormat = new ReflectionProperty(Image::class, 'buildFileExtension')->getValue();
+        $this->previousWaitSeconds = new ReflectionProperty(Image::class, 'animatedBuildWaitSeconds')->getValue();
     }
 
 
     protected function tearDown() : void
     {
-        (new ReflectionProperty(Image::class, 'buildFileExtension'))->setValue(null, $this->previousBuildFormat);
-        (new ReflectionProperty(Image::class, 'animatedBuildWaitSeconds'))->setValue(null, $this->previousWaitSeconds);
+        new ReflectionProperty(Image::class, 'buildFileExtension')->setValue(null, $this->previousBuildFormat);
+        new ReflectionProperty(Image::class, 'animatedBuildWaitSeconds')->setValue(null, $this->previousWaitSeconds);
 
         foreach($this->tmpFiles as $file) {
             @unlink($file);
@@ -126,7 +126,7 @@ class ImageAnimatedBuildTest extends BaseT
         // another animated build is running
         $globalLock = static::getService(Factory::class)->getLockFactory()->createLock(Image::LOCK_ANIMATED_BUILD);
         $this->assertTrue( $globalLock->acquire() );
-        (new ReflectionProperty(Image::class, 'animatedBuildWaitSeconds'))->setValue(null, 1);
+        new ReflectionProperty(Image::class, 'animatedBuildWaitSeconds')->setValue(null, 1);
 
         try {
             Image::setBuildFormat(ImageEntity::FORMAT_WEBP);
@@ -171,7 +171,7 @@ class ImageAnimatedBuildTest extends BaseT
                 $built = $this->builtFilePath($image, $size);
                 $this->assertSame(3, ImageFrames::read($built, ImageEntity::FORMAT_WEBP)->frames, "$size: every frame must be there");
 
-                $frames = (new Imagick('webp:' . $built))->coalesceImages();
+                $frames = new Imagick('webp:' . $built)->coalesceImages();
                 foreach($frames as $index => $frame) {
 
                     $this->assertSame([$width, $height], [$frame->getImageWidth(), $frame->getImageHeight()], "$size, frame $index");
@@ -259,6 +259,6 @@ class ImageAnimatedBuildTest extends BaseT
 
     private function builtFilePath(Image $image, string $size) : string
     {
-        return (new ReflectionMethod(Image::class, 'getBuiltFilePath'))->invoke($image, $size, false);
+        return new ReflectionMethod(Image::class, 'getBuiltFilePath')->invoke($image, $size, false);
     }
 }

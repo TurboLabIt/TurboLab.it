@@ -87,7 +87,7 @@ class TagReplacementTest extends BaseT
 
         // tagged before this fix: the tag modal lists it, and sends it back on save
         $articleEditor->getEntity()->addTag(
-            (new ArticleTag())
+            new ArticleTag()
                 ->setTag( $replacedTag->getEntity() )
                 ->setUser( static::getUser()->getEntity() )
         );

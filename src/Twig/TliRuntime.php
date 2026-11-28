@@ -11,7 +11,7 @@ class TliRuntime implements RuntimeExtensionInterface
 {
     public function friendlyNum(string|float|int $input) : string
     {
-        return (new NumberFormatter('it_IT', NumberFormatter::DECIMAL))->format($input);
+        return new NumberFormatter('it_IT', NumberFormatter::DECIMAL)->format($input);
     }
 
 
@@ -37,7 +37,7 @@ class TliRuntime implements RuntimeExtensionInterface
         $oneHourInSec = 3600;
         if( $secDiff >= $oneHourInSec ) {
             $num    = (int)floor($secDiff / 3600);
-            $word   = $num == 1 ? 'ora' : 'ore';
+            $word   = $num === 1 ? 'ora' : 'ore';
             return $num . ' ' . $word . ' fa';
         }
 

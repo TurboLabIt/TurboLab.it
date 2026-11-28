@@ -36,8 +36,8 @@ class Visit
 
         return
             !empty($ipAddress) &&
-            $ipAddress != '127.0.0.1' &&
-            !(new CrawlerDetect())->isCrawler();
+            $ipAddress !== '127.0.0.1' &&
+            !new CrawlerDetect()->isCrawler();
     }
 
 
@@ -72,7 +72,7 @@ class Visit
             $this->em->flush();
         }
 
-        if( empty($visitDate) || $visitDate < (new DateTimeImmutable())->modify('-24 hours') ) {
+        if( empty($visitDate) || $visitDate < new DateTimeImmutable()->modify('-24 hours') ) {
 
             if( !$isNew ) {
 

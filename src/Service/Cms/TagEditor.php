@@ -47,7 +47,7 @@ class TagEditor extends Tag
             $entityManager->remove($junction);
 
             $article->addTag(
-                (new ArticleTag())
+                new ArticleTag()
                     ->setArticle($article)
                     ->setTag($replacementTag)
                     ->setUser($user)
@@ -62,7 +62,7 @@ class TagEditor extends Tag
     public function addAuthor(User $author) : static
     {
         $this->entity->addAuthor(
-            (new TagAuthor())
+            new TagAuthor()
                 ->setUser( $author->getEntity() )
         );
 

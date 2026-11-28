@@ -29,8 +29,8 @@ class EditorNotificationUsernameXssTest extends BaseT
     /** Invoke the protected formatRecipientNames() without booting the controller. */
     private function formatRecipientNames(array $recipients) : string
     {
-        $instance = (new ReflectionClass(ArticleEditorController::class))->newInstanceWithoutConstructor();
-        return (new ReflectionMethod(ArticleEditorController::class, 'formatRecipientNames'))
+        $instance = new ReflectionClass(ArticleEditorController::class)->newInstanceWithoutConstructor();
+        return new ReflectionMethod(ArticleEditorController::class, 'formatRecipientNames')
             ->invoke($instance, $recipients);
     }
 

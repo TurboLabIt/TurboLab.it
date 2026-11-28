@@ -39,17 +39,17 @@ class ViewsTest extends BaseT
                 ) * 1440 / GREATEST(TIMESTAMPDIFF(MINUTE, published_at, NOW()), 1440) DESC, published_at DESC, id DESC
             ", [
                 'published' => Article::PUBLISHING_STATUS_PUBLISHED,
-                'daysAgo'   => (new DateTimeImmutable("-$maxDaysAgo days"))->format('Y-m-d H:i:s')
+                'daysAgo'   => new DateTimeImmutable("-$maxDaysAgo days")->format('Y-m-d H:i:s')
             ]);
 
-        $arrExpectedIds     = array_map('intval', $arrExpectedIds);
+        $arrExpectedIds     = array_map(intval(...), $arrExpectedIds);
         $articlesPerPage    = static::getService(Paginator::class)->getItemsPerPageNum();
 
         foreach([1, 2] as $page) {
 
             $articles = static::getArticleCollection()->loadTrending($page, $maxDaysAgo);
 
-            $this->assertEquals(count($arrExpectedIds), $articles->countTotalBeforePagination());
+            $this->assertSame(count($arrExpectedIds), $articles->countTotalBeforePagination());
             $this->assertSame(
                 array_slice($arrExpectedIds, $articlesPerPage * ($page - 1), $articlesPerPage),
                 array_keys( $articles->getAll() )

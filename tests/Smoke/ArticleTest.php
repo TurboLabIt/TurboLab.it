@@ -4,7 +4,6 @@ namespace App\Tests\Smoke;
 use App\Entity\Cms\Image as ImageEntity;
 use App\Service\Cms\Article;
 use App\Service\Cms\ImageFrames;
-use App\ServiceCollection\Cms\ArticleCollection;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -76,7 +75,7 @@ class ArticleTest extends BaseT
         // H2
         $H2s = $crawler->filter('h2');
         $countH2 = $H2s->count();
-        $this->assertEquals(9, $countH2);
+        $this->assertSame(9, $countH2);
 
         // intro paragraph
         $firstPContent = $crawler->filter('p')->first()->html();
@@ -133,13 +132,13 @@ class ArticleTest extends BaseT
         // code block: newlines and indentation are byte-significant, no language = no highlighting class
         $codeBlock = $crawler->filter('pre > code');
         $this->assertCount(1, $codeBlock);
-        $this->assertEquals("codeblock:\n  multiriga:\n    - indentato\n    - bene", $codeBlock->text(null, false));
+        $this->assertSame("codeblock:\n  multiriga:\n    - indentato\n    - bene", $codeBlock->text(null, false));
         $this->assertNull($codeBlock->attr('class'));
 
         // article link: the text the author wrote, pointing to the current canonical URL
         $articleLink = $crawler->filterXPath('//a[normalize-space(.)="Scaricare Windows 10 DVD/ISO in italiano: download diretto ufficiale"]');
         $this->assertCount(1, $articleLink);
-        $this->assertEquals(static::getArticle(680)->getUrl(), $articleLink->attr('href'));
+        $this->assertSame(static::getArticle(680)->getUrl(), $articleLink->attr('href'));
 
         //
         $this->internalLinksChecker($crawler);
@@ -155,7 +154,7 @@ class ArticleTest extends BaseT
             }
         }
 
-        $this->assertEquals('@ & òàùèéì # § |!"£$%&/()=?^ < > "double-quoted" \'single quoted\' \ / | » fine', $fragileCharsActualValue);
+        $this->assertSame('@ & òàùèéì # § |!"£$%&/()=?^ < > "double-quoted" \'single quoted\' \ / | » fine', $fragileCharsActualValue);
 
         //
         $this->internalImagesChecker($crawler);

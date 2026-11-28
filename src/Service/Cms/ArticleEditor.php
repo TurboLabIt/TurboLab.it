@@ -168,7 +168,7 @@ class ArticleEditor extends Article
         $this->arrAuthors = null;
 
         $this->entity->addAuthor(
-            (new ArticleAuthor())
+            new ArticleAuthor()
                 ->setArticle($this->entity)
                 ->setUser( $author->getEntity() )
         );
@@ -219,7 +219,7 @@ class ArticleEditor extends Article
         $tagToAdd = $tag instanceof Tag ? $tag->getEntity() : $tag;
 
         $this->entity->addTag(
-            (new ArticleTag())
+            new ArticleTag()
                 ->setTag($tagToAdd)
                 ->setUser( $author->getEntity() )
         );
@@ -276,7 +276,7 @@ class ArticleEditor extends Article
 
         $tags =
             $this->factory->createTagCollection()->loadBySearch($arrTitleWords, false)
-                ->filter(function(Tag $tag) use ($arrNoAutoTags) { return !in_array($tag->getId(), $arrNoAutoTags); });
+                ->filter(fn(Tag $tag) => !in_array($tag->getId(), $arrNoAutoTags));
 
         $arrTitleWordsCombined = $arrTitleWords;
         for($i = 0; $i < count($arrTitleWords) - 1; $i++) {
@@ -295,9 +295,7 @@ class ArticleEditor extends Article
             $arrTagToAdd =
                 $tags->lookupSearchExtract(
                     $this->factory->createTagEditor()->setTitle($candidate),
-                    function(Tag $candidateTag, Tag $realTag) {
-                        return $candidateTag->getTitleComparable() == $realTag->getTitleComparable();
-                    }
+                    fn(Tag $candidateTag, Tag $realTag) => $candidateTag->getTitleComparable() === $realTag->getTitleComparable()
                 );
 
             /** @var Tag $tagToAdd */
@@ -334,7 +332,7 @@ class ArticleEditor extends Article
         $imageToAdd = $image instanceof Image ? $image->getEntity() : $image;
 
         $this->entity->addImage(
-            (new ArticleImage())
+            new ArticleImage()
                 ->setImage($imageToAdd)
         );
 
@@ -358,7 +356,7 @@ class ArticleEditor extends Article
         $authorEntity   = $author->getEntity();
 
         $this->entity->addFile(
-            (new ArticleFile())
+            new ArticleFile()
                 ->setFile($fileEntity)
                 ->setUser($authorEntity)
         );
@@ -381,7 +379,7 @@ class ArticleEditor extends Article
     public function removeFile(File|FileEntity $file) : static
     {
         $fileEntity = $file instanceof File ? $file->getEntity() : $file;
-        $junction   = (new ArticleFile())->setFile($fileEntity);
+        $junction   = new ArticleFile()->setFile($fileEntity);
 
         $this->entity->removeFile($junction);
 
@@ -396,7 +394,7 @@ class ArticleEditor extends Article
         $authorEntity   = $author->getEntity();
 
         $this->entity->addBadge(
-            (new ArticleBadge())
+            new ArticleBadge()
                 ->setBadge($badgeEntity)
                 ->setUser($authorEntity)
         );
@@ -417,7 +415,7 @@ class ArticleEditor extends Article
     public function removeBadge(Badge|BadgeEntity $badge) : static
     {
         $badgeEntity = $badge instanceof Badge ? $badge->getEntity() : $badge;
-        $junction   = (new ArticleBadge())->setBadge($badgeEntity);
+        $junction   = new ArticleBadge()->setBadge($badgeEntity);
 
         $this->entity->removeBadge($junction);
 

@@ -26,7 +26,7 @@ use RuntimeException;
 class Image extends BaseCmsService
 {
     const string ENTITY_CLASS           = ImageEntity::class;
-    const string NOT_FOUND_EXCEPTION    = 'App\Exception\ImageNotFoundException';
+    const string NOT_FOUND_EXCEPTION    = ImageNotFoundException::class;
 
     const int ID_404                    = 26661;    // 👀 https://turbolab.it/immagini/26661/reg
     const int ID_DEFAULT_SPOTLIGHT      = 1;        // 👀 https://turbolab.it/immagini/1/reg
@@ -353,10 +353,10 @@ class Image extends BaseCmsService
 
             $firstFrame = $this->readFramesWithImagick($originalFilePath, '[0]');
             $firstFrame->setImageFormat(ImageEntity::FORMAT_PNG);
-            return (new Imagine())->load( $firstFrame->getImageBlob() );
+            return new Imagine()->load( $firstFrame->getImageBlob() );
         }
 
-        return (new Imagine())->open($originalFilePath);
+        return new Imagine()->open($originalFilePath);
     }
 
 
@@ -521,8 +521,8 @@ class Image extends BaseCmsService
         $watermarkPosition = $this->entity->getWatermarkPosition();
 
         if(
-            in_array($size, [static::SIZE_MIN]) ||
-            $watermarkPosition == ImageEntity::WATERMARK_DISABLED ||
+            $size === static::SIZE_MIN ||
+            $watermarkPosition === ImageEntity::WATERMARK_DISABLED ||
             $imageW < static::MIN_WATERMARKABLE_SIZES[static::WIDTH] ||
             $imageH < static::MIN_WATERMARKABLE_SIZES[static::HEIGHT]
         ) {
@@ -561,7 +561,7 @@ class Image extends BaseCmsService
          * Mitchell is often the most accurate.
          * @link https://help.autodesk.com/view/ACD/2015/ENU/?guid=GUID-B3BF7F3A-CD5B-46D6-AC89-0BF9AEF27C47
          */
-        $watermark = (new Imagine())->open( $this->getWatermarkFilePath() );
+        $watermark = new Imagine()->open( $this->getWatermarkFilePath() );
         $watermark->resize(new Box($watermarkW, $watermarkH), ImageInterface::FILTER_MITCHELL);
 
         $phpImagine->paste($watermark, $watermarkPoint, static::WATERMARK_OPACITY);

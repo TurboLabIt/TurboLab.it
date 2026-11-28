@@ -231,14 +231,7 @@ class File extends BaseCmsService
     // A file has no publishing status of its own: it inherits visibility from the articles it's attached to
     public function isVisitable() : bool
     {
-        foreach($this->getArticles() as $article) {
-
-            if( $article->isVisitable() ) {
-                return true;
-            }
-        }
-
-        return false;
+        return array_any($this->getArticles(), fn($article) => $article->isVisitable());
     }
 
 
@@ -345,6 +338,6 @@ class File extends BaseCmsService
         // Ensure we don't go out of bounds for the array or handle 0 bytes
         $class = $bytes === 0 ? 0 : floor($base);
 
-        return round(pow(1024, $base - $class), 2) . ' ' . $suffixes[$class];
+        return round(1024 ** ($base - $class), 2) . ' ' . $suffixes[$class];
     }
 }

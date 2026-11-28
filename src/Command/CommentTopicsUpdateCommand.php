@@ -3,7 +3,6 @@ namespace App\Command;
 
 use App\Service\Cms\Article;
 use App\Service\Cms\ArticleUrlGenerator;
-use App\Service\Entity\Article as ArticleEntity;
 use App\Service\Cms\ArticleEditor;
 use App\Service\PhpBB\Topic;
 use App\Service\User;
@@ -59,7 +58,7 @@ class CommentTopicsUpdateCommand extends AbstractBaseCommand
         $this->fxTitle("🔃 Updating...");
         if( $count > 0 ) {
 
-            $this->processItems($this->articles, [$this, 'updateCommentTopic']);
+            $this->processItems($this->articles, $this->updateCommentTopic(...));
 
         } else {
 
@@ -107,7 +106,7 @@ class CommentTopicsUpdateCommand extends AbstractBaseCommand
 
 
         $this->fxTitle("📊 Results");
-        (new Table($output))
+        new Table($output)
             ->setHeaders(['Done', 'Op', 'Art. ID', 'URL', 'Message'])
             ->setRows($this->arrResults)
             ->render();

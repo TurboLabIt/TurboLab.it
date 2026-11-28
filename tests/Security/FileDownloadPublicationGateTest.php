@@ -267,7 +267,7 @@ class FileDownloadPublicationGateTest extends BaseT
     private function buildDetachedFile(array $articleStatuses, bool $authorOfArticles = false) : File
     {
         $factory    = static::getService(Factory::class);
-        $fileEntity = (new FileEntity())->setId(PHP_INT_MAX)->setTitle('detached fixture');
+        $fileEntity = new FileEntity()->setId(PHP_INT_MAX)->setTitle('detached fixture');
 
         $userEntity =
             $authorOfArticles
@@ -277,16 +277,16 @@ class FileDownloadPublicationGateTest extends BaseT
         foreach($articleStatuses as $i => $status) {
 
             $articleEntity =
-                (new ArticleEntity())
+                new ArticleEntity()
                     ->setId(PHP_INT_MAX - $i - 1)
                     ->setTitle('detached fixture article ' . $i)
                     ->setPublishingStatus($status);
 
             if( !empty($userEntity) ) {
-                $articleEntity->addAuthor( (new ArticleAuthor())->setUser($userEntity) );
+                $articleEntity->addAuthor( new ArticleAuthor()->setUser($userEntity) );
             }
 
-            $fileEntity->addArticle( (new ArticleFile())->setArticle($articleEntity) );
+            $fileEntity->addArticle( new ArticleFile()->setArticle($articleEntity) );
         }
 
         return $factory->createFile()->setEntity($fileEntity);

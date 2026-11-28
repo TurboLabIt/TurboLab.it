@@ -38,13 +38,13 @@ class Image extends BaseCmsEntity
     #[ORM\Column(length: 5)]
     protected ?string $format = null;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
     protected bool $animated = false;
 
     #[ORM\Column(type: Types::SMALLINT, options: ['unsigned' => true, 'default' => Image::WATERMARK_BOTTOM_LEFT])]
     protected int $watermarkPosition = self::WATERMARK_BOTTOM_LEFT;
 
-    #[ORM\Column(type: 'boolean', options: ['default' => false])]
+    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
     protected bool $reusable = false;
 
     #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]

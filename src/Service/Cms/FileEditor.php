@@ -196,7 +196,7 @@ class FileEditor extends File
         }
 
         // a CAB archive with a name of its own, which Windows needs to run it
-        if( $extension == 'cab' && in_array(mb_strtolower($clientExtension), static::CAB_FORMATS) ) {
+        if( $extension === 'cab' && in_array(mb_strtolower($clientExtension), static::CAB_FORMATS) ) {
             $extension = $clientExtension;
         }
 
@@ -233,7 +233,7 @@ class FileEditor extends File
     public function addAuthor(User $author) : static
     {
         $this->entity->addAuthor(
-            (new FileAuthor())
+            new FileAuthor()
                 ->setUser( $author->getEntity() )
         );
 

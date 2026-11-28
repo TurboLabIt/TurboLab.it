@@ -57,7 +57,7 @@ class SquarePairAdTest extends BaseT
 
         $sliderCards = $page->filter('.trending-news-area .trending-news-item')->count();
         $this->assertGreaterThan(0, $sliderCards, "The top slider is missing on $url");
-        $this->assertSame($sliderCards, $pair->previousAll()->filter('.row')->first()->filter('.trending-news-item')->count(),
+        $this->assertCount($sliderCards, $pair->previousAll()->filter('.row')->first()->filter('.trending-news-item'),
             "The pair on $url must follow all the top slider's cards, not sit between them");
         $this->assertGreaterThan(0, $pair->nextAll()->first()->filter('.trending-news-post-items')->count(),
             "The pair on $url must sit right before the mosaic");
@@ -85,7 +85,7 @@ class SquarePairAdTest extends BaseT
                 $this->assertIsTheSquarePair($pair, $url);
 
                 $row = $pair->closest('.col-12') ?? $this->fail("Each pair on $url must take a whole row of the grid");
-                $this->assertSame($cardsBefore, $row->previousAll()->filter('.trending-news-item')->count(),
+                $this->assertCount($cardsBefore, $row->previousAll()->filter('.trending-news-item'),
                     "Pair #" . ($i + 1) . " on $url must follow card $cardsBefore");
             }
         }
@@ -120,7 +120,7 @@ class SquarePairAdTest extends BaseT
 
             $url  = static::getTag((int)$tagId)->getUrl();
             $grid = $this->fetchDomNode($url, '.about-post-items');
-            if( $grid->filter('.trending-news-item')->count() == $cardsNum ) {
+            if( $grid->filter('.trending-news-item')->count() === $cardsNum ) {
                 return [$url, $grid];
             }
         }

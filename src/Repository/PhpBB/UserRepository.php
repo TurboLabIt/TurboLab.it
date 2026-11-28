@@ -142,7 +142,7 @@ class UserRepository extends BasePhpBBRepository
         }
 
         return
-            (new User())
+            new User()
                 ->setId( $arrUser["user_id"] )
                 ->setUsername( $arrUser["username"] )
                 ->setUsernameClean( $arrUser["username_clean"] )

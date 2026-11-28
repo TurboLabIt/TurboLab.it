@@ -38,8 +38,8 @@ class UserCollection extends BaseServiceEntityCollection
         foreach($arrTestAddresses as $address) {
 
             $arrTestUsers[$address] =
-                (new UserEntity())
-                    ->setId( rand(999999, PHP_INT_MAX) )
+                new UserEntity()
+                    ->setId( random_int(999999, PHP_INT_MAX) )
                     ->setUsername($address)
                     ->setEmail($address);
         }

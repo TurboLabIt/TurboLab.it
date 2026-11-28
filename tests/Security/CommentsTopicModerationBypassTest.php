@@ -149,7 +149,7 @@ class CommentsTopicModerationBypassTest extends BaseT
                 ->setTitle( uniqid(self::FIXTURE_TITLE_PREFIX) )
                 ->setPublishingStatus($publishingStatus);
 
-        if( $publishingStatus == Article::PUBLISHING_STATUS_PUBLISHED ) {
+        if( $publishingStatus === Article::PUBLISHING_STATUS_PUBLISHED ) {
             $article->setPublishedAt( new DateTimeImmutable() );
         }
 

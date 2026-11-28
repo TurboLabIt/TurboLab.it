@@ -16,7 +16,7 @@ class BugRepository extends BaseRepository
     public function getRecentByAuthor(User $author, string $authorIpAddress) : array
     {
         $timeLimit =
-            (new DateTimeImmutable())
+            new DateTimeImmutable()
                 ->modify('-' . static::TIME_LIMIT_MINUTES . ' minutes');
 
         return

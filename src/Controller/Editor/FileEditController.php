@@ -141,16 +141,16 @@ class FileEditController extends ArticleEditBaseController
             }
 
             $similar = $this->factory->createFileCollection();
-            if( $matches->count() == 0 && $name !== '' ) {
+            if( $matches->count() === 0 && $name !== '' ) {
                 $similar->loadSimilarByTitle($name);
             }
 
             return $this->json([
                 'matchesNum'    => $matches->count(),
-                'matchesHtml'   => $matches->count() == 0 ? null :
+                'matchesHtml'   => $matches->count() === 0 ? null :
                     $this->twig->render('search/results-link-file.html.twig', ['LocalResults' => $matches]),
                 'similarNum'    => $similar->count(),
-                'similarHtml'   => $similar->count() == 0 ? null :
+                'similarHtml'   => $similar->count() === 0 ? null :
                     $this->twig->render('search/results-link-file.html.twig', [
                         'LocalResults'  => $similar,
                         'Replaceable'   => true,

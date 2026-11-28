@@ -5,7 +5,7 @@ use App\Entity\PhpBB\User;
 use App\Repository\PhpBB\UserRepository;
 use App\Trait\phpBBCookiesAuthenticatorTrait;
 use Symfony\Bundle\SecurityBundle\Security;
-use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Core\Authentication\Token\TokenInterface;
@@ -22,7 +22,7 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 /**
  * @link https://github.com/TurboLabIt/TurboLab.it/tree/main/docs/users.md
  */
-class phpBBCookiesAuthenticator extends AbstractAuthenticator implements EventSubscriberInterface
+class phpBBCookiesAuthenticator extends AbstractAuthenticator
 {
     use phpBBCookiesAuthenticatorTrait;
 
@@ -113,9 +113,7 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator implements EventSu
         }
 
         $userIdentifier = $user->getUserIdentifier();
-        $badge = new UserBadge($userIdentifier, function() use($user) {
-           return $user;
-        });
+        $badge = new UserBadge($userIdentifier, fn() => $user);
 
         return new SelfValidatingPassport($badge);
     }
@@ -140,9 +138,7 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator implements EventSu
     }
 
 
-    public static function getSubscribedEvents() : array { return [ LogoutEvent::class => 'onLogout']; }
-
-
+    #[AsEventListener(event: LogoutEvent::class)]
     public function onLogout(LogoutEvent $event) : void
     {
         // 1) destroy the phpBB session server-side (DB); 2) clear the client cookies
@@ -199,8 +195,8 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator implements EventSu
             $parts  = explode('=', $cookie);
             $name   = trim($parts[0]);
 
-            setcookie($name, '', $thePast);
-            setcookie($name, '', $thePast, '/');
+            setcookie($name, '', ['expires' => $thePast]);
+            setcookie($name, '', ['expires' => $thePast, 'path' => '/']);
         }
 
         return $this;

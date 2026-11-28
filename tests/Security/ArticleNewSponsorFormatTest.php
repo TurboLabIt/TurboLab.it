@@ -74,7 +74,7 @@ class ArticleNewSponsorFormatTest extends BaseT
         );
 
         // 2️⃣ ...and the pseudo-format still works end to end
-        $title      = $this->submitNewArticle($crawler, Article::FORMAT_ACTION_SPONSOR);
+        $this->submitNewArticle($crawler, Article::FORMAT_ACTION_SPONSOR);
         $response   = static::$client->getResponse();
 
         $this->assertTrue(

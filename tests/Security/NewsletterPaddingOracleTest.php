@@ -173,9 +173,8 @@ class NewsletterPaddingOracleTest extends TestCase
             CURLOPT_TIMEOUT         => 20,
         ]);
         curl_exec($ch);
-        $code = (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);   // 0 on connection failure
 
-        return $code;
+        return (int)curl_getinfo($ch, CURLINFO_HTTP_CODE);   // 0 on connection failure
     }
 
 

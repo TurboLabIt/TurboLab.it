@@ -58,7 +58,7 @@ class Tag extends BaseCmsService
 
     use VisitableServiceTrait;
 
-    protected ?TagEntity $entity;
+    protected ?TagEntity $entity                    = null;
     protected ?ArticleCollection $articlesTagged    = null;
     protected ?Article $firstArticle                = null;
     protected ?array $arrBadges                     = null;
@@ -137,7 +137,7 @@ class Tag extends BaseCmsService
                 $this, $page, UrlGeneratorInterface::ABSOLUTE_PATH
             );
 
-        return $candidateUrl == $realUrl ? null : $this->getUrl();
+        return $candidateUrl === $realUrl ? null : $this->getUrl();
     }
 
     public function getSlug() : ?string { return $this->factory->getTagUrlGenerator()->buildSlug($this); }

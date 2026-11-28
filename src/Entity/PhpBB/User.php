@@ -300,13 +300,6 @@ class User extends BaseEntity implements UserInterface
     public function isAdmin() : bool { return in_array(static::ROLE_ADMIN, $this->getRoles()); }
 
 
-    /**
-     * @see UserInterface
-     */
-    #[\Deprecated]
-    public function eraseCredentials() : void {}
-
-
     public function getArticlesOfTheYearNum() : int
     {
         // the value must be loaded on-demand via repository

@@ -188,7 +188,7 @@ abstract class HtmlProcessorBase
 
         foreach( iterator_to_array($domDoc->childNodes) as $item ) {
 
-            if( !($item instanceof DOMElement) || $item->tagName != 'body' ) {
+            if( !($item instanceof DOMElement) || $item->tagName !== 'body' ) {
                 continue;
             }
 

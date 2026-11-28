@@ -27,6 +27,7 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
 {
     const string ARTICLE_TITLE = "Auguri di buone feste da TLI";
 
+    #[\Override]
     protected bool $allowDryRunOpt = true;
 
     protected ArticleCollection $articlesNew;

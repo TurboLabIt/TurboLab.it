@@ -19,7 +19,7 @@ class ImageSentinel extends BaseSentinel
 
     public function canEdit(?Image $image = null) : bool
     {
-        $image          = $image ?? $this->image;
+        $image          ??= $this->image;
         $currentUser    = $this->getCurrentUser();
 
         if( empty($currentUser?->getId()) ) {
@@ -35,7 +35,7 @@ class ImageSentinel extends BaseSentinel
 
     public function enforceCanEdit(?Image $image = null, string $errorMessage = "You're not authorized to edit this image") : static
     {
-        $image = $image ?? $this->image;
+        $image ??= $this->image;
 
         if( empty( $this->canEdit($image) ) ) {
             throw new AccessDeniedException($errorMessage);
@@ -47,7 +47,7 @@ class ImageSentinel extends BaseSentinel
 
     public function enforceCanDelete(?Image $image = null, string $errorMessage = "You're not authorized to delete this image") : static
     {
-        $image = $image ?? $this->image;
+        $image ??= $this->image;
 
         if( empty( $this->canDelete($image) ) ) {
             throw new AccessDeniedException($errorMessage);

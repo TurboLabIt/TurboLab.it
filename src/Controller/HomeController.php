@@ -95,7 +95,7 @@ class HomeController extends BaseController
                 break;
             }
 
-            if( $i == 0 || $i % 2 == 0 ) {
+            if( $i === 0 || $i % 2 === 0 ) {
                 $arrArticlesMosaic1[] = $article;
             } else {
                 $arrArticlesMosaic2[] = $article;
