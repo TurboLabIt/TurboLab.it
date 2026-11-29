@@ -61,12 +61,20 @@ A path is a file, or a folder: for a folder, what changed under it. The helper:
   finding it commits nothing and exits with code 3. Read each one: a real secret comes out of the file; something
   meant to be public (the project's own contact address, a documented example) goes in with `--accept-findings`,
   and your report says why;
-- fast-forwards first when the remote is ahead, and moves `main` only if nobody committed in the meantime
-  (otherwise: run it again);
+- fast-forwards first when the remote is ahead, and moves `main` (or the branch given with `--branch`) only if
+  nobody committed in the meantime (otherwise: run it again);
 - pushes, and says so. `--no-push` keeps the commit local.
 
 The scan knows shapes, not meanings. Before committing, read your own diff for what it can't see: a customer's
 name, an internal hostname, a path that tells too much, steps to reproduce a weakness that isn't fixed everywhere.
+
+### A branch, when the user asks for one
+
+Work that must not reach `main` yet (an upgrade kept for later, while `main` stays deployable) goes on a branch,
+**only when the user asks for it**: `git switch -c <name>` from a clean `main`, then the same helper with
+`--branch <name>`. It refuses unless the checkout is on that branch, and the first push creates it on GitHub.
+Merging it into `main` is the user's call. The checkout is shared: while it's on the branch, the dev box and every
+other session run the branch's code, so switch back to `main` when the work stops, and say where it was left.
 
 ## 4. Lock files
 

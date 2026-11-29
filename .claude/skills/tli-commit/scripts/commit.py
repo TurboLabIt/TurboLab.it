@@ -8,6 +8,8 @@ secrets first. Run with `python3 -I`:
 
   --no-push            commit, don't push
   --accept-findings    commit although the scan found something: only after reading every finding
+  --branch NAME        commit to NAME instead of main, when the user asked for a branch: the checkout must be on
+                       it already, and the first push creates it on the remote
 
 How: the commit is built in a private index from HEAD plus those paths, and the branch moves to it only if nobody
 committed in the meantime. The shared index is touched for those paths only, after the commit, so that `git status`
@@ -216,9 +218,20 @@ def scan(base: str, tree: str) -> list:
     return findings
 
 
+def remote_has_branch() -> bool:
+    """False for a branch never pushed yet: its first push creates it."""
+    code, _, error = git('ls-remote', '--exit-code', '--heads', REMOTE, BRANCH, check=False, timeout=120)
+    if code not in (0, 2):
+        fail(f"can't reach {REMOTE} to look for {BRANCH}: {shown(error)[:300]}")
+    return code == 0
+
+
 def catch_up(scan_only: bool) -> None:
     """Where this checkout stands against the remote, before committing on top of it."""
     if scan_only:
+        return
+    if BRANCH != 'main' and not remote_has_branch():
+        print(f"{REMOTE} has no {BRANCH} yet: the push will create it")
         return
     git('fetch', '--quiet', REMOTE, BRANCH)
     counts = git('rev-list', '--left-right', '--count', f'HEAD...{REMOTE}/{BRANCH}').split()
@@ -255,13 +268,22 @@ def main() -> None:
     what.add_argument('--scan', action='store_true', help='show what would be committed and the scan, commit nothing')
     parser.add_argument('--no-push', action='store_true')
     parser.add_argument('--accept-findings', action='store_true', help='commit although the scan found something')
+    parser.add_argument('--branch', default='main', help='the branch to commit to, when the user asked for one '
+                                                        '(default main); the checkout must be on it')
     args = parser.parse_args()
+
+    global BRANCH
+    BRANCH = args.branch
+    if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._/-]*', BRANCH) or '..' in BRANCH or BRANCH.endswith(('/', '.lock')):
+        fail(f"{shown(BRANCH)}: not a branch name this helper commits to", 2)
 
     start = os.getcwd()
     root = git('rev-parse', '--show-toplevel')
     os.chdir(root)
-    if git('symbolic-ref', '--short', 'HEAD') != BRANCH:
-        fail(f"this checkout isn't on {BRANCH}: the project commits straight to {BRANCH}")
+    current = git('symbolic-ref', '--short', 'HEAD', check=False)[1] or 'a detached HEAD'
+    if current != BRANCH:
+        fail(f"this checkout is on {shown(current)}, not on {BRANCH}: the project commits straight to main, and to "
+             "a branch only when the user asked for one (--branch NAME, with the checkout already on it)")
     files = repo_paths(args.paths, start, root)
 
     message = None
