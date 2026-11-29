@@ -16,7 +16,8 @@ use Symfony\Component\Console\Output\BufferedOutput;
  * A replaced tag (tag.replacement_id, assigned nightly by TagAggregatorCommand) 301s to its replacement, so it must
  * never be assigned to an article. autotag() always swapped it, but the tag editor didn't: the search offered it as-is
  * when the term matched mid-title ("installazion" listed "disinstallazioni"), and set-tags stored whatever it got.
- * An article tagged that way failed TagTest::testOpenLatestArticlesTags until the nightly aggregator re-pointed it.
+ * An article tagged that way failed TagTest::testOpenLatestArticlesTags until the nightly aggregator re-pointed it,
+ * putting the replacement in the replaced tag's place among the article's tags since 2026-11-29.
  *
  * Nothing is saved: every change stays in memory and is discarded with the kernel, or, for TagAggregator, in a
  * transaction rolled back after the test, so no other process ever sees an article tagged with a replaced tag.
@@ -25,6 +26,7 @@ use Symfony\Component\Console\Output\BufferedOutput;
  *
  * @see \App\ServiceCollection\Cms\TagCollection::loadBySearchTagOrCreate()
  * @see \App\Service\Cms\ArticleEditor::setTags()
+ * @see \App\Service\Cms\TagEditor::setReplacement()
  * @see \App\Command\TagAggregatorCommand::BAD_TAGS
  */
 class TagReplacementTest extends BaseT
@@ -154,6 +156,71 @@ class TagReplacementTest extends BaseT
     }
 
 
+    /**
+     * Article::getTags() lists the tags by their own ranking first (the higher first), then, among tags of the same
+     * ranking, by the ranking of their link to the article (the higher first): the first one is the top tag, the one
+     * in the article's URL. setReplacement() copied the replaced link's ranking onto the new link, but Article::addTag()
+     * gives every link it adds the article's highest ranking (since a66c6ea, 2025-07-24): the replacement went ahead of
+     * every tag of its own ranking, often as the top tag, and the article moved to another URL
+     */
+    public function testTheReplacementTakesThePlaceOfTheTagItReplaces() : void
+    {
+        $replacedTag    = $this->getReplacedTag();
+        $replacement    = static::getTag(Tag::ID_UNINSTALL);
+
+        $this->assertLessThan(
+            $replacement->getRanking(), $replacedTag->getRanking(),
+            "Fixture: ##" . static::REPLACED_TAG_TITLE . "## must rank below its replacement, so that it's never the top tag here"
+        );
+
+        $connection = static::getEntityManager()->getConnection();
+        $connection->beginTransaction();
+
+        // two tags of the replacement's own ranking, so that the order between them and the replacement depends only on
+        // the ranking of their links, whatever the ranking of real tags
+        $tagLinkedFirst = $this->createTagRankedAs($replacement);
+        $tagLinkedLast  = $this->createTagRankedAs($replacement);
+
+        // each article is tagged in this order, so its links rank 1, 2, 3...: the expected tags are listed as getTags()
+        // lists them, the higher ranking first
+        $arrExpectedTagIdsByArticleId = [
+            // the replacement takes the ranking of the link it replaces, between the other two
+            $this->createArticleTaggedWith([$tagLinkedFirst, $replacedTag, $tagLinkedLast]) =>
+                [$tagLinkedLast->getId(), Tag::ID_UNINSTALL, $tagLinkedFirst->getId()],
+            // an article that already has the replacement keeps its link as it is, whether the replaced one ranked higher...
+            $this->createArticleTaggedWith([$replacement, $tagLinkedFirst, $replacedTag]) =>
+                [$tagLinkedFirst->getId(), Tag::ID_UNINSTALL],
+            // ... or lower
+            $this->createArticleTaggedWith([$tagLinkedFirst, $replacedTag, $tagLinkedLast, $replacement]) =>
+                [Tag::ID_UNINSTALL, $tagLinkedLast->getId(), $tagLinkedFirst->getId()]
+        ];
+
+        $connection->update('tag', ['replacement_id' => null], ['id' => $replacedTag->getId()]);
+        static::getEntityManager()->clear();
+
+        $arrUrlsBefore = [];
+        foreach( array_keys($arrExpectedTagIdsByArticleId) as $articleId ) {
+            $arrUrlsBefore[$articleId] = static::getArticle($articleId)->getUrl();
+        }
+
+        $this->runTagAggregator();
+        static::getEntityManager()->clear();
+
+        foreach($arrExpectedTagIdsByArticleId as $articleId => $arrExpectedTagIds) {
+
+            $article = static::getArticle($articleId);
+
+            $this->assertSame(
+                $arrExpectedTagIds, array_keys( $article->getTags() ),
+                "Article $articleId: the replacement must take the place of the link it replaces, or keep its own"
+            );
+
+            // ranked below the others, the replaced tag was never the top tag: the top tag, and with it the URL, stays
+            $this->assertSame($arrUrlsBefore[$articleId], $article->getUrl(), "Article $articleId must keep its URL");
+        }
+    }
+
+
     #[\Override]
     protected function tearDown() : void
     {
@@ -200,6 +267,15 @@ class TagReplacementTest extends BaseT
         }
 
         return $article->save()->getId();
+    }
+
+
+    protected function createTagRankedAs(Tag $tag) : Tag
+    {
+        $newTag = static::getFactory()->createTagEditor()->setTitle( uniqid('tli-test-tag-ranking-') );
+        $newTag->getEntity()->setRanking( $tag->getRanking() );
+
+        return $newTag->save();
     }
 
 

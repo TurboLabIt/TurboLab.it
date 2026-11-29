@@ -46,13 +46,19 @@ class TagEditor extends Tag
 
             $entityManager->remove($junction);
 
-            $article->addTag(
+            $newJunction =
                 new ArticleTag()
-                    ->setArticle($article)
                     ->setTag($replacementTag)
-                    ->setUser($user)
-                    ->setRanking($ranking)
-            );
+                    ->setUser($user);
+
+            // an article that already has the replacement keeps its own link as it is
+            $article->addTag($newJunction);
+
+            // addTag() gives the link it adds the article's highest ranking, ahead of every tag of the same ranking, so
+            // often the top tag, the one in the URL: the replacement takes the place of the link it replaces instead
+            if( $article->getTags()->contains($newJunction) ) {
+                $newJunction->setRanking($ranking);
+            }
         }
 
         return $this;
