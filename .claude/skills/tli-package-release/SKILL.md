@@ -20,6 +20,10 @@ facts shape everything here:
   `vendor/turbolabit/*` with links to the working copies in `../php-packages/`. So editing a file under
   `vendor/turbolabit/` edits the package's own repository, your change works at once on the dev box, and a
   forgotten lock bump never shows here. It shows on production, as the old behaviour.
+- **A link lasts until a `composer install` finds its package's locked commit changed.** The install in
+  webstackup's cache-clear step (run by `scripts/cache-clear.sh`, and seen after a full test run too) then puts a
+  plain copy of the locked commit in its place: from then on an edit in the working copy no longer reaches the
+  project. `scripts/cache-clear.sh` makes the links again at its end; anything else leaves the copies.
 
 `scripts/packages.py` tells where each package stands and does the mechanical parts.
 
@@ -51,6 +55,17 @@ It runs `composer update turbolabit/<name>` with `--no-install --no-scripts --no
 moves to the new commit, `vendor/` and its links stay as they are, and no other package is touched. It refuses
 when the working copy has work that isn't pushed, or when there is nothing to bump. A package that only other
 packages require (`php-traits`, `php-foreachable`) is bumped by naming it, like the others.
+
+The links stay only until the next `composer install` (see above), which replaces each bumped package with a copy.
+`status` then says `not linked`. Put them back before you edit the package again, and before trusting a test run on
+it:
+
+```bash
+python3 -I $P relink                  # every package scripts/cache-clear.sh links, or name some
+```
+
+It reads the list from `scripts/cache-clear.sh`'s own links, replaces a copy with the link to its working copy, and
+leaves a package alone when it is linked already or when its working copy isn't there.
 
 ## 4. Test what production will get
 

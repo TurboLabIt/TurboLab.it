@@ -6,6 +6,8 @@ production. Run with `python3 -I`, from anywhere:
   packages.py bump NAME [NAME…]      move the lock, and only the lock, to what Packagist serves for those packages
   packages.py prod-test PATH [PATH…] what production would get: the last commit plus those paths, installed from the
                                      lock (no dev symlinks), with every class of the project loaded once
+  packages.py relink [NAME…]         put back the links to the working copies, as scripts/cache-clear.sh makes them:
+                                     the next composer install after a bump leaves a plain copy of each bumped package
 
 Production installs from composer.lock at every deploy, so a pushed package changes nothing there until the lock
 names its new commit. On a dev box vendor/turbolabit/* are links to the working copies in ../php-packages, which is
@@ -17,6 +19,8 @@ PROJECT_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__fi
 VENDOR = 'turbolabit/'
 PACKAGIST = 'https://repo.packagist.org/p2/{name}~dev.json'
 LOCK_ONLY = ['--no-install', '--no-scripts', '--no-plugins', '--no-audit', '--no-interaction']
+# the links scripts/cache-clear.sh makes on a dev box: the one list of which working copy each package is
+LINK_LINE = re.compile(r'fxLink\s+\$\{PROJECT_DIR\}\.\./php-packages/(\S+)\s+\$\{PROJECT_DIR\}vendor/turbolabit/(\S+)')
 
 
 def fail(message: str, code: int = 1) -> None:
@@ -75,8 +79,26 @@ def full_name(name: str) -> str:
     return name if name.startswith(VENDOR) else VENDOR + name
 
 
+def link_targets(project: str) -> dict:
+    """turbolabit/<name> -> its working copy, spelled as scripts/cache-clear.sh links it; empty off a dev box."""
+    try:
+        with open(os.path.join(project, 'scripts', 'cache-clear.sh'), encoding='utf-8') as script:
+            found = LINK_LINE.findall(script.read())
+    except OSError:
+        return {}
+    return {VENDOR + vendor: os.path.join(project, '..', 'php-packages', folder) for folder, vendor in found}
+
+
+def is_unlinked_copy(project: str, name: str, targets: dict) -> bool:
+    """A plain copy in vendor/ where a dev box should have the link to a working copy that is there."""
+    vendor_path = os.path.join(project, 'vendor', name)
+    return (name in targets and os.path.isdir(os.path.join(targets[name], '.git'))
+            and os.path.isdir(vendor_path) and not os.path.islink(vendor_path))
+
+
 def cmd_status(args) -> None:
     pending = 0
+    targets = link_targets(args.project)
     for name, entry in sorted(locked(args.project).items()):
         lock_ref = entry['source']['reference']
         served = packagist_reference(name, entry['version'])
@@ -84,7 +106,10 @@ def cmd_status(args) -> None:
         print(f"{name}\n  lock       {lock_ref[:7]}  ({entry.get('time', '')[:10]})")
         print(f"  Packagist  {served[:7] if served else 'unknown: no answer'}")
         todo = None
-        if copy:
+        if is_unlinked_copy(args.project, name, targets):
+            print("  here       not linked: vendor/ holds a plain copy of the locked commit, not the working copy")
+            todo = "re-link the working copy: packages.py relink (the last composer install replaced the link)"
+        elif copy:
             folder, head, dirty, ahead = copy
             print(f"  here       {head[:7]}  {folder}" + (f", {dirty} uncommitted file(s)" if dirty else '')
                   + (f", {ahead} commit(s) not pushed" if ahead else ''))
@@ -170,6 +195,33 @@ def cmd_prod_test(args) -> None:
         shutil.rmtree(box, ignore_errors=True)
 
 
+def cmd_relink(args) -> None:
+    targets = link_targets(args.project)
+    if not targets:
+        fail("scripts/cache-clear.sh links no package here: not a dev box, nothing to re-link")
+    names = [full_name(name) for name in args.names] or sorted(targets)
+    unknown = [name for name in names if name not in targets]
+    if unknown:
+        fail(f"scripts/cache-clear.sh doesn't link {', '.join(unknown)}")
+
+    relinked = 0
+    for name in names:
+        vendor_path = os.path.join(args.project, 'vendor', name)
+        if os.path.islink(vendor_path):
+            print(f"{name}: linked")
+        elif not os.path.isdir(os.path.join(targets[name], '.git')):
+            print(f"{name}: no working copy at {os.path.realpath(targets[name])}: left as it is")
+        else:
+            if os.path.isdir(vendor_path):
+                shutil.rmtree(vendor_path)
+            os.symlink(targets[name], vendor_path)
+            relinked += 1
+            print(f"{name}: re-linked to {os.path.realpath(targets[name])}")
+
+    print(f"\n{relinked} package(s) re-linked: the project runs their working copies again (packages.py status shows "
+          "where each stands against the lock)" if relinked else "\nnothing to re-link")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--project', default=PROJECT_DIR, help=argparse.SUPPRESS)
@@ -181,6 +233,9 @@ def main() -> None:
     test = sub.add_parser('prod-test')
     test.add_argument('paths', nargs='*', metavar='PATH', help='files to lay over the last commit (composer.lock…)')
     test.set_defaults(run=cmd_prod_test)
+    relink = sub.add_parser('relink')
+    relink.add_argument('names', nargs='*', metavar='NAME', help='php-encryptor, or turbolabit/php-encryptor (all if none)')
+    relink.set_defaults(run=cmd_relink)
     args = parser.parse_args()
     args.project = os.path.abspath(args.project)
     args.run(args)
