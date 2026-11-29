@@ -4,9 +4,9 @@ namespace App\Controller;
 use App\Service\Cms\Visit;
 use App\Service\PhpBB\ForumUrlGenerator;
 use App\Service\User;
-use InvalidArgumentException;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Cache\ItemInterface;
 
@@ -23,7 +23,8 @@ class AjaxController extends BaseController
 
         $originUrl = $this->request->request->get('originUrl') ?? $siteUrl;
         if( stripos($originUrl, $siteUrl) !== 0 ) {
-            throw new InvalidArgumentException('Origin page is not valid');
+            // userbar.js always sends the page it is on: another origin is a hand-made request, not a server error
+            throw new BadRequestHttpException('Origin page is not valid');
         }
 
 
