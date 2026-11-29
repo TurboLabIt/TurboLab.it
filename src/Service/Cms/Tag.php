@@ -213,16 +213,6 @@ class Tag extends BaseCmsService
     }
 
 
-    public function getSpotlightOrDefaultUrlFromArticles(ImageSize $size) : string
-    {
-        $firstArticle = $this->getFirstArticle();
-        if( empty($firstArticle) ) {
-            return $this->factory->createDefaultSpotlight()->getShortUrl($size);
-        }
-
-        return $firstArticle->getSpotlightOrDefaultUrl($size);
-    }
-
     public function getSpotlightOrDefaultMetaUrlFromArticles(ImageSize $size) : string
     {
         $firstArticle = $this->getFirstArticle();
