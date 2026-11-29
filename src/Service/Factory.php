@@ -7,6 +7,8 @@ use App\Entity\Cms\Image as ImageEntity;
 use App\Entity\Cms\Tag as TagEntity;
 use App\Entity\PhpBB\Topic as TopicEntity;
 use App\Entity\PhpBB\Post as PostEntity;
+use App\Enum\ImageFormat;
+use App\Enum\WatermarkPosition;
 use App\Service\Cms\Article as ArticleService;
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\ArticleUrlGenerator;
@@ -227,8 +229,8 @@ class Factory
                 $this->createImage(
                     new ImageEntity()
                         ->setId(ImageService::ID_DEFAULT_SPOTLIGHT)
-                        ->setFormat(ImageEntity::FORMAT_PNG)
-                        ->setWatermarkPosition(ImageEntity::WATERMARK_DISABLED)
+                        ->setFormat(ImageFormat::PNG)
+                        ->setWatermarkPosition(WatermarkPosition::DISABLED)
                         ->setTitle("T-TurboLab.it")
                 );
     }

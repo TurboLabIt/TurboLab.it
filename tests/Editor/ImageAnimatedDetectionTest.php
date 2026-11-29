@@ -1,7 +1,7 @@
 <?php
 namespace App\Tests\Editor;
 
-use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ImageFormat;
 use App\Service\Cms\ImageFrames;
 use App\Tests\BaseT;
 use App\Tests\ImageFixtures;
@@ -79,7 +79,7 @@ class ImageAnimatedDetectionTest extends BaseT
     #[DataProvider('craftedFileProvider')]
     public function testCraftedFile(string $format, string $bytes, array $expected) : void
     {
-        $frames = ImageFrames::read($this->writeTmp($bytes), $format);
+        $frames = ImageFrames::read($this->writeTmp($bytes), ImageFormat::from($format));
         $this->assertSame($expected, [$frames->frames, $frames->canvasWidth, $frames->canvasHeight, $frames->frameOutsideCanvas]);
         $this->assertSame($expected[0] > 1, $frames->isAnimated());
     }
@@ -88,8 +88,8 @@ class ImageAnimatedDetectionTest extends BaseT
     public function testCountingStopsAfterTheGivenFrame() : void
     {
         $path = $this->writeTmp( ImageFixtures::gif(2, 2, array_fill(0, 50, [0, 0, 2, 2])) );
-        $this->assertSame(11, ImageFrames::read($path, 'gif', 11)->frames);
-        $this->assertSame(50, ImageFrames::read($path, 'gif')->frames);
+        $this->assertSame(11, ImageFrames::read($path, ImageFormat::GIF, 11)->frames);
+        $this->assertSame(50, ImageFrames::read($path, ImageFormat::GIF)->frames);
     }
 
 
@@ -98,16 +98,16 @@ class ImageAnimatedDetectionTest extends BaseT
         $gd = imagecreatetruecolor(16, 16);
 
         foreach([
-            ImageEntity::FORMAT_GIF     => imagegif(...),
-            ImageEntity::FORMAT_PNG     => imagepng(...),
-            ImageEntity::FORMAT_WEBP    => imagewebp(...),
-            ImageEntity::FORMAT_AVIF    => imageavif(...),
-            ImageEntity::FORMAT_JPG     => imagejpeg(...),
+            ImageFormat::GIF->value     => imagegif(...),
+            ImageFormat::PNG->value     => imagepng(...),
+            ImageFormat::WEBP->value    => imagewebp(...),
+            ImageFormat::AVIF->value    => imageavif(...),
+            ImageFormat::JPG->value     => imagejpeg(...),
         ] as $format => $fxWrite) {
 
             ob_start();
             $fxWrite($gd);
-            $frames = ImageFrames::read( $this->writeTmp(ob_get_clean()), $format );
+            $frames = ImageFrames::read( $this->writeTmp(ob_get_clean()), ImageFormat::from($format) );
 
             $this->assertSame(1, $frames->frames, "A still $format image must have 1 frame");
             $this->assertFalse($frames->frameOutsideCanvas);

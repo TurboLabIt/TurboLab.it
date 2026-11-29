@@ -1,7 +1,8 @@
 <?php
 namespace App\Tests\Editor;
 
-use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ImageBuildFormat;
+use App\Enum\ImageFormat;
 use App\Service\Cms\Image;
 use App\Service\Cms\ImageEditor;
 use App\Tests\BaseT;
@@ -24,7 +25,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 class ImageConcurrentBuildTest extends BaseT
 {
-    private ?string $previousBuildFormat = null;
+    private ?ImageBuildFormat $previousBuildFormat = null;
     private ?string $tmpFile = null;
 
 
@@ -56,7 +57,7 @@ class ImageConcurrentBuildTest extends BaseT
 
         try {
             // AVIF is the slowest to encode, so the widest window: about 60 ms for this fixture, on an idle box
-            Image::setBuildFormat(ImageEntity::FORMAT_AVIF);
+            Image::setBuildFormat(ImageBuildFormat::AVIF);
             $builtFilePath = new ReflectionMethod(Image::class, 'getBuiltFilePath')->invoke($image, Image::SIZE_MAX, false);
             $this->assertFileDoesNotExist($builtFilePath);
 
@@ -113,7 +114,7 @@ class ImageConcurrentBuildTest extends BaseT
         // plasma is random: a new image at every run
         $imagick = new Imagick();
         $imagick->newPseudoImage(1600, 1000, 'plasma:fractal');
-        $imagick->setImageFormat(ImageEntity::FORMAT_PNG);
+        $imagick->setImageFormat(ImageFormat::PNG->value);
 
         $this->tmpFile = tempnam(sys_get_temp_dir(), 'tli_concurrent_build_');
         file_put_contents($this->tmpFile, $imagick->getImageBlob());

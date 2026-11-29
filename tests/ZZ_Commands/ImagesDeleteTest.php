@@ -4,6 +4,7 @@ namespace App\Tests\ZZ_Commands;
 use App\Command\ImagesDeleteCommand;
 use App\Entity\Cms\Image as ImageEntity;
 use App\Enum\ArticleFormat;
+use App\Enum\ImageFormat;
 use App\Repository\Cms\ImageRepository;
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\ImageEditor;
@@ -152,7 +153,7 @@ class ImagesDeleteTest extends BaseT
         // plasma is random: a new image, with a hash of its own, at every call
         $imagick = new Imagick();
         $imagick->newPseudoImage(800, 500, 'plasma:fractal');
-        $imagick->setImageFormat(ImageEntity::FORMAT_PNG);
+        $imagick->setImageFormat(ImageFormat::PNG->value);
 
         $tmpFile = $this->arrTmpFiles[] = tempnam(sys_get_temp_dir(), 'tli_images_delete_');
         file_put_contents($tmpFile, $imagick->getImageBlob());

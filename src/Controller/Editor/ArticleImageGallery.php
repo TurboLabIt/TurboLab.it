@@ -1,6 +1,7 @@
 <?php
 namespace App\Controller\Editor;
 
+use App\Enum\WatermarkPosition;
 use App\Service\Cms\ImageEditor;
 use App\Service\Sentinel\ImageSentinel;
 use App\ServiceCollection\Cms\ImageEditorCollection;
@@ -48,7 +49,7 @@ class ArticleImageGallery extends ArticleEditBaseController
             $this->loadArticleEditor($articleId);
 
             $image->load($imageId);
-            if( $image->getWatermarkPosition() === $watermarkPosition ) {
+            if( $image->getWatermarkPosition()->value === $watermarkPosition ) {
                 return new Response('La posizione del watermark è già quella desiderata. Nessuna modifica necessaria');
             }
 
@@ -56,8 +57,10 @@ class ArticleImageGallery extends ArticleEditBaseController
                 ->setImage($image)
                 ->enforceCanEdit();
 
+            // after the Sentinel, as the setter's check always was: an unknown position from someone who can't edit
+            // the image is still a 403
             $image
-                ->setWatermarkPosition($watermarkPosition)
+                ->setWatermarkPosition( WatermarkPosition::fromInput($watermarkPosition) )
                 ->save();
 
             return new Response('OK');

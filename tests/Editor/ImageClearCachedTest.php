@@ -1,7 +1,8 @@
 <?php
 namespace App\Tests\Editor;
 
-use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ImageBuildFormat;
+use App\Enum\WatermarkPosition;
 use App\Service\Cms\Image;
 use App\Service\Cms\ImageEditor;
 use App\Tests\BaseT;
@@ -23,7 +24,7 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
 class ImageClearCachedTest extends BaseT
 {
     private array $tmpFiles = [];
-    private ?string $previousBuildFormat = null;
+    private ?ImageBuildFormat $previousBuildFormat = null;
 
 
     #[\Override]
@@ -54,14 +55,14 @@ class ImageClearCachedTest extends BaseT
 
         try {
             // the editor AJAX request runs in its own format
-            Image::setBuildFormat(ImageEntity::FORMAT_AVIF);
-            $image->setWatermarkPosition(ImageEntity::WATERMARK_TOP_LEFT);
+            Image::setBuildFormat(ImageBuildFormat::AVIF);
+            $image->setWatermarkPosition(WatermarkPosition::TOP_LEFT);
 
-            foreach(ImageEntity::getFormats() as $format) {
+            foreach(ImageBuildFormat::cases() as $format) {
 
                 Image::setBuildFormat($format);
                 foreach(Image::SIZES as $size) {
-                    $this->assertFalse($image->tryPreBuilt($size), "The $size $format build survived the watermark change");
+                    $this->assertFalse($image->tryPreBuilt($size), "The $size {$format->value} build survived the watermark change");
                 }
             }
 
@@ -77,7 +78,7 @@ class ImageClearCachedTest extends BaseT
 
         $getBuiltFilePath = new ReflectionMethod(Image::class, 'getBuiltFilePath');
         $arrBuiltFiles = [];
-        foreach(ImageEntity::getFormats() as $format) {
+        foreach(ImageBuildFormat::cases() as $format) {
             foreach([Image::SIZE_MED, Image::SIZE_MAX] as $size) {
 
                 $filePath = $getBuiltFilePath->invoke($image, $size, false, $format);
@@ -89,7 +90,7 @@ class ImageClearCachedTest extends BaseT
         $originalFilePath = $image->getOriginalFilePath();
 
         // the delete request (editor AJAX or ImagesDelete cron) runs in its own format
-        Image::setBuildFormat(ImageEntity::FORMAT_AVIF);
+        Image::setBuildFormat(ImageBuildFormat::AVIF);
         $image->delete();
 
         $this->assertFileDoesNotExist($originalFilePath);
@@ -111,12 +112,12 @@ class ImageClearCachedTest extends BaseT
         $file   = new UploadedFile($path, 'cache-test.png', 'image/png', null, true /* test mode */);
         $image  = static::getFactory()->createImageEditor()->createFromUploadedFile($file);
 
-        foreach(ImageEntity::getFormats() as $format) {
+        foreach(ImageBuildFormat::cases() as $format) {
 
             Image::setBuildFormat($format);
             foreach([Image::SIZE_MED, Image::SIZE_MAX] as $size) {
                 $image->build($size);
-                $this->assertTrue($image->tryPreBuilt($size), "The $size $format build is missing");
+                $this->assertTrue($image->tryPreBuilt($size), "The $size {$format->value} build is missing");
             }
         }
 

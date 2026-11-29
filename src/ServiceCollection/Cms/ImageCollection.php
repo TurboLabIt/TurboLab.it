@@ -2,6 +2,8 @@
 namespace App\ServiceCollection\Cms;
 
 use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ImageFormat;
+use App\Enum\WatermarkPosition;
 use App\Service\Cms\Image;
 use App\Service\Cms\Image as ImageService;
 
@@ -16,8 +18,8 @@ class ImageCollection extends BaseImageCollection
         $entity =
             new ImageEntity()
                 ->setId(Image::ID_404)
-                ->setFormat(ImageEntity::FORMAT_PNG)
-                ->setWatermarkPosition(ImageEntity::WATERMARK_DISABLED);
+                ->setFormat(ImageFormat::PNG)
+                ->setWatermarkPosition(WatermarkPosition::DISABLED);
 
         return $this->createService($entity);
     }

@@ -1,7 +1,8 @@
 <?php
 namespace App\Tests\Editor;
 
-use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ImageBuildFormat;
+use App\Enum\ImageFormat;
 use App\Service\Cms\Image;
 use App\Service\Cms\ImageEditor;
 use App\Service\Cms\ImageFrames;
@@ -39,7 +40,7 @@ class ImageAnimatedBuildTest extends BaseT
     const array RGB = [[255, 0, 0], [0, 0, 255], [0, 255, 0]];
 
     private array $tmpFiles = [];
-    private ?string $previousBuildFormat = null;
+    private ?ImageBuildFormat $previousBuildFormat = null;
     private int $previousWaitSeconds = 0;
 
 
@@ -92,7 +93,7 @@ class ImageAnimatedBuildTest extends BaseT
         try {
             $this->assertFalse($image->isAnimated());
             $this->assertFalse(@imagecreatefromwebp($image->getOriginalFilePath()), 'GD reads this file now: the Imagick detour may be useless');
-            $this->checkStillBuilds($image, [ImageEntity::FORMAT_WEBP, ImageEntity::FORMAT_AVIF]);
+            $this->checkStillBuilds($image, [ImageBuildFormat::WEBP, ImageBuildFormat::AVIF]);
 
         } finally {
             $image->delete();
@@ -108,9 +109,9 @@ class ImageAnimatedBuildTest extends BaseT
             $this->assertTrue($image->isAnimated());
             $this->assertFalse($image->canBeBuiltAnimated());
             $this->assertStringEndsWith(
-                '.' . Image::getClientSupportedBestFormat(), parse_url($image->getUrl(Image::SIZE_REG), PHP_URL_PATH)
+                '.' . Image::getClientSupportedBestFormat()->value, parse_url($image->getUrl(Image::SIZE_REG), PHP_URL_PATH)
             );
-            $this->checkStillBuilds($image, [ImageEntity::FORMAT_WEBP, ImageEntity::FORMAT_AVIF]);
+            $this->checkStillBuilds($image, [ImageBuildFormat::WEBP, ImageBuildFormat::AVIF]);
 
         } finally {
             $image->delete();
@@ -129,7 +130,7 @@ class ImageAnimatedBuildTest extends BaseT
         new ReflectionProperty(Image::class, 'animatedBuildWaitSeconds')->setValue(null, 1);
 
         try {
-            Image::setBuildFormat(ImageEntity::FORMAT_WEBP);
+            Image::setBuildFormat(ImageBuildFormat::WEBP);
 
             // fail() can't go inside the try: PHPUnit's AssertionFailedError is a RuntimeException too
             $exGaveUp = null;
@@ -166,14 +167,14 @@ class ImageAnimatedBuildTest extends BaseT
                 $this->assertStringEndsWith('.webp', parse_url($image->getUrl($size), PHP_URL_PATH), "$size URL");
             }
 
-            Image::setBuildFormat(ImageEntity::FORMAT_WEBP);
+            Image::setBuildFormat(ImageBuildFormat::WEBP);
             foreach(static::EXPECTED_SIZES as $size => [$width, $height, $watermarked]) {
 
                 $image->build($size);
                 $this->assertSame('image/webp', $image->getBuiltImageMimeType());
 
                 $built = $this->builtFilePath($image, $size);
-                $this->assertSame(3, ImageFrames::read($built, ImageEntity::FORMAT_WEBP)->frames, "$size: every frame must be there");
+                $this->assertSame(3, ImageFrames::read($built, ImageFormat::WEBP)->frames, "$size: every frame must be there");
 
                 $frames = new Imagick('webp:' . $built)->coalesceImages();
                 foreach($frames as $index => $frame) {
@@ -188,7 +189,7 @@ class ImageAnimatedBuildTest extends BaseT
             }
 
             // any other format is the still: the first frame
-            $this->checkStillBuilds($image, [ImageEntity::FORMAT_AVIF, ImageEntity::FORMAT_PNG]);
+            $this->checkStillBuilds($image, [ImageBuildFormat::AVIF, ImageBuildFormat::PNG]);
 
         } finally {
             $image->delete();
@@ -206,8 +207,9 @@ class ImageAnimatedBuildTest extends BaseT
                 $image->build($size);
                 $built = $this->builtFilePath($image, $size);
 
-                $this->assertLessThanOrEqual(1, ImageFrames::read($built, $format)->frames, "$size $format must be a still");
-                $this->assertSame([$width, $height], array_slice(getimagesize($built), 0, 2), "$size $format");
+                // a built file read as the file it is: the format of its extension
+                $this->assertLessThanOrEqual(1, ImageFrames::read($built, ImageFormat::from($format->value))->frames, "$size {$format->value} must be a still");
+                $this->assertSame([$width, $height], array_slice(getimagesize($built), 0, 2), "$size {$format->value}");
             }
         }
     }

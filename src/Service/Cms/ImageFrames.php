@@ -1,7 +1,7 @@
 <?php
 namespace App\Service\Cms;
 
-use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ImageFormat;
 
 
 /**
@@ -27,8 +27,11 @@ final class ImageFrames
     const int AVIF_MOOV_MAX_BYTES = 16 * 1024 * 1024;
 
 
-    /** Frames beyond $stopAfter are not counted (nor checked): the caller rejects the file anyway */
-    public static function read(string $filePath, string $format, int $stopAfter = PHP_INT_MAX) : self
+    /**
+     * Frames beyond $stopAfter are not counted (nor checked): the caller rejects the file anyway. A file in no format
+     * of ours ($format null) is read as a still
+     */
+    public static function read(string $filePath, ?ImageFormat $format, int $stopAfter = PHP_INT_MAX) : self
     {
         $frames = new self();
 
@@ -39,11 +42,11 @@ final class ImageFrames
 
         try {
             match($format) {
-                ImageEntity::FORMAT_GIF     => $frames->readGif($handle, $stopAfter),
-                ImageEntity::FORMAT_WEBP    => $frames->readWebp($handle, $stopAfter),
-                ImageEntity::FORMAT_PNG     => $frames->readPng($handle, $stopAfter),
-                ImageEntity::FORMAT_AVIF    => $frames->readAvif($handle),
-                default                     => $frames->frames = 1
+                ImageFormat::GIF    => $frames->readGif($handle, $stopAfter),
+                ImageFormat::WEBP   => $frames->readWebp($handle, $stopAfter),
+                ImageFormat::PNG    => $frames->readPng($handle, $stopAfter),
+                ImageFormat::AVIF   => $frames->readAvif($handle),
+                default             => $frames->frames = 1
             };
 
         } finally {

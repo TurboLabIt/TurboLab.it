@@ -2,9 +2,11 @@
 namespace App\Service\Cms;
 
 use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ImageBuildFormat;
+use App\Enum\ImageFormat;
+use App\Enum\WatermarkPosition;
 use App\Exception\ImageLogicException;
 use App\Exception\ImageNotFoundException;
-use App\Exception\InvalidEnumException;
 use App\Repository\Cms\ImageRepository;
 use App\Service\Factory;
 use App\Trait\AuthorableTrait;
@@ -44,8 +46,8 @@ class Image extends BaseCmsService
 
     const int ID_CHRISTMAS_SPOTLIGHT    = 25523; // 👀 https://turbolab.it/immagini/25523/reg
 
-    const bool BUILD_CACHE_ENABLED      = true;
-    const ?string BUILD_FORMAT_FORCED   = null;
+    const bool BUILD_CACHE_ENABLED                  = true;
+    const ?ImageBuildFormat BUILD_FORMAT_FORCED     = null;
 
     const string WIDTH  = 'width';
     const string HEIGHT = 'height';
@@ -63,11 +65,11 @@ class Image extends BaseCmsService
 
     // animated GIF/WebP are built as animated WebP, in every size, when requested as WebP. Imagick can't read all
     // the frames of an APNG (needs ffmpeg) or of an AVIF sequence (libheif): those are always built as stills
-    const array ANIMATED_BUILD_SOURCE_FORMATS   = [ImageEntity::FORMAT_GIF, ImageEntity::FORMAT_WEBP];
-    const string ANIMATED_BUILD_FORMAT          = ImageEntity::FORMAT_WEBP;
-    const int ANIMATED_WEBP_QUALITY             = 75;
-    const string LOCK_ANIMATED_BUILD            = 'image-build-animated';
-    const int ANIMATED_BUILD_TIME_LIMIT         = 300;
+    const array ANIMATED_BUILD_SOURCE_FORMATS       = [ImageFormat::GIF, ImageFormat::WEBP];
+    const ImageBuildFormat ANIMATED_BUILD_FORMAT    = ImageBuildFormat::WEBP;
+    const int ANIMATED_WEBP_QUALITY                 = 75;
+    const string LOCK_ANIMATED_BUILD                = 'image-build-animated';
+    const int ANIMATED_BUILD_TIME_LIMIT             = 300;
     // how long a request waits for another animated build to finish, before giving up
     protected static int $animatedBuildWaitSeconds = 60;
 
@@ -121,9 +123,9 @@ class Image extends BaseCmsService
     protected ProjectDir $projectDir;
     #[\Override]
     protected ImageEntity $entity;
-    protected static ?string $buildFileExtension    = null;
-    protected ?string $lastBuiltImageMimeType       = null;
-    protected int $tempOrder                        = 1;
+    protected static ?ImageBuildFormat $buildFileExtension  = null;
+    protected ?string $lastBuiltImageMimeType               = null;
+    protected int $tempOrder                                = 1;
 
     use AuthorableTrait;
 
@@ -185,7 +187,7 @@ class Image extends BaseCmsService
             throw new ImageLogicException("Cannot get the name of an Image without format");
         }
 
-        return implode('.', [$imageId, $format]);
+        return implode('.', [$imageId, $format->value]);
     }
 
 
@@ -212,24 +214,21 @@ class Image extends BaseCmsService
     }
 
 
-    public static function setBuildFormat(string $format) : void
+    // the format of a request (an image URL's extension) goes through ImageBuildFormat::fromInput() first
+    public static function setBuildFormat(ImageBuildFormat $format) : void
     {
-        if( !in_array($format, ImageEntity::getFormats()) ) {
-            throw new InvalidEnumException("Invalid format for image building!");
-        }
-
         static::$buildFileExtension = $format;
     }
 
 
-    public function getBuiltFileName(?string $format = null) : string
+    public function getBuiltFileName(?ImageBuildFormat $format = null) : string
     {
         $fileName = $this->getOriginalFileName();
-        return pathinfo($fileName, PATHINFO_FILENAME) . "." . ($format ?? static::$buildFileExtension);
+        return pathinfo($fileName, PATHINFO_FILENAME) . "." . ($format ?? static::$buildFileExtension)->value;
     }
 
 
-    protected function getBuiltFilePath(string $size, bool $createBuildFolder, ?string $format = null) : string
+    protected function getBuiltFilePath(string $size, bool $createBuildFolder, ?ImageBuildFormat $format = null) : string
     {
         $this->checkSize($size);
 
@@ -355,7 +354,7 @@ class Image extends BaseCmsService
         if( $this->needsImagickForStill($originalFilePath) ) {
 
             $firstFrame = $this->readFramesWithImagick($originalFilePath, '[0]');
-            $firstFrame->setImageFormat(ImageEntity::FORMAT_PNG);
+            $firstFrame->setImageFormat(ImageFormat::PNG->value);
             return new Imagine()->load( $firstFrame->getImageBlob() );
         }
 
@@ -366,9 +365,9 @@ class Image extends BaseCmsService
     protected function needsImagickForStill(string $originalFilePath) : bool
     {
         return match( $this->getFormat() ) {
-            ImageEntity::FORMAT_GIF     => $this->isAnimated(),
-            ImageEntity::FORMAT_WEBP    => ImageFrames::read($originalFilePath, ImageEntity::FORMAT_WEBP, 1)->animationContainer,
-            default                     => false
+            ImageFormat::GIF    => $this->isAnimated(),
+            ImageFormat::WEBP   => ImageFrames::read($originalFilePath, ImageFormat::WEBP, 1)->animationContainer,
+            default             => false
         };
     }
 
@@ -380,7 +379,7 @@ class Image extends BaseCmsService
     protected function readFramesWithImagick(string $originalFilePath, string $frameSelector = '') : Imagick
     {
         // explicit coder: ImageMagick never sniffs the format of an uploaded file
-        $source = new Imagick($this->getFormat() . ':' . $originalFilePath . $frameSelector);
+        $source = new Imagick($this->getFormat()->value . ':' . $originalFilePath . $frameSelector);
 
         // the canvas not covered by a frame is transparent, as in browsers: ImageMagick would paint it with the
         // "background color" declared by the file
@@ -403,7 +402,7 @@ class Image extends BaseCmsService
         // concurrent first requests for the same variant: one builds it, the others wait and find it built
         $variantLock =
             $this->factory->getLockFactory()
-                ->createLock('image-build-' . $this->getId() . "-$size-" . static::ANIMATED_BUILD_FORMAT);
+                ->createLock('image-build-' . $this->getId() . "-$size-" . static::ANIMATED_BUILD_FORMAT->value);
 
         $variantLock->acquire(true);
 
@@ -463,7 +462,7 @@ class Image extends BaseCmsService
         if( $watermarkPlacement !== null ) {
 
             [$watermarkW, $watermarkH, $watermarkPoint] = $watermarkPlacement;
-            $watermark = new Imagick(ImageEntity::FORMAT_PNG . ':' . $this->getWatermarkFilePath());
+            $watermark = new Imagick(ImageFormat::PNG->value . ':' . $this->getWatermarkFilePath());
             $watermark->resizeImage($watermarkW, $watermarkH, Imagick::FILTER_MITCHELL, 1);
         }
 
@@ -480,7 +479,7 @@ class Image extends BaseCmsService
             }
 
             $frame->stripImage();
-            $frame->setImageFormat(static::ANIMATED_BUILD_FORMAT);
+            $frame->setImageFormat(static::ANIMATED_BUILD_FORMAT->value);
             $frame->setImageCompressionQuality(static::ANIMATED_WEBP_QUALITY);
         }
 
@@ -524,7 +523,7 @@ class Image extends BaseCmsService
 
         if(
             $size === static::SIZE_MIN ||
-            $watermarkPosition === ImageEntity::WATERMARK_DISABLED ||
+            $watermarkPosition === WatermarkPosition::DISABLED ||
             $imageW < static::MIN_WATERMARKABLE_SIZES[static::WIDTH] ||
             $imageH < static::MIN_WATERMARKABLE_SIZES[static::HEIGHT]
         ) {
@@ -571,15 +570,15 @@ class Image extends BaseCmsService
     }
 
 
-    public function getWatermarkPointPosition(int $watermarkPosition, int $imageW, int $imageH, int $wmW, int $wmH) : Point
+    public function getWatermarkPointPosition(WatermarkPosition $watermarkPosition, int $imageW, int $imageH, int $wmW, int $wmH) : Point
     {
         return
             match($watermarkPosition) {
-                ImageEntity::WATERMARK_TOP_LEFT     => new Point(0, 0),
-                ImageEntity::WATERMARK_TOP_RIGHT    => new Point($imageW - $wmW, 0),
-                ImageEntity::WATERMARK_BOTTOM_RIGHT => new Point($imageW - $wmW, $imageH - $wmH),
-                ImageEntity::WATERMARK_BOTTOM_LEFT  => new Point(0, $imageH - $wmH),
-                default                             => throw new ImageLogicException("Unhandled watermark position")
+                WatermarkPosition::TOP_LEFT     => new Point(0, 0),
+                WatermarkPosition::TOP_RIGHT    => new Point($imageW - $wmW, 0),
+                WatermarkPosition::BOTTOM_RIGHT => new Point($imageW - $wmW, $imageH - $wmH),
+                WatermarkPosition::BOTTOM_LEFT  => new Point(0, $imageH - $wmH),
+                default                         => throw new ImageLogicException("Unhandled watermark position")
             };
     }
 
@@ -610,7 +609,7 @@ class Image extends BaseCmsService
     }
 
 
-    public static function getClientSupportedBestFormat() : string
+    public static function getClientSupportedBestFormat() : ImageBuildFormat
     {
         if( !empty(static::BUILD_FORMAT_FORCED) ) {
             return static::BUILD_FORMAT_FORCED;
@@ -618,10 +617,10 @@ class Image extends BaseCmsService
 
         $httpAccept = $_SERVER['HTTP_ACCEPT'] ?? '';
 
-        $arrImageFormats = ImageEntity::getFormats();
+        $arrImageFormats = ImageBuildFormat::cases();
         foreach($arrImageFormats as $format) {
 
-            $bestFormatMimeType = 'image/' . $format;
+            $bestFormatMimeType = 'image/' . $format->value;
             $isSupported = stripos($httpAccept, $bestFormatMimeType) !== false;
 
             if($isSupported) {
@@ -645,7 +644,7 @@ class Image extends BaseCmsService
 
     public function getMetaUrl(string $size) : string
     {
-        return $this->factory->getImageUrlGenerator()->generateUrl($this, $size, format: ImageEntity::FORMAT_PNG);
+        return $this->factory->getImageUrlGenerator()->generateUrl($this, $size, format: ImageBuildFormat::PNG);
     }
 
 
@@ -655,10 +654,14 @@ class Image extends BaseCmsService
     }
 
 
+    // $format: the extension of the request as it came, even one that is no format (that one fails afterwards, when
+    // the image is built, unless the rest of the address is wrong: then it redirects to the real one)
     public function checkRealUrl(string $size, ?string $imageFolderMod, string $slugDashId, ?string $format) : ?string
     {
         $candidateUrl   = "/immagini/$size/$imageFolderMod/$slugDashId.$format";
-        $realUrl        = $this->factory->getImageUrlGenerator()->generateUrl($this, $size, UrlGeneratorInterface::ABSOLUTE_PATH, $format);
+        $realUrl        =
+            $this->factory->getImageUrlGenerator()
+                ->generateUrlWithExtension($this, $size, $format, UrlGeneratorInterface::ABSOLUTE_PATH);
         $realUrlPath    = parse_url($realUrl, PHP_URL_PATH);
         return $candidateUrl == $realUrlPath ? null : $this->getUrl($size);
     }
@@ -680,13 +683,13 @@ class Image extends BaseCmsService
 
     public function getSlug() : ?string { return $this->factory->getImageUrlGenerator()->buildSlug($this); }
 
-    public function getFormat() : ?string { return $this->entity->getFormat(); }
+    public function getFormat() : ?ImageFormat { return $this->entity->getFormat(); }
 
     public function isAnimated() : bool { return $this->entity->isAnimated(); }
 
     public function canBeBuiltAnimated() : bool
     {
-        return $this->isAnimated() && in_array($this->getFormat(), static::ANIMATED_BUILD_SOURCE_FORMATS);
+        return $this->isAnimated() && in_array($this->getFormat(), static::ANIMATED_BUILD_SOURCE_FORMATS, true);
     }
 
     public function isBuiltAnimated() : bool
@@ -702,7 +705,7 @@ class Image extends BaseCmsService
         return $this;
     }
 
-    public function getWatermarkPosition() : int { return $this->entity->getWatermarkPosition(); }
+    public function getWatermarkPosition() : WatermarkPosition { return $this->entity->getWatermarkPosition(); }
 
 
     /**
@@ -716,4 +719,11 @@ class Image extends BaseCmsService
             ( $this->entity->getOrphanedAt() ?? now() )
                 ->modify('+' . ImageRepository::DELETE_ORPHANS_AFTER_MONTHS . ' months');
     }
+
+
+    // /immagini/orfane shows it in red: it goes within 30 days
+    public function isOrphanDeletionSoon() : bool { return $this->getOrphanDeletionDate() < now('+30 days'); }
+
+    // its date has passed: the next ImagesDelete run removes it ("a breve" on /immagini/orfane)
+    public function isOrphanDeletionDue() : bool { return $this->getOrphanDeletionDate() <= now(); }
 }

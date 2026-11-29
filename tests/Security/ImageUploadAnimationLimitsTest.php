@@ -1,6 +1,7 @@
 <?php
 namespace App\Tests\Security;
 
+use App\Enum\ImageFormat;
 use App\Service\Cms\Image;
 use App\Service\Cms\ImageEditor;
 use App\Service\Cms\ImageFrames;
@@ -145,7 +146,7 @@ class ImageUploadAnimationLimitsTest extends BaseT
 
     private function assertWithinAnimationLimits(string $bytes, string $format) : ImageEditor
     {
-        $frames = ImageFrames::read($this->writeTmp($bytes), $format, Image::ANIMATED_FRAMES_MAX + 1);
+        $frames = ImageFrames::read($this->writeTmp($bytes), ImageFormat::from($format), Image::ANIMATED_FRAMES_MAX + 1);
         $editor = static::getFactory()->createImageEditor();
         return new ReflectionMethod(ImageEditor::class, 'assertWithinAnimationLimits')->invoke($editor, $frames);
     }

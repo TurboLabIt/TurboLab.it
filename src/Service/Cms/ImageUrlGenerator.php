@@ -1,6 +1,7 @@
 <?php
 namespace App\Service\Cms;
 
+use App\Enum\ImageBuildFormat;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 use function Symfony\Component\Clock\now;
@@ -8,13 +9,22 @@ use function Symfony\Component\Clock\now;
 
 class ImageUrlGenerator extends UrlGenerator
 {
-    public function generateUrl(Image $image, string $size, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL, ?string $format = null) : string
+    // $format null: the best one the client supports
+    public function generateUrl(Image $image, string $size, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL, ?ImageBuildFormat $format = null) : string
+    {
+        return $this->generateUrlWithExtension($image, $size, $format?->value, $urlType);
+    }
+
+
+    // any extension, even one that is no format: Image::checkRealUrl() rebuilds the address of a request with it, to
+    // compare the two. Null: the best format the client supports
+    public function generateUrlWithExtension(Image $image, string $size, ?string $extension, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
     {
         $arrParams = [
             "size"              => $size,
             "imageFolderMod"    => $image->getFolderMod(),
             "slugDashId"        => $image->getSlug() . "-" . $image->getId(),
-            "format"            => $format ?? Image::getClientSupportedBestFormat(),
+            "format"            => $extension ?? Image::getClientSupportedBestFormat()->value,
         ];
 
         // Cache-bust only the body-size variant of recently-edited images: the browser caches

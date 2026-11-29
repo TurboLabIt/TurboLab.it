@@ -11,6 +11,8 @@ use App\ServiceCollection\Cms\ImageCollection;
 use App\Tests\BaseT;
 use DateTimeImmutable;
 use IntlDateFormatter;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -29,6 +31,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 class ImageOrphansTest extends BaseT
 {
+    use ClockSensitiveTrait;
+
     // images every copy of the database has
     const array FIXTURE_IMAGE_IDS = [Image::ID_DEFAULT_SPOTLIGHT, Image::ID_404, Image::ID_CHRISTMAS_SPOTLIGHT];
 
@@ -122,6 +126,50 @@ class ImageOrphansTest extends BaseT
             $this->deletionLines($crawler),
             "Each tile must say when its image goes, $months months after it lost its last article, in red from the " .
             "last 30 days on"
+        );
+    }
+
+
+    /** a clock years away from PHP's own time, either way */
+    public static function movedClockProvider() : iterable
+    {
+        yield 'years ahead'     => ['2036-03-11 10:17:00'];
+        yield 'years behind'    => ['2016-03-11 10:17:00'];
+    }
+
+
+    /**
+     * The red mark and "a breve" read the clock the deletion date comes from (Symfony's, which a test moves), not PHP's
+     * own time: with Twig's date() they did, and a moved clock made them disagree with the date shown
+     */
+    #[DataProvider('movedClockProvider')]
+    public function testTheDeletionLineFollowsTheClock(string $clock) : void
+    {
+        $now    = new DateTimeImmutable($clock);
+        $months = ImageRepository::DELETE_ORPHANS_AFTER_MONTHS;
+        static::mockTime($now);
+
+        $arrOrphanedAt = [
+            // goes in months
+            Image::ID_DEFAULT_SPOTLIGHT     => $now->modify('-1 month'),
+            // goes in 10 days
+            Image::ID_404                   => $now->modify('+10 days')->modify("-$months months"),
+            // due: the next run deletes it
+            Image::ID_CHRISTMAS_SPOTLIGHT   => $now->modify('-1 hour')->modify("-$months months"),
+        ];
+
+        $crawler = $this->renderPage( array_keys($arrOrphanedAt), $arrOrphanedAt );
+
+        $deletionDate = fn(DateTimeImmutable $orphanedAt) => $this->formatDate( $orphanedAt->modify("+$months months") );
+
+        $this->assertSame([
+            ['text' => 'Cancellazione: ' . $deletionDate($arrOrphanedAt[Image::ID_DEFAULT_SPOTLIGHT]), 'soon' => false],
+            ['text' => 'Cancellazione: ' . $deletionDate($arrOrphanedAt[Image::ID_404]), 'soon' => true],
+            ['text' => 'Cancellazione: a breve', 'soon' => true],
+        ],
+            $this->deletionLines($crawler),
+            "With the clock at $clock, each tile must say when its image goes and mark it red within 30 days, from " .
+            "that same clock"
         );
     }
 

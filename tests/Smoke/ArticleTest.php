@@ -1,7 +1,7 @@
 <?php
 namespace App\Tests\Smoke;
 
-use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ImageFormat;
 use App\Service\Cms\Article;
 use App\Service\Cms\ImageFrames;
 use App\Tests\BaseT;
@@ -167,7 +167,7 @@ class ArticleTest extends BaseT
         $gifTempFile = tempnam(sys_get_temp_dir(), 'tli_quality_gif_');
         try {
             file_put_contents($gifTempFile, $this->fetchImage($gifSrc, 'image/webp'));
-            $this->assertGreaterThan(1, ImageFrames::read($gifTempFile, ImageEntity::FORMAT_WEBP)->frames);
+            $this->assertGreaterThan(1, ImageFrames::read($gifTempFile, ImageFormat::WEBP)->frames);
 
         } finally {
             unlink($gifTempFile);

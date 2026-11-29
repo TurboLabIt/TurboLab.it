@@ -1,8 +1,10 @@
 <?php
 namespace App\Service\Cms;
 
-use App\Entity\Cms\Image as ImageEntity;
 use App\Entity\Cms\ImageAuthor;
+use App\Enum\ImageBuildFormat;
+use App\Enum\ImageFormat;
+use App\Enum\WatermarkPosition;
 use App\Service\Factory;
 use App\Service\TextProcessor;
 use App\Service\User;
@@ -46,9 +48,10 @@ class ImageEditor extends Image
         // reject oversized originals BEFORE storing/decoding them (decompression-bomb guard, #32)
         $this->assertWithinPixelCap( $file->getPathname() );
 
-        // ...the same, frame by frame, and the animation limits. Counting stops right after the frame cap
-        $format = (string)$file->guessExtension();
-        $frames = ImageFrames::read($file->getPathname(), $format, static::ANIMATED_FRAMES_MAX + 1);
+        // ...the same, frame by frame, and the animation limits. Counting stops right after the frame cap. The format
+        // is the one Symfony guesses from the content: one that is none of ours is read as a still, and refused below
+        $extension  = (string)$file->guessExtension();
+        $frames     = ImageFrames::read($file->getPathname(), ImageFormat::tryFrom($extension), static::ANIMATED_FRAMES_MAX + 1);
         $this->assertWithinAnimationLimits($frames);
 
         $hash = hash_file('md5', $file->getPathname() );
@@ -58,7 +61,7 @@ class ImageEditor extends Image
         $filename = trim($filename);
         $noWatermark = $count > 0;
         if( $noWatermark || stripos($filename, 'logo') !== false || stripos($filename, 'spotlight') !== false ) {
-            $this->entity->setWatermarkPosition(ImageEntity::WATERMARK_DISABLED);
+            $this->entity->setWatermarkPosition(WatermarkPosition::DISABLED);
         }
 
         if( empty($filename) ) {
@@ -68,7 +71,7 @@ class ImageEditor extends Image
         $this
             ->setTitle($filename)
             ->entity
-                ->setFormat($format)
+                ->setFormat( ImageFormat::fromInput($extension) )
                 ->setAnimated( $frames->isAnimated() )
                 ->setHash($hash);
 
@@ -168,7 +171,7 @@ class ImageEditor extends Image
     }
 
 
-    public function setWatermarkPosition(int $position) : static
+    public function setWatermarkPosition(WatermarkPosition $position) : static
     {
         $this->entity->setWatermarkPosition($position);
         return $this->clearCached();
@@ -198,7 +201,7 @@ class ImageEditor extends Image
         // every format, not just the one of the current request: the cache holds whatever was requested
         // (AVIF on the web, PNG for og:image/newsletter, ...), and nginx serves any leftover file directly
         foreach(static::SIZES as $size) {
-            foreach(ImageEntity::getFormats() as $format) {
+            foreach(ImageBuildFormat::cases() as $format) {
 
                 $filePath = $this->getBuiltFilePath($size, false, $format);
                 if( file_exists($filePath) ) {

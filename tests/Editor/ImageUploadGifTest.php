@@ -1,7 +1,8 @@
 <?php
 namespace App\Tests\Editor;
 
-use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ImageBuildFormat;
+use App\Enum\ImageFormat;
 use App\Exception\InvalidEnumException;
 use App\Service\Cms\Image;
 use App\Tests\BaseT;
@@ -14,7 +15,8 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  * GIF is an upload-only format: authors upload it like a PNG or a JPEG, and it's served built in one
  * of the usual formats. GD reads only the first frame, so an animated GIF is served as a still image.
  *
- * @see \App\Entity\Cms\Image::getUploadFormats()
+ * @see \App\Enum\ImageFormat
+ * @see \App\Enum\ImageBuildFormat
  * @see \App\Service\Cms\Image::build()
  */
 class ImageUploadGifTest extends BaseT
@@ -23,7 +25,7 @@ class ImageUploadGifTest extends BaseT
     const int BLUE  = ImageFixtures::BLUE;
 
     private array $tmpFiles = [];
-    private ?string $previousBuildFormat = null;
+    private ?ImageBuildFormat $previousBuildFormat = null;
 
 
     #[\Override]
@@ -50,11 +52,12 @@ class ImageUploadGifTest extends BaseT
 
     public function testGifIsAnUploadOnlyFormat() : void
     {
-        $this->assertContains(ImageEntity::FORMAT_GIF, ImageEntity::getUploadFormats());
-        $this->assertNotContains(ImageEntity::FORMAT_GIF, ImageEntity::getFormats());
+        $this->assertSame(ImageFormat::GIF, ImageFormat::fromInput('gif'), "An uploaded GIF must be accepted");
 
+        // never a format images are built in: an image URL ending in .gif
         $this->expectException(InvalidEnumException::class);
-        Image::setBuildFormat(ImageEntity::FORMAT_GIF);
+        $this->expectExceptionMessageIsOrContains("Invalid format for image building!");
+        ImageBuildFormat::fromInput('gif');
     }
 
 
@@ -93,13 +96,13 @@ class ImageUploadGifTest extends BaseT
     ) : void
     {
         // lossless, so the pixel check can be exact
-        Image::setBuildFormat(ImageEntity::FORMAT_PNG);
+        Image::setBuildFormat(ImageBuildFormat::PNG);
 
         $file   = new UploadedFile($path, $fileName, 'image/gif', null, true /* test mode */);
         $image  = static::getFactory()->createImageEditor()->createFromUploadedFile($file);
 
         try {
-            $this->assertSame(ImageEntity::FORMAT_GIF, $image->getFormat());
+            $this->assertSame(ImageFormat::GIF, $image->getFormat());
             $this->assertStringEndsWith('.gif', $image->getOriginalFilePath());
             $this->assertFileExists( $image->getOriginalFilePath() );
             $this->assertSame($expectedTitle, $image->getTitle());

@@ -1,6 +1,7 @@
 <?php
 namespace App\Controller;
 
+use App\Enum\ImageBuildFormat;
 use App\Exception\ImageLogicException;
 use App\Exception\ImageNotFoundException;
 use App\Service\Cms\Image;
@@ -37,8 +38,14 @@ class ImageController extends BaseController
             return $this->redirect($imageRealUrl, Response::HTTP_MOVED_PERMANENTLY);
         }
 
-        // serve the image in the format requested by the URL
-        Image::setBuildFormat($format);
+        // serve the image in the format requested by the URL. One no image is built in, on an otherwise right address
+        // (an old .gif link, a hand-made .bmp): the image as it is served, like any other wrong spelling of its address
+        $buildFormat = ImageBuildFormat::tryFrom($format);
+        if( $buildFormat === null ) {
+            return $this->redirect($image->getUrl($size), Response::HTTP_MOVED_PERMANENTLY);
+        }
+
+        Image::setBuildFormat($buildFormat);
 
         $result = $image->tryPreBuilt($size);
         if($result) {
