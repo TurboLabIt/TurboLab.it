@@ -60,10 +60,15 @@ Il comando utilizzato è [scripts/newsletter-send.sh](https://github.com/TurboLa
 
 **Per inviare manualmente la newsletter** tramite lo script, impartire:
 
-- `bash scripts/newsletter-send.sh`: invia la newsletter solo a `System <info.system@tli>`. A seconda di come è configurato l'ambiente, la mail potrebbe arrivare nella mailbox indicata oppure su [mailtrap.io](https://mailtrap.io/inboxes/974437/messages)
-- **⚠⚠** `bash scripts/newsletter-send.sh --real-recipients --send-messages`: invia la newsletter a tutti gli iscritti
+- `bash scripts/newsletter-send.sh`: **non invia nulla**, perché senza `--send-messages` il mailer è bloccato. Prepara la newsletter per i destinatari di test (l'utente System, due account di test degli sviluppatori e due indirizzi di servizi che misurano la *deliverability*, elencati in [UserCollection::loadNewsletterTestRecipients()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/ServiceCollection/UserCollection.php)) e li elenca
+- `bash scripts/newsletter-send.sh --send-messages`: invia davvero, ma solo ai destinatari di test, tramite il transport `newsletter` (vedi sotto). A seconda di come è configurato `MAILER_DSN_NEWSLETTER` nell'ambiente, le mail arrivano alle caselle di test oppure su [mailtrap.io](https://mailtrap.io/inboxes/974437/messages)
+- **⚠⚠** `bash scripts/newsletter-send.sh --real-recipients --send-messages`: invia la newsletter a tutti gli iscritti, come fa il cron. Solo in produzione: negli altri ambienti il comando si ferma con `Cannot use real recipients with hot emails in non-prod environment!`
 
-Se viene specificata l'opzione `--dry-run`, il comando non invia nessuna mail, ma simula solo l'esecuzione della procedura.
+Con `--local-smtp` le mail passano dall'SMTP del server (`smtp://localhost`) invece che dal transport `newsletter`.
+
+Se viene specificata l'opzione `--dry-run`, il comando non invia nessuna mail (nemmeno con `--send-messages`) e non salva l'articolo sul sito, ma simula solo l'esecuzione della procedura. Senza `--dry-run`, l'articolo viene salvato in produzione solo dall'invio a tutti gli iscritti; negli altri ambienti a ogni esecuzione, con l'ora in fondo al titolo.
+
+> ⚠️ Quando il mailer è bloccato, il report finale segnala come fallito ogni destinatario (`Some items are FAILING!`, messaggio `isBlocked`): è il blocco, non un errore di consegna.
 
 
 ## Invio (SMTP)
