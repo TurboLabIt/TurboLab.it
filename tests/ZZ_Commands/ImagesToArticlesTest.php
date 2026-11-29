@@ -22,7 +22,9 @@ use function Symfony\Component\Clock\now;
  * ImagesToArticles attaches each image to the articles whose text uses it (an article_image junction: the image shows
  * in the article's gallery), and deletes the junction of an image the text no longer uses once neither the junction nor
  * the article changed in ImageRepository::ORPHANS_AFTER_MONTHS. The fixture article needs both: its text uses an image
- * it has no junction for, and it has an old junction to an image its text doesn't use.
+ * it has no junction for, and it has an old junction to an image its text doesn't use. Its text also shows an image
+ * deleted since, as over a hundred old TLI1 texts do (readers see the 404 image): the run lists it with its article,
+ * where it used to collect them and print nothing.
  *
  * A dry run writes nothing and says what a real run would do: it used to report "Deleted junction(s)" and "Created
  * junction(s)" for junctions it hadn't touched, and it left them scheduled on the entity manager, for whatever flushed
@@ -40,6 +42,8 @@ class ImagesToArticlesTest extends BaseT
     private array $arrImages = [];
 
     private array $arrTmpFiles = [];
+
+    private ?int $missingImageId = null;
 
 
     public function testADryRunListsWhatItWouldDoAndWritesNothing() : void
@@ -62,6 +66,22 @@ class ImagesToArticlesTest extends BaseT
         );
 
         $this->assertDoesNotMatchRegularExpression('/\w+s\(s\)/', $output, 'A plural with "(s)" after its "s": "images(s)"');
+
+        // the same in a real run: nothing writes or fixes them, they are only listed
+        $title = "Image(s) the articles show and the database no longer has (readers see the 404 image)...";
+        $this->assertMatchesRegularExpression('/^⚠️ ' . preg_quote($title, '/') . '$/m', $output, "Missing title: $title");
+
+        $countLine = '/^##\d+## missing image\(s\) in ##\d+## article\(s\)$/m';
+        $this->assertMatchesRegularExpression($countLine, $output, "Missing count of the missing images");
+
+        preg_match($countLine, $output, $arrMatches, PREG_OFFSET_CAPTURE);
+        $report = substr( $output, strpos($output, $title), $arrMatches[0][1] - strpos($output, $title) );
+
+        $row =
+            '/^\|\s*' . $this->article->getId() . '\s*\|\s*' . preg_quote($this->article->getShortUrl(), '/') . '\s*\|\s*' .
+            $this->missingImageId . '\s*\|$/m';
+
+        $this->assertMatchesRegularExpression($row, $report, "The fixture article and its missing image must be listed");
     }
 
 
@@ -81,7 +101,7 @@ class ImagesToArticlesTest extends BaseT
             }
         }
 
-        $this->article = null;
+        $this->article = $this->missingImageId = null;
         $this->arrImages = $this->arrTmpFiles = [];
         parent::tearDown();
     }
@@ -91,7 +111,7 @@ class ImagesToArticlesTest extends BaseT
     /**
      * An article whose text uses an image it has no junction for, and with a junction to an image its text doesn't
      * use, both it and the junction last changed ORPHANS_AFTER_MONTHS + 1 months ago: written to the database straight,
-     * since Doctrine would set now
+     * since Doctrine would set now. Its text also shows an image that was deleted ($this->missingImageId)
      *
      * @return array{0: ImageEditor, 1: ImageEditor} the image the text uses, the one it doesn't
      */
@@ -99,6 +119,11 @@ class ImagesToArticlesTest extends BaseT
     {
         $usedImage      = $this->uploadImage();
         $unusedImage    = $this->uploadImage();
+
+        $missingImage           = $this->uploadImage();
+        $this->missingImageId   = $missingImage->getId();
+        unset($this->arrImages[$this->missingImageId]);
+        $missingImage->delete();
 
         $factory = static::getFactory();
         $system  = $factory->createUser()->load(User::ID_SYSTEM);
@@ -115,7 +140,9 @@ class ImagesToArticlesTest extends BaseT
         $connection = static::getEntityManager()->getConnection();
 
         $connection->update('article', [
-            'body'          => '<p><img src="==###immagine::id::' . $usedImage->getId() . '###=="></p>',
+            'body'          =>
+                '<p><img src="==###immagine::id::' . $usedImage->getId() . '###=="></p>' .
+                '<p><img src="==###immagine::id::' . $this->missingImageId . '###=="></p>',
             'updated_at'    => $longAgo
         ], ['id' => $this->article->getId()]);
 
@@ -173,18 +200,8 @@ class ImagesToArticlesTest extends BaseT
 
     private function runImagesToArticles(array $arrOptions) : string
     {
-        // Application::run() exports the terminal width, Command::run() doesn't: with no width and no terminal (a ParaTest
-        // worker) Symfony's Terminal runs `stty` again at each redraw of the progress bar, ~40,000 here: 90 s, not 25
-        $previousColumns = getenv('COLUMNS');
-        putenv('COLUMNS=120');
-
         $output = new BufferedOutput();
-        try {
-            $result = static::getService(ImagesToArticlesCommand::class)->run(new ArrayInput($arrOptions), $output);
-
-        } finally {
-            putenv( $previousColumns === false ? 'COLUMNS' : "COLUMNS=$previousColumns" );
-        }
+        $result = static::getService(ImagesToArticlesCommand::class)->run(new ArrayInput($arrOptions), $output);
 
         $text = $output->fetch();
 

@@ -27,7 +27,8 @@ use function Symfony\Component\Clock\now;
     name: 'ImagesToArticles',
     description:
         'Attach (via ArticleImage junction) each image to the article(s) using it, remove the unused junctions when ' .
-        'neither they nor their article changed in ' . ImageRepository::ORPHANS_AFTER_MONTHS . ' months'
+        'neither they nor their article changed in ' . ImageRepository::ORPHANS_AFTER_MONTHS . ' months, list the ' .
+        'images the articles show and the database no longer has'
 )]
 class ImagesToArticlesCommand extends AbstractBaseCommand
 {
@@ -112,7 +113,8 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
                 $output, $this->arrNewJunctions,
                 $isDryRun ? "📊 Junction(s) a real run would create..." : "📊 Created junction(s)...",
                 $isDryRun ? "would be created" : "created"
-            );
+            )
+            ->reportImagesNotFound($output);
 
         $this->io->newLine();
 
@@ -135,6 +137,45 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
 
         $junctionsNum = count($arrJunctions);
         return $this->fxOK("##$junctionsNum## junction(s) $done");
+    }
+
+
+    /**
+     * The images an article's text shows and the database no longer has: readers see the 404 image in their place.
+     * Nothing writes or fixes them, here: the list is for whoever edits those articles (mostly old TLI1 texts)
+     */
+    protected function reportImagesNotFound(OutputInterface $output) : static
+    {
+        $this->fxTitle("⚠️ Image(s) the articles show and the database no longer has (readers see the 404 image)...");
+
+        $arrByArticle = [];
+        foreach($this->arrImagesNotFound as $item) {
+
+            $articleId = $item['articleId'];
+            $arrByArticle[$articleId] ??= ['articleId' => $articleId, 'articleUrl' => $item['articleUrl'], 'imageIds' => []];
+            $arrByArticle[$articleId]['imageIds'][] = $item['imageId'];
+        }
+
+        if( !empty($arrByArticle) ) {
+
+            ksort($arrByArticle);
+
+            new Table($output)
+                ->setHeaders(['Art. ID', 'Art. URL', 'Missing image ID(s)'])
+                ->setRows(
+                    array_map(function(array $item) {
+
+                        sort($item['imageIds']);
+                        return [$item['articleId'], $item['articleUrl'], implode(', ', $item['imageIds'])];
+
+                    }, $arrByArticle)
+                )
+                ->render();
+        }
+
+        $imagesNotFoundNum  = count($this->arrImagesNotFound);
+        $articlesNum        = count($arrByArticle);
+        return $this->fxOK("##$imagesNotFoundNum## missing image(s) in ##$articlesNum## article(s)");
     }
 
 
