@@ -6,6 +6,9 @@ use App\Service\Factory;
 use App\ServiceCollection\Cms\TagCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Helper\Table;
+use Symfony\Component\Console\Input\InputInterface;
+use Symfony\Component\Console\Output\OutputInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 
 
@@ -50,9 +53,25 @@ class TagAggregatorCommand extends AbstractBaseCommand
     ];
 
 
+    #[\Override]
+    protected bool $allowDryRunOpt = true;
+
+    protected array $arrChanges = [];
+
+
     public function __construct(protected TagCollection $tags, protected EntityManagerInterface $em, protected Factory $factory)
     {
         parent::__construct();
+    }
+
+
+    #[\Override]
+    protected function initialize(InputInterface $input, OutputInterface $output) : void
+    {
+        parent::initialize($input, $output);
+
+        // a run lists only its own changes, also when the same instance runs again (a test runs it twice)
+        $this->arrChanges = [];
     }
 
 
@@ -66,7 +85,27 @@ class TagAggregatorCommand extends AbstractBaseCommand
 
         $this->processItems($this->tags, $this->assignReplacement(...));
 
+        $this->fxTitle("📊 Changes...");
+
+        $tagsNum        = count($this->arrChanges);
+        $articlesNum    = array_sum( array_column($this->arrChanges, 'articles') );
+
+        if( $tagsNum > 0 ) {
+
+            new Table($this->output)
+                ->setHeaders(['Tag ID', 'Tag', 'Current replacement ID', 'Replacement ID', 'Replacement', 'Articles'])
+                ->setRows($this->arrChanges)
+                ->render();
+        }
+
+        if( $this->isDryRun(true) ) {
+
+            $this->fxWarning("🧪 Nothing written: ##$tagsNum## tag(s) to change, ##$articlesNum## article(s) to move");
+            return $this->endWithSuccess();
+        }
+
         $this->em->flush();
+        $this->fxOK("##$tagsNum## tag(s) changed, ##$articlesNum## article(s) moved");
 
         return $this->endWithSuccess();
     }
@@ -94,8 +133,27 @@ class TagAggregatorCommand extends AbstractBaseCommand
             $this->endWithError("Tag ##$key## cannot be self-replacing!");
         }
 
-        $this->factory->createTagEditor( $tag->getEntity() )
-            ->setReplacement($replacement);
+        $currentReplacementId   = $tag->getEntity()->getReplacement()?->getId();
+        $articlesNum            = $tag->getEntity()->getArticles()->count();
+
+        if( $currentReplacementId !== $replacement->getId() || $articlesNum > 0 ) {
+
+            $this->arrChanges[] = [
+                'id'                    => $tag->getId(),
+                'title'                 => $tag->getTitle(),
+                'currentReplacementId'  => $currentReplacementId ?? '',
+                'replacementId'         => $replacement->getId(),
+                'replacementTitle'      => $replacement->getTitle(),
+                'articles'              => $articlesNum
+            ];
+        }
+
+        // not even in memory: a later flush in the same process would write it
+        if( $this->isNotDryRun(true) ) {
+
+            $this->factory->createTagEditor( $tag->getEntity() )
+                ->setReplacement($replacement);
+        }
 
         return $this;
     }
