@@ -11,6 +11,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 
 
+/**
+ * 📚 https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/downloadable-files.md
+ */
 #[AsCommand(name: 'FilesHasher', description: 'Update each Download\'s MD5 hash from its file or URL')]
 class FilesHasherCommand extends AbstractBaseCommand
 {
@@ -29,17 +32,25 @@ class FilesHasherCommand extends AbstractBaseCommand
 
     public function __invoke(OutputInterface $output) : int
     {
+        // a dry run computes every hash and saves none: its output says what a real run would do
+        $isDryRun = $this->isDryRun();
+
         $this->loadAllFiles($this->files);
 
-        $this->fxTitle("#️⃣ Hashing...");
+        $this->fxTitle("#️⃣ Hashing" . ($isDryRun ? " (dry run: no hash is saved)..." : "..."));
         $this->processItems($this->files, $this->hashOneFile(...), null, $this->buildItemTitle(...));
 
         $this->fxTitle("💾 Persisting....");
-        if( $this->isNotDryRun() ) {
+        if($isDryRun) {
+
+            $this->fxInfo("Skipped: a dry run writes nothing");
+
+        } else {
+
             $this->entityManager->flush();
         }
 
-        $this->fxTitle("📊 Hashed file(s)...");
+        $this->fxTitle($isDryRun ? "📊 File(s) a real run would hash..." : "📊 Hashed file(s)...");
         if( !empty($this->arrHashedFiles) ) {
 
             new Table($output)
@@ -49,7 +60,7 @@ class FilesHasherCommand extends AbstractBaseCommand
         }
 
         $hashedFilesNum = count($this->arrHashedFiles);
-        $this->fxOK("##$hashedFilesNum## file(s) hashed");
+        $this->fxOK("##$hashedFilesNum## file(s) " . ($isDryRun ? "would be hashed" : "hashed"));
 
         $this->io->newLine();
 
@@ -80,7 +91,11 @@ class FilesHasherCommand extends AbstractBaseCommand
             return $this;
         }
 
-        $file->setHash($newHash);
+        // a dry run doesn't even change the entity: anything flushing the entity manager afterwards would write it.
+        // Silent: __invoke() already said it's a dry run, not once per file
+        if( $this->isNotDryRun(true) ) {
+            $file->setHash($newHash);
+        }
 
         $this->arrHashedFiles[] = [
             'id'    => $file->getId(),
