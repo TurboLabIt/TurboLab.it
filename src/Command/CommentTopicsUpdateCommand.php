@@ -119,20 +119,7 @@ class CommentTopicsUpdateCommand extends AbstractBaseCommand
     {
         $arrResult = [];
 
-        $authors            = $article->getAuthors();
-        $firstAuthor        = array_first($authors);
-        $arrOtherAuthorIds  = [];
-
-        foreach($authors as $author) {
-
-            $authorId = $author->getId();
-
-            if( $authorId == $firstAuthor->getId() ) {
-                continue;
-            }
-
-            $arrOtherAuthorIds[] = $authorId;
-        }
+        $firstAuthor = array_first( $article->getAuthors() );
 
         $topicTitle = Topic::buildCommentsTitle( $article->getTitle() );
         $topicTitleEncoded = Topic::encodeTextAsTitle($topicTitle);
@@ -142,11 +129,10 @@ class CommentTopicsUpdateCommand extends AbstractBaseCommand
                 'verify_peer' => false,
                 'verify_host' => false,
                 'body' => [
-                    'post-title'        => $topicTitleEncoded,
-                    'post-body'         => $this->twig->render('article/comments-topic.bbcode.twig', ['Article' => $article]),
-                    'author-id'         => empty($firstAuthor) ? User::ID_SYSTEM : $firstAuthor->getId(),
-                    'other-author-ids'  => $arrOtherAuthorIds,
-                    'topic-id'          => $article->getCommentsTopic()->getId()
+                    'post-title'    => $topicTitleEncoded,
+                    'post-body'     => $this->twig->render('article/comments-topic.bbcode.twig', ['Article' => $article]),
+                    'author-id'     => empty($firstAuthor) ? User::ID_SYSTEM : $firstAuthor->getId(),
+                    'topic-id'      => $article->getCommentsTopic()->getId()
                 ],
             ]);
 
