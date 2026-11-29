@@ -25,7 +25,9 @@ use function Symfony\Component\Clock\now;
  */
 #[AsCommand(
     name: 'ImagesToArticles',
-    description: 'Attach (via ArticleImage junction) each image to the article(s) using it, remove unused junctions'
+    description:
+        'Attach (via ArticleImage junction) each image to the article(s) using it, remove the unused junctions when ' .
+        'neither they nor their article changed in ' . ImageRepository::ORPHANS_AFTER_MONTHS . ' months'
 )]
 class ImagesToArticlesCommand extends AbstractBaseCommand
 {
@@ -51,9 +53,12 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
 
     public function __invoke(OutputInterface $output) : int
     {
+        // a dry run creates and deletes nothing: its report says what a real run would do
+        $isDryRun = $this->isDryRun();
+
         $this->loadAllArticles($this->articles);
 
-        $this->fxTitle("🔬 Scanning each article text to determine which images it actually uses....");
+        $this->fxTitle("🔬 Scanning each article text to determine which images it actually uses...");
         $this->processItems($this->articles, $this->scanOneArticle(...));
 
 
@@ -63,7 +68,7 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
                 ->articleImageRepository->getAllComplete();
 
         $junctionsNum = count($junctions);
-        $this->fxOK("##$junctionsNum## junctions(s) loaded");
+        $this->fxOK("##$junctionsNum## junction(s) loaded");
 
 
         $this
@@ -71,65 +76,65 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
             ->images->loadAll();
 
         $imagesNum = $this->images->count();
-        $this->fxOK("##$imagesNum## images(s) loaded");
+        $this->fxOK("##$imagesNum## image(s) loaded");
 
 
-        $this->fxTitle("🚮 Deleting unused junctions....");
+        $months = ImageRepository::ORPHANS_AFTER_MONTHS;
+        $this->fxTitle(
+            "🚮 Deleting the unused junctions, when neither they nor their article changed in $months months" .
+            ($isDryRun ? " (dry run: none is deleted)..." : "...")
+        );
         $this->processItems($junctions, $this->deleteOneJunctionIfUnused(...));
 
 
-        $this->fxTitle("🆕 Creating new junctions....");
+        $this->fxTitle("🆕 Creating new junctions" . ($isDryRun ? " (dry run: none is created)..." : "..."));
         $this->processItems($this->arrArticleMap, $this->createNewJunction(...));
 
 
-        $this->fxTitle("💾 Persisting....");
-        if( $this->isNotDryRun() ) {
+        $this->fxTitle("💾 Persisting...");
+        if($isDryRun) {
+
+            $this->fxInfo("Skipped: a dry run writes nothing");
+
+        } else {
+
             $this->entityManager->flush();
         }
 
 
-        $this->fxTitle("📊 Deleted junction(s)...");
-        if( !empty($this->arrDeletedJunctions) ) {
-
-            usort($this->arrDeletedJunctions, fn(array $arr1, array $arr2) => $arr1["articleId"] <=> $arr2["articleId"]);
-
-            $arrDeletedJunctionsForReport =
-                array_map(
-                    fn($item) => array_intersect_key($item, array_flip(['articleUrl', 'imageUrl'])), $this->arrDeletedJunctions
-                );
-
-            new Table($output)
-                ->setHeaders(['Art. URL', 'Img URL'])
-                ->setRows($arrDeletedJunctionsForReport)
-                ->render();
-        }
-
-        $deletedJunctionsNum = count($this->arrDeletedJunctions);
-        $this->fxOK("##$deletedJunctionsNum## junctions(s) deleted");
-
-
-        $this->fxTitle("📊 Created junction(s)...");
-        if( !empty($this->arrNewJunctions) ) {
-
-            usort($this->arrNewJunctions, fn(array $arr1, array $arr2) => $arr1["articleId"] <=> $arr2["articleId"]);
-
-            $arrCreatedJunctionsForReport =
-                array_map(
-                    fn($item) => array_intersect_key($item, array_flip(['articleUrl', 'imageUrl'])), $this->arrNewJunctions
-                );
-
-            new Table($output)
-                ->setHeaders(['Art. URL', 'Img URL'])
-                ->setRows($arrCreatedJunctionsForReport)
-                ->render();
-        }
-
-        $createdJunctionsNum = count($this->arrNewJunctions);
-        $this->fxOK("##$createdJunctionsNum## junctions(s) created");
+        $this
+            ->reportJunctions(
+                $output, $this->arrDeletedJunctions,
+                $isDryRun ? "📊 Junction(s) a real run would delete..." : "📊 Deleted junction(s)...",
+                $isDryRun ? "would be deleted" : "deleted"
+            )
+            ->reportJunctions(
+                $output, $this->arrNewJunctions,
+                $isDryRun ? "📊 Junction(s) a real run would create..." : "📊 Created junction(s)...",
+                $isDryRun ? "would be created" : "created"
+            );
 
         $this->io->newLine();
 
         return $this->endWithSuccess();
+    }
+
+
+    protected function reportJunctions(OutputInterface $output, array $arrJunctions, string $title, string $done) : static
+    {
+        $this->fxTitle($title);
+        if( !empty($arrJunctions) ) {
+
+            usort($arrJunctions, fn(array $arr1, array $arr2) => $arr1["articleId"] <=> $arr2["articleId"]);
+
+            new Table($output)
+                ->setHeaders(['Art. URL', 'Img URL'])
+                ->setRows( array_map(fn(array $item) => [$item['articleUrl'], $item['imageUrl']], $arrJunctions) )
+                ->render();
+        }
+
+        $junctionsNum = count($arrJunctions);
+        return $this->fxOK("##$junctionsNum## junction(s) $done");
     }
 
 
@@ -226,7 +231,10 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
             'imageUrl'      => $this->images->get($imageId)->getShortUrl(ImageSize::MAX)
         ];
 
-        $this->articleImageRepository->delete($junction, false);
+        // a dry run doesn't even schedule it: anything flushing the entity manager afterwards would write it
+        if( $this->isNotDryRun(true) ) {
+            $this->articleImageRepository->delete($junction, false);
+        }
 
         // fail-safe - this shouldn't happen (the image is not shown)
         return $this->removeFromArticleMap($articleId, $imageId);
@@ -278,6 +286,11 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
             }
 
             $this->arrNewJunctions[] = $logEntry;
+
+            // as for the deletions: not even persisted
+            if( $this->isDryRun(true) ) {
+                continue;
+            }
 
             $newJunction =
                 new ArticleImage()

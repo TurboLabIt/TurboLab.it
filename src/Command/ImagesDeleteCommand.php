@@ -29,24 +29,31 @@ class ImagesDeleteCommand extends AbstractBaseCommand
 
     public function __invoke(OutputInterface $output) : int
     {
+        // a dry run dates and deletes nothing: its output says what a real run would do
+        $isDryRun = $this->isDryRun();
+
         $this->fxTitle("📅 Dating the new orphans, undating the images back in an article...");
-        if( $this->isNotDryRun() ) {
+        if($isDryRun) {
+
+            $this->fxInfo("Skipped: a dry run dates nothing");
+
+        } else {
 
             $arrUpdated = $this->imageRepository->updateOrphanedAt();
             $this->fxOK("##{$arrUpdated['orphaned']}## new orphan(s), ##{$arrUpdated['adopted']}## back in an article");
         }
 
-        $this->fxTitle("🚚 Loading images...");
+        $this->fxTitle("🚚 Loading the orphans past their deletion date...");
         $this->images->loadToDelete();
         $count = $this->images->count();
         $this->fxOK("##$count## image(s) loaded");
 
         if($count === 0) { return $this->endWithSuccess(); }
 
-        $this->fxTitle("🚮 Deleting...");
+        $this->fxTitle($isDryRun ? "🔎 Listing them (dry run: none is deleted)..." : "🚮 Deleting...");
         $this->processItems($this->images, $this->deleteOneImage(...));
 
-        $this->fxTitle("📊 Deleted image(s)...");
+        $this->fxTitle($isDryRun ? "📊 Image(s) a real run would delete..." : "📊 Deleted image(s)...");
         if( !empty($this->arrDeletedImages) ) {
 
             $arrDeletedImagesForReport =
@@ -61,7 +68,7 @@ class ImagesDeleteCommand extends AbstractBaseCommand
         }
 
         $deletedImagesNum = count($this->arrDeletedImages);
-        $this->fxOK("##$deletedImagesNum## images(s) deleted");
+        $this->fxOK("##$deletedImagesNum## image(s) " . ($isDryRun ? "would be deleted" : "deleted"));
 
         $this->io->newLine();
 
@@ -77,7 +84,8 @@ class ImagesDeleteCommand extends AbstractBaseCommand
             'imageUrl'  => $image->getShortUrl(ImageSize::MAX)
         ];
 
-        if( $this->isNotDryRun() ) {
+        // silent: __invoke() already said it's a dry run, not once per image
+        if( $this->isNotDryRun(true) ) {
             $image->delete();
         }
 

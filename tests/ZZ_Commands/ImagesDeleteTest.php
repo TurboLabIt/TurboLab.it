@@ -74,17 +74,26 @@ class ImagesDeleteTest extends BaseT
         // Doctrine clears the ID of an entity it deletes
         [$orphanedTodayId, $notDatedYetId, $dueId] = [$orphanedToday->getId(), $notDatedYet->getId(), $due->getId()];
 
-        $this->runImagesDelete();
+        $output = $this->runImagesDelete();
 
         $this->assertTrue($this->imageExists($orphanedTodayId),
             "An image orphaned today must stay for its whole year, however old its last change");
         $this->assertTrue($this->imageExists($notDatedYetId), "An image orphaned in the last 3 hours must stay");
         $this->assertFalse($this->imageExists($dueId), "An orphan whose year is over must go");
         $this->assertNotNull($this->getOrphanedAt($notDatedYet), "The run must date the orphans it finds");
+
+        $this->assertMatchesRegularExpression('/^\|\s*' . $dueId . '\s*\|/m', $output, "The run must list the orphan it deleted");
+        $this->assertMatchesRegularExpression('/^##\d+## image\(s\) deleted$/m', $output, "The run must count what it deleted");
+        // the command's own words only: the progress lines carry the titles of the images
+        $this->assertDoesNotMatchRegularExpression('/would be deleted|a real run would|--dry-run is active/', $output,
+            "A real run must not word its deletions as a dry run's");
     }
 
 
-    /** a dry run lists what it would delete, and writes nothing: the command runs once per process, as on cron */
+    /**
+     * A dry run lists what it would delete, writes nothing, and says so: it used to report "Deleted image(s)" and
+     * "##N## images(s) deleted" for images it had left in place. The command runs once per process, as on cron
+     */
     public function testADryRunDeletesNothingAndDatesNothing() : void
     {
         $months = ImageRepository::DELETE_ORPHANS_AFTER_MONTHS;
@@ -98,6 +107,13 @@ class ImagesDeleteTest extends BaseT
             "A dry run must list the orphan whose year is over");
         $this->assertTrue($this->imageExists( $due->getId() ), "A dry run must delete nothing");
         $this->assertNull($this->getOrphanedAt($notDatedYet), "A dry run must date nothing");
+
+        $this->assertMatchesRegularExpression('/^##\d+## image\(s\) would be deleted$/m', $output,
+            "A dry run must count the images a real run would delete");
+        $this->assertDoesNotMatchRegularExpression('/Deleted image|image\(s\) deleted|images\(s\)|new orphan\(s\)/', $output,
+            "A dry run must not say it deleted or dated anything");
+        $this->assertLessThanOrEqual(2, substr_count($output, '--dry-run is active'),
+            "The dry-run note goes at the start, not once per image");
     }
 
 
