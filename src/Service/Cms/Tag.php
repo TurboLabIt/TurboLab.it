@@ -61,7 +61,6 @@ class Tag extends BaseCmsService
     #[\Override]
     protected ?TagEntity $entity                    = null;
     protected ?ArticleCollection $articlesTagged    = null;
-    protected ?Article $firstArticle                = null;
     protected ?array $arrBadges                     = null;
 
 
@@ -202,14 +201,14 @@ class Tag extends BaseCmsService
     }
 
 
+    /**
+     * The first of the articles getArticles() loaded: on the tag page, the first of the page shown. Called before it,
+     * the first of the first page, loaded for this alone: kept, it would be what getArticles() returns for any page
+     */
     public function getFirstArticle() : ?Article
     {
-        if( !empty($this->firstArticle) ) {
-            return $this->firstArticle;
-        }
-
-        $this->firstArticle = $this->articlesTagged->first();
-        return $this->firstArticle;
+        $articles = $this->articlesTagged ?? $this->factory->createArticleCollection()->loadByTag($this);
+        return $articles->first();
     }
 
 
