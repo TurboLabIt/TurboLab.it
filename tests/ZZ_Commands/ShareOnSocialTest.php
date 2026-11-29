@@ -48,11 +48,11 @@ use function Symfony\Component\Clock\now;
  * mornings the clock changes the first run was an hour off. Each article case below fails on that window.
  *
  * Nothing here reaches a network: the YouTube API answers from a MockHttpClient with the channel as it is at the
- * clock's time, through the real cache code on an array cache that follows the clock, and the four messengers are
- * stubs that write down what they were given. Unless a test says otherwise, the runs are built as in production (no
- * random items when nothing is new), on a clock set in 2041, where dev0's data has no article. The articles of a test
- * are rows in a transaction rolled back after it, seen by this connection only (the planner's tests, in 2036, would
- * find them scheduled)
+ * clock's time, in the shape of the real playlistItems.list, through the real cache code on an array cache that follows
+ * the clock, and the four messengers are stubs that write down what they were given. Unless a test says otherwise, the
+ * runs are built as in production (no random items when nothing is new), on a clock set in 2041, where dev0's data has
+ * no article. The articles of a test are rows in a transaction rolled back after it, seen by this connection only (the
+ * planner's tests, in 2036, would find them scheduled)
  */
 class ShareOnSocialTest extends BaseT
 {
@@ -66,6 +66,10 @@ class ShareOnSocialTest extends BaseT
     private YouTubeChannelApi $youTube;
     // video ID => publication time: the channel as the API would list it
     private array $channel = [];
+    // video ID => its privacy, for the ones that aren't public; video ID => when it was added to the uploads playlist,
+    // for one added before it came out
+    private array $privacy = [];
+    private array $addedToPlaylistAt = [];
     private bool $apiIsDown = false;
     private int $apiCalls = 0;
     private array $posted = [];
@@ -181,6 +185,43 @@ class ShareOnSocialTest extends BaseT
     }
 
 
+    public function testOnlyAPublicVideoIsShared() : void
+    {
+        // the channel's owner sees them in the uploads playlist; a search listed the public ones only
+        $this->channel['tliPrivateVideo']   = new DateTimeImmutable('2041-06-12 12:05:00');
+        $this->privacy['tliPrivateVideo']   = 'private';
+        $this->channel['tliUnlistedVideo']  = new DateTimeImmutable('2041-06-12 12:06:00');
+        $this->privacy['tliUnlistedVideo']  = 'unlisted';
+
+        $this->play([
+            ['2041-06-12 12:00', 'run'],
+            ['2041-06-12 12:07', 'publish'],
+            ['2041-06-12 12:15', 'run'],
+            ['2041-06-12 12:30', 'run'],
+        ]);
+
+        $this->assertSame([], $this->sharedAt('https://www.youtube.com/watch?v=tliPrivateVideo'));
+        $this->assertSame([], $this->sharedAt('https://www.youtube.com/watch?v=tliUnlistedVideo'));
+        $this->assertSame(['2041-06-12 12:30'], $this->sharedAt(self::NEW_VIDEO_URL));
+    }
+
+
+    public function testAVideoIsSharedByWhenItCameOutNotByWhenItWasAddedToThePlaylist() : void
+    {
+        // uploaded at 11:00, out at 12:05: the record of the run at 12:00 is at 11:45
+        $this->addedToPlaylistAt[self::NEW_VIDEO_ID] = new DateTimeImmutable('2041-06-12 11:00:00');
+
+        $this->play([
+            ['2041-06-12 12:00', 'run'],
+            ['2041-06-12 12:05', 'publish'],
+            ['2041-06-12 12:15', 'run'],
+            ['2041-06-12 12:30', 'run'],
+        ]);
+
+        $this->assertSame(['2041-06-12 12:30'], $this->sharedAt(self::NEW_VIDEO_URL));
+    }
+
+
     public function testARunReadsTheCachedListWithoutCallingTheApi() : void
     {
         $this->play([
@@ -189,7 +230,7 @@ class ShareOnSocialTest extends BaseT
             ['2041-06-12 12:15', 'run'],
         ]);
 
-        $this->assertSame(1, $this->apiCalls, "Each YouTube search is 100 of the 10,000 units a day: the runs must use the cache");
+        $this->assertSame(1, $this->apiCalls, "A refresh is a call to the API: the runs read the list the homepage keeps in the cache");
     }
 
 
@@ -740,34 +781,57 @@ class ShareOnSocialTest extends BaseT
     /** the real service, on an array cache that follows the clock, with an API that answers with $this->channel */
     private function buildYouTubeChannelApi() : YouTubeChannelApi
     {
-        $httpClient = new MockHttpClient(function(string $method, string $url) : MockResponse {
+        // the shapes of the real API (playlistItems.list, 2026-11-29): its errors, and only the parts asked for
+        $fxError = fn(int $code, string $reason, string $message) : MockResponse =>
+            new MockResponse(json_encode(['error' => [
+                'code' => $code, 'message' => $message, 'errors' => [['message' => $message, 'domain' => 'youtube.quota', 'reason' => $reason]]
+            ]], JSON_THROW_ON_ERROR), ['http_code' => $code]);
+
+        $fxApiTime = fn(DateTimeImmutable $time) : string => $time->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+
+        $httpClient = new MockHttpClient(function(string $method, string $url) use($fxError, $fxApiTime) : MockResponse {
 
             $this->apiCalls++;
 
             if($this->apiIsDown) {
-                return new MockResponse('{"error": {"code": 403, "message": "quotaExceeded"}}', ['http_code' => 403]);
+                return $fxError(403, 'quotaExceeded', 'The request cannot be completed because you have exceeded your quota.');
             }
 
             parse_str((string)parse_url($url, PHP_URL_QUERY), $arrQuery);
 
+            // the channel's uploads playlist, its ID with UU in place of UC
+            if( parse_url($url, PHP_URL_PATH) != '/youtube/v3/playlistItems' || ($arrQuery['playlistId'] ?? null) != 'UUShareOnSocialTest' ) {
+                return $fxError(404, 'playlistNotFound', 'The playlist identified with the request\'s playlistId parameter cannot be found.');
+            }
+
+            $arrParts = explode(',', (string)$arrQuery['part']);
             $arrPublished = array_filter($this->channel, fn(DateTimeImmutable $publishedAt) => $publishedAt <= now());
             arsort($arrPublished);
 
             $items = [];
             foreach( array_slice($arrPublished, 0, (int)$arrQuery['maxResults'], true) as $videoId => $publishedAt ) {
 
-                $items[] = [
-                    'id'        => ['kind' => 'youtube#video', 'videoId' => $videoId],
+                $items[] = array_intersect_key([
+                    'kind'      => 'youtube#playlistItem',
+                    'id'        => base64_encode("UUShareOnSocialTest.$videoId"),
                     'snippet'   => [
-                        'publishedAt'   => $publishedAt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z'),
+                        'publishedAt'   => $fxApiTime( $this->addedToPlaylistAt[$videoId] ?? $publishedAt ),
                         'title'         => "Video $videoId",
                         'description'   => '',
-                        'thumbnails'    => ['high' => ['url' => "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"]]
-                    ]
-                ];
+                        'thumbnails'    => [
+                            'medium'    => ['url' => "https://i.ytimg.com/vi/$videoId/mqdefault.jpg"],
+                            'high'      => ['url' => "https://i.ytimg.com/vi/$videoId/hqdefault.jpg"]
+                        ],
+                        'playlistId'    => 'UUShareOnSocialTest',
+                        'position'      => count($items),
+                        'resourceId'    => ['kind' => 'youtube#video', 'videoId' => $videoId]
+                    ],
+                    'contentDetails'    => ['videoId' => $videoId, 'videoPublishedAt' => $fxApiTime($publishedAt)],
+                    'status'            => ['privacyStatus' => $this->privacy[$videoId] ?? 'public']
+                ], array_flip(['kind', 'id', ...$arrParts]));
             }
 
-            return new MockResponse(json_encode(['kind' => 'youtube#searchListResponse', 'items' => $items], JSON_THROW_ON_ERROR));
+            return new MockResponse(json_encode(['kind' => 'youtube#playlistItemListResponse', 'items' => $items], JSON_THROW_ON_ERROR));
         });
 
         // the stored responses go to the work dir, never to the project's var/
@@ -794,7 +858,7 @@ class ShareOnSocialTest extends BaseT
         // the record's folder a test made read-only
         chmod($this->workDir . DIRECTORY_SEPARATOR . 'var', 0755);
         new Filesystem()->remove($this->workDir);
-        $this->channel = $this->posted = $this->articleIds = [];
+        $this->channel = $this->privacy = $this->addedToPlaylistAt = $this->posted = $this->articleIds = [];
         parent::tearDown();
     }
 }
