@@ -146,7 +146,11 @@ while( $arrPost = $db->sql_fetchrow($result) ) {
         empty( $arrPost['tli_rank']['rank_image'] )
             ? '' : '<img src="/forum/images/ranks/' . $arrPost['tli_rank']['rank_image'] . '" class="">';
 
-    $postDateTime = DateTimeImmutable::createFromTimestamp( (int)$arrPost['post_time'] );
+    // a date built from a timestamp is in UTC: the page prints it in the site's time, like every other date of the site
+    $postDateTime =
+        DateTimeImmutable::createFromTimestamp( (int)$arrPost['post_time'] )
+            ->setTimezone( new DateTimeZone( date_default_timezone_get() ) );
+
     $arrPost['tli_date'] = new App\Twig\TliRuntime()->friendlyDate($postDateTime);
 
     $arrPost["tli_text"] =
