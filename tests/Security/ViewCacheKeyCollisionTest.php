@@ -8,6 +8,7 @@ use ReflectionClass;
 use ReflectionMethod;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\TagAwareAdapter;
+use Symfony\Component\Cache\CacheItem;
 use Symfony\Contracts\Cache\ItemInterface;
 
 
@@ -19,10 +20,12 @@ use Symfony\Contracts\Cache\ItemInterface;
  * straight from URL segments — "$usernameClean/$page" and "$tagSlugDashId/$page" — so an author
  * named "windows-10" and the "windows-10" tag (ID_WINDOWS=10) produced the SAME key "windows-10/1"
  * and poisoned each other's cached HTML. (Symfony's reserved-char check that would reject the "/"
- * runs inside an assert(), compiled out in prod with zend.assertions=-1, so the raw keys passed.)
+ * ran inside an assert() up to Cache 8.1, compiled out in prod with zend.assertions=-1, so the raw
+ * keys passed; from 8.2 it runs on every key.)
  *
  * Fix: the view controllers now build their key inline via BaseController::buildViewCacheKey(), which
- * namespaces per controller (author. / tag. / article.) and drops the reserved "/". These tests
+ * namespaces per controller (author. / tag. / article.), drops the reserved "/" and percent-encodes
+ * each URL segment, so that no reserved character reaches the key. These tests
  * exercise that shared builder; the negative control reproduces the original poisoning so the
  * assertions can't pass vacuously.
  *
@@ -60,17 +63,23 @@ class ViewCacheKeyCollisionTest extends BaseT
 
     public function testViewCacheKeysContainNoReservedCharacters() : void
     {
-        // {}()/\@: are reserved by Symfony's CacheItem::validateKey(); the old "/" only slipped
-        // through because that check runs inside an assert().
-        $keys = [
-            $this->buildViewCacheKey('author',  'windows-10', 2),
-            $this->buildViewCacheKey('tag',     'windows-10', 2),
-            $this->buildViewCacheKey('article', 'windows-10', 'guida-123'),
-        ];
+        // {}()/\@: are reserved by Symfony's CacheItem::validateKey(), which Cache 8.2 runs on every key (8.1 did it
+        // inside an assert(), off in production): a URL segment can hold any of them but "/", a username an "@"
+        $arrSegments = ['windows-10', 'nome@utente', 'guida:windows-123', 'guida-(2026)-123', '{x}-10', 'a\\b-10'];
 
-        foreach ($keys as $key) {
-            $this->assertDoesNotMatchRegularExpression('#[{}()/\\\\@:]#', $key, "Reserved char in cache key: $key");
+        foreach($arrSegments as $segment) {
+            foreach(['author', 'tag', 'article'] as $namespace) {
+
+                $key = $this->buildViewCacheKey($namespace, $segment, 2);
+                $this->assertSame($key, CacheItem::validateKey($key), "The cache key of $namespace \"$segment\"");
+            }
         }
+
+        $this->assertSame('tag.windows-10.2', $this->buildViewCacheKey('tag', 'windows-10', 2), "A slug must keep its key");
+        $this->assertNotSame(
+            $this->buildViewCacheKey('author', 'a@b', 1), $this->buildViewCacheKey('author', 'a%40b', 1),
+            "Two usernames must not share a cache key"
+        );
     }
 
 
