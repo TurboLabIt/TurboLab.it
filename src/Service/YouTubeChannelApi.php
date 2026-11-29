@@ -14,6 +14,8 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
 use TurboLabIt\BaseCommand\Traits\EnvTrait;
 
+use function Symfony\Component\Clock\now;
+
 
 /**
  * Quota usage: https://console.cloud.google.com/apis/api/youtube.googleapis.com/quotas?invt=AbeCrw&project=turbolabit
@@ -53,7 +55,7 @@ class YouTubeChannelApi
         return
             $this->cache->get($cacheKey, function (ItemInterface $cacheItem) use($results, $cacheKey) {
 
-                $cacheLife = date('H:i') < '06:00' ? (3600 * 3) : (static::CACHE_MINUTES * 60);
+                $cacheLife = now()->format('H:i') < '06:00' ? (3600 * 3) : (static::CACHE_MINUTES * 60);
 
                 try {
                     $response = $this->getLatestVideosUncached($results, $cacheKey);

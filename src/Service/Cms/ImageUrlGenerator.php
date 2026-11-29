@@ -3,6 +3,8 @@ namespace App\Service\Cms;
 
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+use function Symfony\Component\Clock\now;
+
 
 class ImageUrlGenerator extends UrlGenerator
 {
@@ -26,7 +28,7 @@ class ImageUrlGenerator extends UrlGenerator
         if(
             $size === Image::SIZE_REG &&
             $updatedAt > $createdAt &&
-            $updatedAt > new \DateTimeImmutable('-1 year')
+            $updatedAt > now('-1 year')
         ) {
             $arrParams["v"] = $updatedAt->getTimestamp();
         }

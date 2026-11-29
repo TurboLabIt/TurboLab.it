@@ -3,8 +3,9 @@ namespace App\Repository;
 
 use App\Entity\Bug;
 use App\Service\User;
-use DateTimeImmutable;
 use SortDirection;
+
+use function Symfony\Component\Clock\now;
 
 
 class BugRepository extends BaseRepository
@@ -16,7 +17,7 @@ class BugRepository extends BaseRepository
     public function getRecentByAuthor(User $author, string $authorIpAddress) : array
     {
         $timeLimit =
-            new DateTimeImmutable()
+            now()
                 ->modify('-' . static::TIME_LIMIT_MINUTES . ' minutes');
 
         return

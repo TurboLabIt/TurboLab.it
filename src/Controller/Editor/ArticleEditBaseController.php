@@ -8,7 +8,6 @@ use App\Service\Factory;
 use App\Service\FrontendHelper;
 use App\Service\Mailer;
 use App\Service\Sentinel\ArticleSentinel;
-use DateTimeImmutable;
 use DateTimeInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
@@ -17,6 +16,8 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Contracts\Cache\TagAwareCacheInterface;
 use Twig\Environment;
+
+use function Symfony\Component\Clock\now;
 
 
 abstract class ArticleEditBaseController extends BaseController
@@ -100,7 +101,7 @@ abstract class ArticleEditBaseController extends BaseController
         ];
 
         return $this->json([
-            "message"       => "✅ OK! $okMessage - " . new DateTimeImmutable()->format('Y-m-d H:i:s'),
+            "message"       => "✅ OK! $okMessage - " . now()->format('Y-m-d H:i:s'),
             "path"          => $this->articleEditor->getUrl(UrlGeneratorInterface::RELATIVE_PATH),
             "title"         => $this->articleEditor->getTitle(),
             "strip"         => $this->twig->render('article/meta-strip.html.twig', $arrData),
@@ -121,13 +122,13 @@ abstract class ArticleEditBaseController extends BaseController
         if(
             (
                 !empty($previousPublishedAt) &&
-                $previousPublishedAt >= new DateTimeImmutable()->modify('-30 days') &&
-                $previousPublishedAt <= (new DateTimeImmutable())
+                $previousPublishedAt >= now('-30 days') &&
+                $previousPublishedAt <= now()
             ) ||
             (
                 !empty($publishedAt) &&
-                $publishedAt >= new DateTimeImmutable()->modify('-30 days') &&
-                $publishedAt <= (new DateTimeImmutable())
+                $publishedAt >= now('-30 days') &&
+                $publishedAt <= now()
             )
         ) {
             $arrTagsToDelete = ['app_home_page_1', 'app_feed', 'app_news_page_1'];

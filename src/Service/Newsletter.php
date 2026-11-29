@@ -13,7 +13,6 @@ use App\Service\PhpBB\Topic;
 use App\ServiceCollection\Cms\ArticleCollection;
 use App\ServiceCollection\PhpBB\TopicCollection;
 use App\ServiceCollection\UserCollection;
-use DateTimeImmutable;
 use Exception;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -24,6 +23,8 @@ use TurboLabIt\BaseCommand\Service\ProjectDir;
 use TurboLabIt\Encryptor\Encryptor;
 use TurboLabIt\MessengersBundle\TelegramMessenger;
 use Twig\Environment;
+
+use function Symfony\Component\Clock\now;
 
 
 class Newsletter extends Mailer
@@ -67,7 +68,7 @@ class Newsletter extends Mailer
 
         $newsletterDate =
             new DateMagician()->intlFormat(
-                new DateTimeImmutable()->modify('+1 day'), DateMagician::INTL_FORMAT_IT_DATE_COMPLETE
+                now('+1 day'), DateMagician::INTL_FORMAT_IT_DATE_COMPLETE
             );
 
         $this->newsletterName = static::TITLE . " ($newsletterDate)";
@@ -200,8 +201,8 @@ class Newsletter extends Mailer
 
     public function countRecipientsOfTheYear() : int
     {
-        $yearStart  = new DateTimeImmutable('first day of January this year 00:00:00')->getTimestamp();
-        $yearEnd    = new DateTimeImmutable('last day of December this year 23:59:59')->getTimestamp();
+        $yearStart  = now('first day of January this year 00:00:00')->getTimestamp();
+        $yearEnd    = now('last day of December this year 23:59:59')->getTimestamp();
         $num        = 0;
 
         $this->userCollection->iterate(function(User $user) use($yearStart, $yearEnd, &$num) {
@@ -302,7 +303,7 @@ class Newsletter extends Mailer
 
         $articleTitle = $this->newsletterName;
         if( $this->addTimestampToWebArticle ) {
-            $articleTitle .= ' - ' . new DateTimeImmutable()->format('H:i:s');
+            $articleTitle .= ' - ' . now()->format('H:i:s');
         }
 
         $article =
@@ -313,7 +314,7 @@ class Newsletter extends Mailer
                 ->setFormat(Article::FORMAT_ARTICLE)
                 ->setBody($articleBody)
                 ->setPublishedAt(
-                    new DateTimeImmutable()
+                    now()
                         ->modify('+1 day')
                         ->setTime(0, 0)
                 )
@@ -336,7 +337,7 @@ class Newsletter extends Mailer
             $userEntity = $this->factory->createUser()->load($userId)->getEntity();
 
             $opener = $this->getRepositoryOpener()->getByUserOrNew($userEntity);
-            $opener->setUpdatedAt( new DateTimeImmutable() );
+            $opener->setUpdatedAt( now() );
 
             $this->getRepositoryExpiringWarn()->deleteByUserId($userId);
 

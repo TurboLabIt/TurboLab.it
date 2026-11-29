@@ -10,13 +10,15 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
+use function Symfony\Component\Clock\now;
+
 
 class CalendarController extends BaseController
 {
     #[Route('/calendario', name: 'app_calendar')]
     public function calendar() : Response
     {
-        $now = (new DateTimeImmutable());
+        $now = now();
 
         $articles = $this->factory->createArticleCollection()->loadFirstAndLastPublished();
 

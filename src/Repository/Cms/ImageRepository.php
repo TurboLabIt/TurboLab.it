@@ -4,9 +4,10 @@ namespace App\Repository\Cms;
 use App\Entity\Cms\ArticleImage;
 use App\Entity\Cms\Image;
 use App\Repository\BaseRepository;
-use DateTimeImmutable;
 use Doctrine\ORM\QueryBuilder;
 use SortDirection;
+
+use function Symfony\Component\Clock\now;
 
 
 class ImageRepository extends BaseRepository
@@ -41,7 +42,7 @@ class ImageRepository extends BaseRepository
         return
             $this->getQueryBuilderOrphans()
                 ->andWhere('t.orphanedAt < :limitDate')
-                ->setParameter('limitDate', new DateTimeImmutable('-' . static::DELETE_ORPHANS_AFTER_MONTHS . ' months') )
+                ->setParameter('limitDate', now('-' . static::DELETE_ORPHANS_AFTER_MONTHS . ' months') )
                 ->getQuery()->getResult();
     }
 
@@ -64,7 +65,7 @@ class ImageRepository extends BaseRepository
                 ->set('t.orphanedAt', ':now')
                 ->where('t.orphanedAt IS NULL')
                 ->andWhere("t.id NOT IN($usedImageIds)")
-                ->setParameter('now', new DateTimeImmutable())
+                ->setParameter('now', now())
                 ->getQuery()->execute();
 
         $adopted =

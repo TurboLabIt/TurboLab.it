@@ -8,7 +8,6 @@ use App\Entity\PhpBB\Post as PostEntity;
 use App\Repository\BugRepository;
 use App\Service\Cms\Article;
 use App\Service\PhpBB\Post;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Exception;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -21,6 +20,8 @@ use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use TurboLabIt\BaseCommand\Traits\EnvTrait;
+
+use function Symfony\Component\Clock\now;
 
 
 class Issue
@@ -44,7 +45,7 @@ class Issue
         $visit =
             $this->entityManager->getRepository(Visit::class)->getByContentAndUser(
                 $author->getEntity(), $article->getEntity(),
-                new DateTimeImmutable()->modify('-' . static::READ_GUIDE_AGAIN_AFTER_DAYS . ' days')
+                now()->modify('-' . static::READ_GUIDE_AGAIN_AFTER_DAYS . ' days')
             );
 
         if( empty($visit) ) {

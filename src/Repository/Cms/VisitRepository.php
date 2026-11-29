@@ -10,6 +10,8 @@ use App\Repository\BaseRepository;
 use DateTimeImmutable;
 use SortDirection;
 
+use function Symfony\Component\Clock\now;
+
 
 class VisitRepository extends BaseRepository
 {
@@ -63,7 +65,7 @@ class VisitRepository extends BaseRepository
 
         return
             $this->createVisit($userEntity, $entity, $ipAddress)
-                ->setUpdatedAt(new DateTimeImmutable());
+                ->setUpdatedAt(now());
     }
 
 

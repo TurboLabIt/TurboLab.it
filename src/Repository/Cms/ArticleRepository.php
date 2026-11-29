@@ -12,8 +12,13 @@ use App\Service\Newsletter;
 use DateTimeImmutable;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\QueryBuilder;
+use Doctrine\ORM\Tools\Pagination\OffsetPaginator;
+use Doctrine\ORM\Tools\Pagination\Window;
+use Doctrine\ORM\Tools\Pagination\WindowPage;
 use Doctrine\Persistence\ManagerRegistry;
 use SortDirection;
+
+use function Symfony\Component\Clock\now;
 
 
 class ArticleRepository extends BaseRepository
@@ -87,29 +92,26 @@ class ArticleRepository extends BaseRepository
 
         return $queryBuilder;
     }
+
+
+    /**
+     * One page of a listing ($page empty: the first one). The paginator counts the articles, not the rows the joins
+     * of getQueryBuilderComplete() multiply them into; the total, for the page numbers, is getTotalCount()
+     */
+    protected function paginate(QueryBuilder $queryBuilder, ?int $page) : WindowPage
+    {
+        $window = Window::fromPageNumberAndSize($page ?: 1, $this->itemsPerPage);
+        return new OffsetPaginator()->paginate($queryBuilder, $window);
+    }
     //</editor-fold>
 
 
-    public function findLatestPublished(?int $page = 1) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findLatestPublished(?int $page = 1) : ?WindowPage
+        { return $this->paginate($this->getQueryBuilderCompleteWherePublishingStatus(), $page); }
+
+
+    public function findLatestUpdated(?int $page = 1) : ?WindowPage
     {
-        $page    = $page ?: 1;
-        $startAt = $this->itemsPerPage * ($page - 1);
-
-        $query =
-            $this->getQueryBuilderCompleteWherePublishingStatus()
-                ->setFirstResult($startAt)
-                ->setMaxResults($this->itemsPerPage)
-                ->getQuery();
-
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
-    }
-
-
-    public function findLatestUpdated(?int $page = 1) : ?\Doctrine\ORM\Tools\Pagination\Paginator
-    {
-        $page    = $page ?: 1;
-        $startAt = $this->itemsPerPage * ($page - 1);
-
         // articles by `system`
         $arrArticleIdBySystem =
             $this->sqlQueryExecute(
@@ -121,12 +123,9 @@ class ArticleRepository extends BaseRepository
             $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUSES_LISTABLE, false)
                 ->andWhere('t.id NOT IN(:articleIdBySystem)')
                     ->setParameter('articleIdBySystem', $arrArticleIdBySystem)
-                ->setFirstResult($startAt)
-                ->setMaxResults($this->itemsPerPage)
-                ->orderBy('t.updatedAt', SortDirection::Descending)
-                ->getQuery();
+                ->orderBy('t.updatedAt', SortDirection::Descending);
 
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return $this->paginate($query, $page);
     }
 
 
@@ -139,7 +138,7 @@ class ArticleRepository extends BaseRepository
     }
 
 
-    public function getLatestForLinkPicker(?int $format = null, ?int $authorId = null, int $limit = 10) : \Doctrine\ORM\Tools\Pagination\Paginator
+    public function getLatestForLinkPicker(?int $format = null, ?int $authorId = null, int $limit = 10) : WindowPage
     {
         $qb = $this->getQueryBuilderCompleteWherePublishingStatus();
 
@@ -159,16 +158,13 @@ class ArticleRepository extends BaseRepository
                 ->setParameter('ids', empty($arrArticleIds) ? [0] : $arrArticleIds);
         }
 
-        $query =
-            $qb->orderBy('t.updatedAt', SortDirection::Descending)
-                ->setMaxResults($limit)
-                ->getQuery();
+        $qb->orderBy('t.updatedAt', SortDirection::Descending);
 
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return new OffsetPaginator()->paginate($qb, new Window(0, $limit));
     }
 
 
-    public function findByTag(Tag $tag, ?int $page = 1) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findByTag(Tag $tag, ?int $page = 1) : ?WindowPage
     {
         // we need to extract "having at least this tag" first
         // otherwise, the call to getQueryBuilderComplete() would load ONLY "this tag" in the articles,
@@ -186,16 +182,7 @@ class ArticleRepository extends BaseRepository
             return null;
         }
 
-        $page    = $page ?: 1;
-        $startAt = $this->itemsPerPage * ($page - 1);
-
-        $query =
-            $this->addWherePublishingStatus($qb)
-                ->setFirstResult($startAt)
-                ->setMaxResults($this->itemsPerPage)
-                ->getQuery();
-
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return $this->paginate($this->addWherePublishingStatus($qb), $page);
     }
 
 
@@ -251,7 +238,7 @@ class ArticleRepository extends BaseRepository
 
     public function findByAuthor(
         User $author, ?int $page = 1, array|int $publishingStatus = Article::PUBLISHING_STATUS_PUBLISHED
-    ) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    ) : ?WindowPage
     {
         // we need to extract "having at least this author" first
         // otherwise, the call to getQueryBuilderComplete() would load ONLY "this author" in the articles,
@@ -266,36 +253,22 @@ class ArticleRepository extends BaseRepository
             return null;
         }
 
-        $page    = $page ?: 1;
-        $startAt = $this->itemsPerPage * ($page - 1);
-
-        $query =
-            $this->addWherePublishingStatus($qb, $publishingStatus, false)
-                ->setFirstResult($startAt)
-                ->setMaxResults($this->itemsPerPage)
-                ->getQuery();
-
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return $this->paginate($this->addWherePublishingStatus($qb, $publishingStatus, false), $page);
     }
 
 
-    public function findDrafts(?int $page = 1) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findDrafts(?int $page = 1) : ?WindowPage
     {
-        $page    = $page ?: 1;
-        $startAt = $this->itemsPerPage * ($page - 1);
-
         $query =
             $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_DRAFT, false)
-                ->orderBy('t.updatedAt', SortDirection::Descending)
-                ->setFirstResult($startAt)
-                ->setMaxResults($this->itemsPerPage)
-                ->getQuery();
+                ->orderBy('t.updatedAt', SortDirection::Descending);
 
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return $this->paginate($query, $page);
     }
 
 
-    public function findDraftsByAuthor(User $author) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    // every draft of the author, in one go: nothing to paginate (same for findInReviewByAuthor(), findKoByAuthor())
+    public function findDraftsByAuthor(User $author) : ?array
     {
         // we need to extract "having at least this author" first
         // otherwise, the call to getQueryBuilderComplete() would load ONLY "this author" in the articles,
@@ -310,16 +283,14 @@ class ArticleRepository extends BaseRepository
             return null;
         }
 
-        $query =
+        return
             $this->addWherePublishingStatus($qb, Article::PUBLISHING_STATUS_DRAFT, false)
                 ->orderBy('t.views', SortDirection::Descending)
-                ->getQuery();
-
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+                ->getQuery()->getResult();
     }
 
 
-    public function findInReviewByAuthor(User $author) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findInReviewByAuthor(User $author) : ?array
     {
         // we need to extract "having at least this author" first
         // otherwise, the call to getQueryBuilderComplete() would load ONLY "this author" in the articles,
@@ -334,12 +305,10 @@ class ArticleRepository extends BaseRepository
             return null;
         }
 
-        $query =
+        return
             $this->addWherePublishingStatus($qb, Article::PUBLISHING_STATUS_READY_FOR_REVIEW, false)
                 ->orderBy('t.views', SortDirection::Descending)
-                ->getQuery();
-
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+                ->getQuery()->getResult();
     }
 
 
@@ -402,7 +371,7 @@ class ArticleRepository extends BaseRepository
     }
 
 
-    public function findKoByAuthor(User $author) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findKoByAuthor(User $author) : ?array
     {
         // we need to extract "having at least this author" first
         // otherwise, the call to getQueryBuilderComplete() would load ONLY "this author" in the articles,
@@ -417,30 +386,22 @@ class ArticleRepository extends BaseRepository
             return null;
         }
 
-        $query =
+        return
             $this->addWherePublishingStatus($qb, Article::PUBLISHING_STATUS_KO, false)
                 ->orderBy('t.updatedAt', SortDirection::Descending)
-                ->getQuery();
-
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+                ->getQuery()->getResult();
     }
 
 
-    public function findLatestReadyForReview(?int $page = 1) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findLatestReadyForReview(?int $page = 1) : ?WindowPage
     {
-        $page    = $page ?: 1;
-        $startAt = $this->itemsPerPage * ($page - 1);
-
         $query =
             $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_READY_FOR_REVIEW, false)
                 //->andWhere('t.updatedAt >= :dateLimit')
                     //->setParameter('dateLimit', (new DateTimeImmutable())->modify('-45 days') )
-                ->orderBy('t.updatedAt', SortDirection::Ascending)
-                ->setFirstResult($startAt)
-                ->setMaxResults($this->itemsPerPage)
-                ->getQuery();
+                ->orderBy('t.updatedAt', SortDirection::Ascending);
 
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return $this->paginate($query, $page);
     }
 
 
@@ -473,13 +434,13 @@ class ArticleRepository extends BaseRepository
 
     public function findLatestForSocialSharing(int $maxPublishedMinutes) : array
     {
-        $lowLimit   = new DateTimeImmutable()->modify('-' . $maxPublishedMinutes . " minutes");
+        $lowLimit   = now()->modify('-' . $maxPublishedMinutes . " minutes");
         // reset the time to zero seconds
         $lowHour    = (int)$lowLimit->format('G');
         $lowMinute  = (int)$lowLimit->format('i');
         $lowLimit   = $lowLimit->setTime($lowHour, $lowMinute);
 
-        $highLimit  = (new DateTimeImmutable());
+        $highLimit  = now();
         // reset the time to zero seconds
         $highHour   = (int)$highLimit->format('G');
         $highMinute = (int)$highLimit->format('i');
@@ -498,24 +459,18 @@ class ArticleRepository extends BaseRepository
     }
 
 
-    public function findLatestNewsPublished(?int $page = 1) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findLatestNewsPublished(?int $page = 1) : ?WindowPage
     {
-        $page    = $page ?: 1;
-        $startAt = $this->itemsPerPage * ($page - 1);
-
         $query =
             $this->getQueryBuilderCompleteWherePublishingStatus()
                 ->andWhere('t.format = :formatNews')
-                    ->setParameter('formatNews', Article::FORMAT_NEWS)
-                ->setFirstResult($startAt)
-                ->setMaxResults($this->itemsPerPage)
-                ->getQuery();
+                    ->setParameter('formatNews', Article::FORMAT_NEWS);
 
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return $this->paginate($query, $page);
     }
 
 
-    public function findLatestSecurityNews(?int $num = null) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findLatestSecurityNews(?int $num = null) : ?WindowPage
     {
         $num ??= $this->itemsPerPage;
 
@@ -537,19 +492,14 @@ class ArticleRepository extends BaseRepository
 
         $query =
             $this->addWherePublishingStatus($qb)
-                ->andWhere('t.format = ' . Article::FORMAT_NEWS)
-                ->setMaxResults($num)
-                ->getQuery();
+                ->andWhere('t.format = ' . Article::FORMAT_NEWS);
 
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return new OffsetPaginator()->paginate($query, new Window(0, $num));
     }
 
 
-    public function findTopViews(?int $page = 1, ?int $maxDaysAgo = null) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findTopViews(?int $page = 1, ?int $maxDaysAgo = null) : ?WindowPage
     {
-        $page    = $page ?: 1;
-        $startAt = $this->itemsPerPage * ($page - 1);
-
         $query =
             $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
                 ->orderBy('t.views', SortDirection::Descending);
@@ -558,22 +508,15 @@ class ArticleRepository extends BaseRepository
 
             $query
                 ->andWhere('t.updatedAt >= :daysAgo')
-                    ->setParameter('daysAgo', new DateTimeImmutable("-$maxDaysAgo days"));
+                    ->setParameter('daysAgo', now("-$maxDaysAgo days"));
         }
 
-        $query
-                ->setFirstResult($startAt)
-                ->setMaxResults($this->itemsPerPage);
-
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return $this->paginate($query, $page);
     }
 
 
-    public function findTopComments(?int $page = 1, ?int $maxDaysAgo = null) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findTopComments(?int $page = 1, ?int $maxDaysAgo = null) : ?WindowPage
     {
-        $page    = $page ?: 1;
-        $startAt = $this->itemsPerPage * ($page - 1);
-
         $query =
             $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
                 ->andWhere("t.title NOT LIKE '" . Newsletter::TITLE . "%'")
@@ -584,22 +527,15 @@ class ArticleRepository extends BaseRepository
 
             $query
                 ->andWhere('t.updatedAt >= :daysAgo')
-                ->setParameter('daysAgo', new DateTimeImmutable("-$maxDaysAgo days"));
+                ->setParameter('daysAgo', now("-$maxDaysAgo days"));
         }
 
-        $query
-            ->setFirstResult($startAt)
-            ->setMaxResults($this->itemsPerPage);
-
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return $this->paginate($query, $page);
     }
 
 
-    public function findTrending(int $maxDaysAgo, ?int $page = 1) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findTrending(int $maxDaysAgo, ?int $page = 1) : ?WindowPage
     {
-        $page    = $page ?: 1;
-        $startAt = $this->itemsPerPage * ($page - 1);
-
         // ranked by visits per day since publication ("velocity"): a fresh article doing well beats an older one with more visits.
         // Visits are counted from the visit table, not t.views: a re-published old article keeps its lifetime views.
         // Every article counts as visible for at least 1 day, or a just-published one would spike to the top
@@ -607,6 +543,7 @@ class ArticleRepository extends BaseRepository
 
         $query =
             $this->getQueryBuilderCompleteWherePublishingStatus()
+                // PHP's real time, not Symfony's clock: the rest of this query reads MySQL's (CURRENT_TIMESTAMP())
                 ->andWhere('t.publishedAt >= :daysAgo')
                     ->setParameter('daysAgo', new DateTimeImmutable("-$maxDaysAgo days"))
                 ->addSelect('(
@@ -616,11 +553,9 @@ class ArticleRepository extends BaseRepository
                 ) AS HIDDEN viewsPerDay')
                 ->orderBy('viewsPerDay', SortDirection::Descending)
                 ->addOrderBy('t.publishedAt', SortDirection::Descending)
-                ->addOrderBy('t.id', SortDirection::Descending)
-                ->setFirstResult($startAt)
-                ->setMaxResults($this->itemsPerPage);
+                ->addOrderBy('t.id', SortDirection::Descending);
 
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return $this->paginate($query, $page);
     }
 
 
@@ -857,11 +792,8 @@ class ArticleRepository extends BaseRepository
     }
 
 
-    public function findPeriodicUpdateList(?int $page = 1) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findPeriodicUpdateList(?int $page = 1) : ?WindowPage
     {
-        $page    = $page ?: 1;
-        $startAt = $this->itemsPerPage * ($page - 1);
-
         $query =
             $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false);
 
@@ -874,7 +806,7 @@ class ArticleRepository extends BaseRepository
             $orX->add($query->expr()->like('t.title', ':' . $paramName));
         }
 
-        $currentYear = date('Y');
+        $currentYear = now()->format('Y');
 
         $query
             ->andWhere($orX)
@@ -883,22 +815,15 @@ class ArticleRepository extends BaseRepository
             ->andWhere('t.excludedFromPeriodicUpdateList = false')
             ->orderBy('t.views', SortDirection::Descending);
 
-        $query
-            ->setFirstResult($startAt)
-            ->setMaxResults($this->itemsPerPage);
-
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return $this->paginate($query, $page);
     }
 
 
-    public function findUbuntuRefreshList(?int $page = 1) : ?\Doctrine\ORM\Tools\Pagination\Paginator
+    public function findUbuntuRefreshList(?int $page = 1) : ?WindowPage
     {
-        $page    = $page ?: 1;
-        $startAt = $this->itemsPerPage * ($page - 1);
-
         // Ubuntu LTS releases happen every even year in April.
         // Latest LTS YY = current year if even, else current year - 1.
-        $year        = (int) date('Y');
+        $year        = (int) now()->format('Y');
         $latestLtsYY = ($year - ($year % 2)) % 100;
 
         $query =
@@ -922,11 +847,7 @@ class ArticleRepository extends BaseRepository
             ->andWhere('t.excludedFromPeriodicUpdateList = false')
             ->orderBy('t.views', SortDirection::Descending);
 
-        $query
-            ->setFirstResult($startAt)
-            ->setMaxResults($this->itemsPerPage);
-
-        return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
+        return $this->paginate($query, $page);
     }
 
 
@@ -936,7 +857,7 @@ class ArticleRepository extends BaseRepository
             $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
                 ->andWhere('t.format = ' . Article::FORMAT_ARTICLE)
                 ->andWhere('t.publishedAt >= :lowLimit')
-                    ->setParameter('lowLimit', new DateTimeImmutable()->modify('today midnight') )
+                    ->setParameter('lowLimit', now('today midnight') )
                 ->orderBy('t.publishedAt', SortDirection::Ascending)
                 ->getQuery()
                 ->getResult();
@@ -976,7 +897,7 @@ class ArticleRepository extends BaseRepository
 
     public function findExistingNewsletterOnTheWeb() : ?Article
     {
-        $dateLimit = new DateTimeImmutable('-72 hours');
+        $dateLimit = now('-72 hours');
 
         return
             $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
@@ -991,8 +912,8 @@ class ArticleRepository extends BaseRepository
 
     public function findExistingChristmas() : ?Article
     {
-        $decemberStart  = new DateTimeImmutable('first day of December this year 00:00:00');
-        $yearEnd        = new DateTimeImmutable('last day of December this year 23:59:59');
+        $decemberStart  = now('first day of December this year 00:00:00');
+        $yearEnd        = now('last day of December this year 23:59:59');
 
         return
             $this->getQueryBuilderComplete()
@@ -1008,8 +929,8 @@ class ArticleRepository extends BaseRepository
 
     public function findNewOfTheYear(null|int|array $format = null) : array
     {
-        $yearStart  = new DateTimeImmutable('first day of January this year 00:00:00');
-        $yearEnd    = new DateTimeImmutable('last day of December this year 23:59:59');
+        $yearStart  = now('first day of January this year 00:00:00');
+        $yearEnd    = now('last day of December this year 23:59:59');
 
         $query =
             $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)

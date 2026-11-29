@@ -4,12 +4,13 @@ namespace App\Repository\PhpBB;
 use App\Entity\PhpBB\Forum;
 use App\Entity\PhpBB\Topic;
 use App\Service\Newsletter;
-use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\QueryBuilder;
 use InvalidArgumentException;
 use SortDirection;
+
+use function Symfony\Component\Clock\now;
 
 
 class TopicRepository extends BasePhpBBRepository
@@ -231,8 +232,8 @@ class TopicRepository extends BasePhpBBRepository
 
     public function countNewOfTheYear() : int
     {
-        $yearStart  = new DateTimeImmutable('first day of January this year 00:00:00');
-        $yearEnd    = new DateTimeImmutable('last day of December this year 23:59:59');
+        $yearStart  = now('first day of January this year 00:00:00');
+        $yearEnd    = now('last day of December this year 23:59:59');
 
         return (int)
             // warning! we're using parent::getQueryBuilder() instead of $this->getQueryBuilder() to skip some conditions

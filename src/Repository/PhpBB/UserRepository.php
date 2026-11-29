@@ -4,11 +4,12 @@ namespace App\Repository\PhpBB;
 use App\Entity\Cms\Article as ArticleEntity;
 use App\Entity\PhpBB\User;
 use App\Service\Cms\Article;
-use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Statement;
 use SortDirection;
+
+use function Symfony\Component\Clock\now;
 
 
 class UserRepository extends BasePhpBBRepository
@@ -317,8 +318,8 @@ class UserRepository extends BasePhpBBRepository
 
     public function findNewOfTheYear() : array
     {
-        $yearStart  = new DateTimeImmutable('first day of January this year 00:00:00');
-        $yearEnd    = new DateTimeImmutable('last day of December this year 23:59:59');
+        $yearStart  = now('first day of January this year 00:00:00');
+        $yearEnd    = now('last day of December this year 23:59:59');
 
         return
             $this->getQueryBuilderComplete()
@@ -334,8 +335,8 @@ class UserRepository extends BasePhpBBRepository
 
     public function findTopPostersOfTheYear() : array
     {
-        $yearStart  = new DateTimeImmutable('first day of January this year 00:00:00');
-        $yearEnd    = new DateTimeImmutable('last day of December this year 23:59:59');
+        $yearStart  = now('first day of January this year 00:00:00');
+        $yearEnd    = now('last day of December this year 23:59:59');
 
         $sqlSelectPostsOfTheYear = '
             SELECT poster_id, COUNT(1) AS num FROM ' . $this->getPhpBBTableName('phpbb_posts') . '

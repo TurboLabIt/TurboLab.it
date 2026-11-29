@@ -12,6 +12,8 @@ use DateInvalidOperationException;
 use DateTimeImmutable;
 use Meilisearch\Bundle\SearchManagerInterface;
 
+use function Symfony\Component\Clock\now;
+
 
 class ArticleCollection extends BaseArticleCollection
 {
@@ -202,7 +204,7 @@ class ArticleCollection extends BaseArticleCollection
     // Google News ignores anything older than two days
     public function loadForNewsSitemap() : static
     {
-        return $this->loadByPublishedDateInterval(new DateTimeImmutable('-2 days'), new DateTimeImmutable());
+        return $this->loadByPublishedDateInterval(now('-2 days'), now());
     }
 
 

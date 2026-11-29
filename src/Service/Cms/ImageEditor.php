@@ -8,10 +8,11 @@ use App\Service\TextProcessor;
 use App\Service\User;
 use App\Trait\SaveableTrait;
 use App\Trait\UploadableFileTrait;
-use DateTimeImmutable;
 use Imagine\Exception\NotSupportedException;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
+
+use function Symfony\Component\Clock\now;
 
 
 class ImageEditor extends Image
@@ -61,7 +62,7 @@ class ImageEditor extends Image
         }
 
         if( empty($filename) ) {
-            $filename = 'image-' . new DateTimeImmutable()->format('Y-m-d H:i:s') . '-' . random_int(0, PHP_INT_MAX);
+            $filename = 'image-' . now()->format('Y-m-d H:i:s') . '-' . random_int(0, PHP_INT_MAX);
         }
 
         $this

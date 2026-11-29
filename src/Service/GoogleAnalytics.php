@@ -5,7 +5,6 @@ use App\Exception\GoogleAnalyticsException;
 use App\Repository\Cms\ArticleRepository;
 use App\Repository\PhpBB\PostRepository;
 use App\Repository\PhpBB\UserRepository;
-use DateTimeImmutable;
 use DateTimeInterface;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -15,6 +14,8 @@ use Symfony\Contracts\Cache\TagAwareCacheInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
 use TurboLabIt\BaseCommand\Traits\EnvTrait;
+
+use function Symfony\Component\Clock\now;
 
 
 /**
@@ -105,7 +106,7 @@ class GoogleAnalytics
             );
         }
 
-        $end        = new DateTimeImmutable('yesterday')->setTime(0, 0);
+        $end        = now('yesterday')->setTime(0, 0);
         $start      = $end->modify('-' . ($rangeDays - 1) . ' days');
 
         $lastYearEnd    = $end->modify('-' . static::LAST_YEAR_OFFSET_DAYS . ' days');

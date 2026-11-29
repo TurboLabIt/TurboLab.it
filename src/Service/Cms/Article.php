@@ -20,6 +20,8 @@ use DateTimeImmutable;
 use IntlDateFormatter;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+use function Symfony\Component\Clock\now;
+
 
 class Article extends BaseCmsService
 {
@@ -141,7 +143,7 @@ class Article extends BaseCmsService
             return null;
         }
 
-        $diff = $this->getPublishedAt()->getTimestamp() - new DateTimeImmutable()->getTimestamp();
+        $diff = $this->getPublishedAt()->getTimestamp() - now()->getTimestamp();
 
         // upcoming, less than 24 ours)
         if( $diff > 0 && $diff <= 24 * 60 * 60 ) {
@@ -479,7 +481,7 @@ class Article extends BaseCmsService
         }
 
         $updatedAt  = $this->getUpdatedAt();
-        $dateLimit  = new DateTimeImmutable()->modify('-2 months');
+        $dateLimit  = now('-2 months');
 
         if( !$this->isPublished() || $updatedAt < $dateLimit) {
             return $title;
@@ -657,7 +659,7 @@ class Article extends BaseCmsService
     public function getStructuredData() : ?array
     {
         $publishedAt = $this->getPublishedAt();
-        if( !$this->isPublished() || !$this->isListable() || $publishedAt > new DateTimeImmutable() ) {
+        if( !$this->isPublished() || !$this->isListable() || $publishedAt > now() ) {
             return null;
         }
 

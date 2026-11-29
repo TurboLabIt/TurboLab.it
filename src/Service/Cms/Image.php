@@ -20,6 +20,8 @@ use Imagick;
 use ImagickPixel;
 use RuntimeException;
 
+use function Symfony\Component\Clock\now;
+
 
 /**
  * @link https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/images.md
@@ -711,7 +713,7 @@ class Image extends BaseCmsService
     public function getOrphanDeletionDate() : DateTimeImmutable
     {
         return
-            ( $this->entity->getOrphanedAt() ?? new DateTimeImmutable() )
+            ( $this->entity->getOrphanedAt() ?? now() )
                 ->modify('+' . ImageRepository::DELETE_ORPHANS_AFTER_MONTHS . ' months');
     }
 }

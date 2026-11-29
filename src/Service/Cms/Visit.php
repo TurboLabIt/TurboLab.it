@@ -4,13 +4,14 @@ namespace App\Service\Cms;
 use App\Entity\Cms\Visit as VisitEntity;
 use App\Service\Factory;
 use App\Service\User;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Jaybizzle\CrawlerDetect\CrawlerDetect;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\RequestStack;
 use TurboLabIt\BaseCommand\Traits\EnvTrait;
+
+use function Symfony\Component\Clock\now;
 
 
 class Visit
@@ -67,15 +68,15 @@ class Visit
         if($isNew) {
 
             $this->em->persist($visitEntity);
-            $visitEntity->setUpdatedAt(new DateTimeImmutable());
+            $visitEntity->setUpdatedAt(now());
             $this->em->flush();
         }
 
-        if( empty($visitDate) || $visitDate < new DateTimeImmutable()->modify('-24 hours') ) {
+        if( empty($visitDate) || $visitDate < now('-24 hours') ) {
 
             if( !$isNew ) {
 
-                $visitEntity->setUpdatedAt(new DateTimeImmutable());
+                $visitEntity->setUpdatedAt(now());
                 $this->em->flush();
             }
 
