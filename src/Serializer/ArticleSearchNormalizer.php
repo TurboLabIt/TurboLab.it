@@ -18,12 +18,14 @@ class ArticleSearchNormalizer implements NormalizerInterface
     #[\Override]
     public function getSupportedTypes(?string $format): array
     {
-        return [ArticleEntity::class => true];
+        // false = not cacheable: supportsNormalization() depends on the context's groups, and the Serializer would
+        // otherwise keep its first "yes" for every Article after it (NormalizerInterface::getSupportedTypes())
+        return [ArticleEntity::class => false];
     }
 
 
     #[\Override]
-    public function supportsNormalization($data, ?string $format = null, array $context = []): bool
+    public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
     {
         return $data instanceof ArticleEntity && in_array('searchable', $context['groups'] ?? [], true);
     }

@@ -1,7 +1,6 @@
 <?php
 namespace App\Controller;
 
-use App\Service\Cms\Article;
 use App\Service\HtmlProcessorBase;
 use DateTimeImmutable;
 use Error;
@@ -63,7 +62,6 @@ class CalendarController extends BaseController
 
         $arrResponseData = [];
 
-        /** @var Article $article */
         foreach($articles as $article) {
 
             $arrResponseData[] = [

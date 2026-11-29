@@ -19,10 +19,7 @@ class ImageController extends BaseController
     const string SECTION_SLUG = "immagini";
 
 
-    public function __construct(protected Image $image, protected ImageCollection $imageCollection, Factory $factory)
-    {
-        $this->factory = $factory;
-    }
+    public function __construct(protected Image $image, protected ImageCollection $imageCollection, #[\Override] protected Factory $factory) {}
 
 
     #[Route('/' . self::SECTION_SLUG . '/{size<[a-z]+>}/{imageFolderMod}/{slugDashId<[^/]*-[1-9]+[0-9]*>}.{format<[^/]+>}', name: 'app_image')]

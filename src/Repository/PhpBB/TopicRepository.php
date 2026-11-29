@@ -8,7 +8,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\QueryBuilder;
-use http\Exception\InvalidArgumentException;
+use InvalidArgumentException;
 use SortDirection;
 
 
@@ -144,7 +144,7 @@ class TopicRepository extends BasePhpBBRepository
                             topic_visibility        = :visibility
                     ";
 
-                $connection->executeQuery($sqlInsertTopic, [
+                $connection->executeStatement($sqlInsertTopic, [
                     'forumId'           => $forumId,
                     'title'             => $titleForPhpBB,
 
@@ -177,7 +177,7 @@ class TopicRepository extends BasePhpBBRepository
                             enable_magic_url    = 1
                     ";
 
-                $connection->executeQuery($sqlInsertPost, [
+                $connection->executeStatement($sqlInsertPost, [
                     'topicId'           => $newTopicId,
                     'forumId'           => $forumId,
                     'title'             => $titleForPhpBB,
@@ -200,7 +200,7 @@ class TopicRepository extends BasePhpBBRepository
                         WHERE topic_id = :topicId
                     ";
 
-                $connection->executeQuery($sqlUpdateTopic, [
+                $connection->executeStatement($sqlUpdateTopic, [
                     'postId'    => $postId,
                     'topicId'   => $newTopicId
                 ]);
@@ -214,7 +214,7 @@ class TopicRepository extends BasePhpBBRepository
                         WHERE forum_id = :forumId
                     ";
 
-                $connection->executeQuery($sqlUpdateForum, [
+                $connection->executeStatement($sqlUpdateForum, [
                     'postId'            => $postId,
                     'posterUserId'      => 1,
                     'title'             => $titleForPhpBB,

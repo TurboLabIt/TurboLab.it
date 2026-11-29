@@ -80,7 +80,7 @@ class NewsletterController extends BaseController
     #[Route('/' . self::SECTION_SLUG . '/open', name: 'app_newsletter_opener')]
     public function opener(NewsletterService $newsletter) : Response
     {
-        $goToUrl = (string)$this->request->query->get("url");
+        $goToUrl = $this->request->query->getString("url");
 
         // reject backslashes, control chars and "@" BEFORE parse_url(). Browsers normalize
         // "\" ➡ "/" and read the part after "@" as the host, but parse_url() disagrees: "https://evil.com\@turbolab.it/"

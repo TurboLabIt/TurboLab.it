@@ -1,14 +1,13 @@
 <?php
 namespace App\Service;
 
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Contracts\Cache\TagAwareCacheInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 
 /**
- * @deprecated No longer in use - https://github.com/TurboLabIt/TurboLab.it/issues/73
- *
  * 📚 https://console.cloud.google.com/apis/api/customsearch.googleapis.com/metrics?invt=AbeCrw&project=tli2-search-1736167497152
  * 📚 https://programmablesearchengine.google.com/controlpanel/overview?cx=c8985352856be0e00
  *
@@ -23,6 +22,7 @@ class GoogleProgrammableSearchEngine
 
     #[\Deprecated(message: "No longer in use - https://github.com/TurboLabIt/TurboLab.it/issues/73")]
     public function __construct(
+        #[\SensitiveParameter] #[Autowire(['apiKey' => '%env(GOOGLE_SEARCH_ENGINE_API_KEY)%', 'engineId' => '%env(GOOGLE_SEARCH_ENGINE_CX)%'])]
         protected array $arrConfig,
         protected TagAwareCacheInterface $cache, protected HttpClientInterface $httpClient
     ) {}

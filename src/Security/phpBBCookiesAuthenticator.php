@@ -29,11 +29,6 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
     public function __construct(protected Security $security, protected UserRepository $userRepository, protected HttpClientInterface $httpClient, protected UrlGeneratorInterface $urlGenerator) {}
 
 
-    /**
-     * Called on every request to decide if this authenticator should be
-     * used for the request. Returning `false` will cause this authenticator
-     * to be skipped.
-     */
     #[\Override]
     public function supports(Request $request) : ?bool
     {

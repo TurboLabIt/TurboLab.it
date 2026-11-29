@@ -1,6 +1,8 @@
 <?php
 namespace App\Doctrine;
 
+use Doctrine\DBAL\Types\Types;
+use Doctrine\ORM\Query\AST\ExpressionWithReturnType;
 use Doctrine\ORM\Query\AST\Functions\FunctionNode;
 use Doctrine\ORM\Query\AST\Node;
 use Doctrine\ORM\Query\Parser;
@@ -13,7 +15,7 @@ use Doctrine\ORM\Query\TokenType;
  * MySQL TIMESTAMPDIFF(unit, start, end) for DQL: DATE_DIFF only counts whole calendar days
  * 📚 https://dev.mysql.com/doc/refman/8.4/en/date-and-time-functions.html#function_timestampdiff
  */
-class TimestampDiffFunction extends FunctionNode
+class TimestampDiffFunction extends FunctionNode implements ExpressionWithReturnType
 {
     const array UNITS = ['SECOND', 'MINUTE', 'HOUR', 'DAY', 'WEEK', 'MONTH', 'QUARTER', 'YEAR'];
 
@@ -52,4 +54,8 @@ class TimestampDiffFunction extends FunctionNode
                 $this->start->dispatch($sqlWalker) . ', ' . $this->end->dispatch($sqlWalker) .
             ')';
     }
+
+
+    #[\Override]
+    public function getReturnTypeName() : string { return Types::INTEGER; }
 }

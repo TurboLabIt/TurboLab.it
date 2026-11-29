@@ -2,8 +2,10 @@
 namespace App\EventListener;
 
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
+use Doctrine\ORM\Event\PostPersistEventArgs;
+use Doctrine\ORM\Event\PostUpdateEventArgs;
+use Doctrine\ORM\Event\PreRemoveEventArgs;
 use Doctrine\ORM\Events;
-use Doctrine\Persistence\Event\LifecycleEventArgs;
 use Meilisearch\Bundle\SearchManagerInterface;
 use Psr\Log\LoggerInterface;
 use Throwable;
@@ -20,19 +22,19 @@ class MeilisearchIndexerSubscriber
     ) {}
 
 
-    public function postPersist(LifecycleEventArgs $args) : void
+    public function postPersist(PostPersistEventArgs $args) : void
     {
         $this->safeIndex( $args->getObject() );
     }
 
 
-    public function postUpdate(LifecycleEventArgs $args) : void
+    public function postUpdate(PostUpdateEventArgs $args) : void
     {
         $this->safeIndex( $args->getObject() );
     }
 
 
-    public function preRemove(LifecycleEventArgs $args) : void
+    public function preRemove(PreRemoveEventArgs $args) : void
     {
         $this->safeRemove( $args->getObject() );
     }

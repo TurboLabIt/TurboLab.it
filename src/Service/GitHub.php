@@ -1,6 +1,7 @@
 <?php
 namespace App\Service;
 
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
@@ -15,6 +16,7 @@ class GitHub
 
 
     public function __construct(
+        #[\SensitiveParameter] #[Autowire(['github' => ['path' => '%env(GITHUB_PATH)%', 'token' => '%env(GITHUB_ACCESS_TOKEN_ISSUES)%']])]
         protected array $arrConfig,
         protected HttpClientInterface $httpClient, protected ParameterBagInterface $parameters
     )
@@ -39,11 +41,9 @@ class GitHub
 
         $response =
             $this->httpClient->request(Request::METHOD_POST, $endpointUrl, [
-                'headers' => [
-                    'Accept' => 'application/vnd.github.v3+json',
-                    'Authorization' => 'Bearer ' . $this->arrConfig["github"]["token"],
-                ],
-                'json' => $arrPayload,
+                'headers'       => ['Accept' => 'application/vnd.github.v3+json'],
+                'auth_bearer'   => $this->arrConfig["github"]["token"],
+                'json'          => $arrPayload,
             ]);
 
         return $response->toArray();

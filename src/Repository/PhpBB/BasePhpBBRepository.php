@@ -3,14 +3,15 @@ namespace App\Repository\PhpBB;
 
 use App\Repository\BaseRepository;
 use Doctrine\Persistence\ManagerRegistry;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 
 abstract class BasePhpBBRepository extends BaseRepository
 {
-    const TABLE_PREFIX = "phpbb_";
+    const string TABLE_PREFIX = "phpbb_";
 
 
-    public function __construct(protected array $arrConfig, ManagerRegistry $registry)
+    public function __construct(ManagerRegistry $registry, #[Autowire(env: 'APP_FORUM_DB_NAME')] protected string $forumDatabaseName)
         { parent::__construct($registry); }
 
 
@@ -20,7 +21,7 @@ abstract class BasePhpBBRepository extends BaseRepository
 
             // this is something like: "turbolab_it_forum.phpbb_users"
             $tableName = $this->getTableName('');
-            $prefixToRemoveForAlias = $this->arrConfig["forumDatabaseName"] . "." . static::TABLE_PREFIX;
+            $prefixToRemoveForAlias = $this->forumDatabaseName . "." . static::TABLE_PREFIX;
             $tableAlias = substr($tableName, strlen($prefixToRemoveForAlias));
             return "$tableName AS `$tableAlias`";
         }
@@ -29,7 +30,7 @@ abstract class BasePhpBBRepository extends BaseRepository
             $tableName = static::TABLE_PREFIX . $tableName;
         }
 
-        $dbName     = $this->arrConfig["forumDatabaseName"];
+        $dbName     = $this->forumDatabaseName;
         $dbDotTable = "$dbName.$tableName";
 
         if( !$asAlias ) {

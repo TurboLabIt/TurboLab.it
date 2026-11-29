@@ -4,6 +4,7 @@ namespace App\Service;
 use App\Entity\PhpBB\Forum;
 use App\Service\Cms\Article;
 use App\Service\PhpBB\ForumUrlGenerator;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
@@ -13,7 +14,7 @@ class Mailer extends \TurboLabIt\BaseCommand\Service\Mailer
 {
 
     public function __construct(
-        array $arrConfig,
+        #[Autowire(param: 'mailer_config')] array $arrConfig,
         protected ForumUrlGenerator $forumUrlGenerator,
         MailerInterface $mailer, ProjectDir $projectDir, #[\Override] protected ParameterBagInterface $parameters
     )
@@ -89,10 +90,9 @@ class Mailer extends \TurboLabIt\BaseCommand\Service\Mailer
 
         $arrCurrentAuthors = $article->getAuthors();
 
-        /** @var User $author */
         foreach($arrCurrentAuthors as $author) {
 
-            if( $author->getId() == $userWhoDidIt->getId() ) {
+            if( !$author instanceof User || $author->getId() == $userWhoDidIt->getId() ) {
                 continue;
             }
 

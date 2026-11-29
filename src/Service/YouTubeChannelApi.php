@@ -5,6 +5,7 @@ use App\Exception\YouTubeException;
 use DateTimeImmutable;
 use DateTimeZone;
 use Exception;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -30,6 +31,7 @@ class YouTubeChannelApi
 
 
     public function __construct(
+        #[\SensitiveParameter] #[Autowire(['apiKey' => '%env(APP_YOUTUBE_API_KEY)%', 'channelId' => '%env(APP_YOUTUBE_CHANNEL_ID)%'])]
         protected array $arrConfig, protected HttpClientInterface $httpClient,
         protected TagAwareCacheInterface $cache, protected ProjectDir $projectDir,
         protected ParameterBagInterface $parameters

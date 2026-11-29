@@ -94,7 +94,7 @@ class PostRepository extends BasePhpBBRepository
         $endTs      = (int)$end->format('U') + 86399;
 
         $offlimits  = implode(',', array_map(intval(...), Forum::ID_OFFLIMIT));
-        $usersTable = $this->arrConfig['forumDatabaseName'] . '.' . static::TABLE_PREFIX . 'users';
+        $usersTable = $this->getPhpBBTableName('users', false);
 
         $sql = "
             SELECT

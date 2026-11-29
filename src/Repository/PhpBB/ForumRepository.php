@@ -2,6 +2,7 @@
 namespace App\Repository\PhpBB;
 
 use App\Entity\PhpBB\Forum;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\QueryBuilder;
 use SortDirection;
 
@@ -31,17 +32,15 @@ class ForumRepository extends BasePhpBBRepository
     public function getConfig(?array $arrConfigNames = null) : array
     {
         $arrConfigNames = empty($arrConfigNames) ? static::DEFAULT_CONFIGS_TO_GET : $arrConfigNames;
-        $placeHolders   = array_fill(0, count($arrConfigNames), '?');
 
         $sql = "
             SELECT config_name, config_value
             FROM " . $this->getPhpBBTableName('config') . "
-            WHERE config_name IN (" . implode(", ", $placeHolders) . ")
+            WHERE config_name IN (:configNames)
         ";
 
         return
-            $this->getEntityManager()->getConnection()
-                ->executeQuery($sql, $arrConfigNames)
+            $this->sqlQueryExecute($sql, ['configNames' => $arrConfigNames], ['configNames' => ArrayParameterType::STRING])
                 ->fetchAllKeyValue();
 
     }

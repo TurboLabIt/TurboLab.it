@@ -3,16 +3,17 @@ namespace App\Doctrine;
 
 use Doctrine\ORM\Mapping\UnderscoreNamingStrategy;
 use App\Repository\PhpBB\BasePhpBBRepository;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 
 class TLINamingStrategy extends UnderscoreNamingStrategy
 {
-    public function __construct(protected string $forumDatabaseName)
+    public function __construct(#[Autowire(env: 'APP_FORUM_DB_NAME')] protected string $forumDatabaseName)
         { parent::__construct(); }
 
 
     #[\Override]
-    public function classToTableName($className) : string
+    public function classToTableName(string $className) : string
     {
         // this returns "article", "article_author", "user", "topic", ...
         $tableName = parent::classToTableName($className);

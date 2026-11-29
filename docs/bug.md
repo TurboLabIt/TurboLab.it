@@ -86,7 +86,7 @@ Prima di creare la issue su GitHub, ci sono due check:
 4. costruisce il **corpo** con un link markdown al post originale, i nomi dell'autore del post e dell'autore della segnalazione e un promemoria (un [*alert* `[!NOTE]` di GitHub](https://docs.github.com/en/get-started/writing-on-github/getting-started-with-writing-and-formatting-on-github/basic-writing-and-formatting-syntax#alerts)) che chiede, con gentilezza, di non lasciare messaggi su GitHub ma di rispondere nella discussione sul forum, e di leggere la guida. Le issue sono solo un indice: un commento lasciato su GitHub sfugge alla community, che segue il forum
 5. invoca [GitHub::createIssue](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/GitHub.php)
 
-[src/Service/GitHub.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/GitHub.php) esegue `POST https://api.github.com/repos/{path}/issues` con header `Authorization: Bearer {token}`. Il repository (`path`) e il token sono configurati in [config/services.yaml](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/services.yaml) a partire dalle variabili d'ambiente `GITHUB_PATH` e `GITHUB_ACCESS_TOKEN_ISSUES`.
+[src/Service/GitHub.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/GitHub.php) esegue `POST https://api.github.com/repos/{path}/issues` con header `Authorization: Bearer {token}`. Il repository (`path`) e il token arrivano al suo costruttore dall'attributo `#[Autowire]`, a partire dalle variabili d'ambiente `GITHUB_PATH` e `GITHUB_ACCESS_TOKEN_ISSUES`.
 
 Due dettagli importanti:
 

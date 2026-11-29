@@ -9,6 +9,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Helper\Table;
 use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 
 
@@ -37,7 +38,11 @@ class EmailBounceManagerCommand extends AbstractBaseCommand
 
 
     public function __construct(
-        #[\Override]
+        #[\Override] #[\SensitiveParameter] #[Autowire(['mailbox' => [
+            'hostname'  => '%env(APP_BOUNCE_MAILBOX_HOSTNAME)%',
+            'username'  => '%env(APP_BOUNCE_MAILBOX_ADDRESS)%',
+            'password'  => '%env(APP_BOUNCE_MAILBOX_PASSWORD)%'
+        ]])]
         protected array $arrConfig, #[\Override] protected ParameterBagInterface $parameters, protected UserRepository $userRepository
     )
     {
@@ -214,7 +219,7 @@ class EmailBounceManagerCommand extends AbstractBaseCommand
 
         $arrAddresses = [];
         preg_match_all(static::EMAIL_ADDRESS_REGEX, $body, $arrAddresses);
-        return reset($arrAddresses);
+        return array_first($arrAddresses);
     }
 
 
@@ -241,7 +246,7 @@ class EmailBounceManagerCommand extends AbstractBaseCommand
 
             $arrAddresses = [];
             preg_match_all(static::EMAIL_ADDRESS_REGEX, $partContent, $arrAddresses);
-            $arrAllAddresses = array_merge($arrAllAddresses, reset($arrAddresses));
+            $arrAllAddresses = array_merge($arrAllAddresses, array_first($arrAddresses));
         }
 
         return $arrAllAddresses;

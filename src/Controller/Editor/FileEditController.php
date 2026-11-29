@@ -28,7 +28,7 @@ class FileEditController extends ArticleEditBaseController
             $this->loadArticleEditor($articleId);
 
             $uploadedFiles = $this->request->files->get('files', []);
-            $title         = trim( (string)$this->request->request->get('title', '') );
+            $title         = trim( $this->request->request->getString('title') );
 
             if( empty($title) ) {
                 throw new BadRequestHttpException("Il titolo è obbligatorio.");
@@ -67,9 +67,9 @@ class FileEditController extends ArticleEditBaseController
         try {
             $this->loadArticleEditor($articleId);
 
-            $url    = trim( (string)$this->request->request->get('url', '') );
-            $title  = trim( (string)$this->request->request->get('title', '') );
-            $format = trim( (string)$this->request->request->get('format', '') );
+            $url    = trim( $this->request->request->getString('url') );
+            $title  = trim( $this->request->request->getString('title') );
+            $format = trim( $this->request->request->getString('format') );
 
             if( empty($url) || empty($title) || empty($format) ) {
                 throw new BadRequestHttpException("URL, titolo e formato sono obbligatori.");
@@ -123,9 +123,9 @@ class FileEditController extends ArticleEditBaseController
         try {
             $this->loadArticleEditor($articleId);
 
-            $hash   = (string)$this->request->query->get('hash', '');
-            $url    = trim( (string)$this->request->query->get('url', '') );
-            $name   = trim( (string)$this->request->query->get('name', '') );
+            $hash   = $this->request->query->getString('hash');
+            $url    = trim( $this->request->query->getString('url') );
+            $name   = trim( $this->request->query->getString('name') );
 
             if( preg_match('/^[a-f0-9]{32}$/', $hash) === 1 ) {
 
@@ -171,11 +171,11 @@ class FileEditController extends ArticleEditBaseController
             $this->loadFileEditor($fileId);
 
             $uploadedFiles  = $this->request->files->get('files', []);
-            $url            = trim( (string)$this->request->request->get('url', '') );
+            $url            = trim( $this->request->request->getString('url') );
 
             if( !empty($uploadedFiles) ) {
 
-                $this->fileEditor->replaceWithUploadedFile( reset($uploadedFiles) );
+                $this->fileEditor->replaceWithUploadedFile( array_first($uploadedFiles) );
 
             } elseif( $url !== '' ) {
 
@@ -184,7 +184,7 @@ class FileEditController extends ArticleEditBaseController
                 }
 
                 // a local file's format was its extension: the author picks (or confirms) the one of the URL
-                $format = trim( (string)$this->request->request->get('format', '') );
+                $format = trim( $this->request->request->getString('format') );
                 $this->fileEditor->replaceWithUrl($url, $format === '' ? null : $format);
 
             } else {

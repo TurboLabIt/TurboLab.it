@@ -15,6 +15,7 @@ use App\ServiceCollection\PhpBB\TopicCollection;
 use App\ServiceCollection\UserCollection;
 use DateTimeImmutable;
 use Exception;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Mailer\MailerInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -46,7 +47,11 @@ class Newsletter extends Mailer
 
 
     public function __construct(
-        array $arrConfig, array $arrExtraConfig,
+        #[Autowire(param: 'mailer_config')] array $arrConfig,
+        #[Autowire([
+            'from'      => ['address' => 'newsletter@turbolab.it'],
+            'subject'   => ['useTopArticleTitleAsEmailSubject' => '%env(bool:APP_NEWSLETTER_USE_TOP_ARTICLE_TITLE_AS_EMAIL_SUBJECT)%']
+        ])] array $arrExtraConfig,
         protected ArticleCollection $articleCollection, protected YouTubeChannelApi $YouTube,
         protected TopicCollection $topicCollection,
         protected UserCollection $userCollection, protected Factory $factory,
@@ -77,16 +82,12 @@ class Newsletter extends Mailer
 
     public function getRepositoryExpiringWarn() : NewsletterExpiringWarnRepository
     {
-        /** @var NewsletterExpiringWarnRepository $repository */
-        $repository = $this->factory->getEntityManager()->getRepository(NewsletterExpiringWarn::class);
-        return $repository;
+        return $this->factory->getEntityManager()->getRepository(NewsletterExpiringWarn::class);
     }
 
     public function getRepositoryOpener() : NewsletterOpenerRepository
     {
-        /** @var NewsletterOpenerRepository $repository */
-        $repository = $this->factory->getEntityManager()->getRepository(NewsletterOpener::class);
-        return $repository;
+        return $this->factory->getEntityManager()->getRepository(NewsletterOpener::class);
     }
 
 
@@ -113,13 +114,8 @@ class Newsletter extends Mailer
                     ->getUrl();
         }
 
-        if( empty($this->tagNewsletterTli) ) {
-            $this->tagNewsletterTli = $this->factory->createTag()->load(Tag::ID_NEWSLETTER_TLI);
-        }
-
-        if( empty($this->userSystem) ) {
-            $this->userSystem = $this->factory->createUser()->load(User::ID_SYSTEM);
-        }
+        $this->tagNewsletterTli ??= $this->factory->createTag()->load(Tag::ID_NEWSLETTER_TLI);
+        $this->userSystem       ??= $this->factory->createUser()->load(User::ID_SYSTEM);
 
         $this->spotlight->loadSpotlightForNewsletter();
 

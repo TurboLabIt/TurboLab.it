@@ -12,6 +12,7 @@ use DateTimeImmutable;
 use DateTimeInterface;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\RequestStack;
+use Symfony\Component\Mime\Address;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Symfony\Contracts\Cache\TagAwareCacheInterface;
@@ -77,13 +78,11 @@ abstract class ArticleEditBaseController extends BaseController
      * live) and this message is rendered by the editor status bar with jQuery .html() — so an
      * unescaped username such as `<img src=x onerror=…>` would execute in the publishing editor's
      * session (security-audit #30; phpBB's validate_username forbids quotes but not angle brackets).
-     *
-     * @param \Symfony\Component\Mime\Address[] $recipients
      */
     protected function formatRecipientNames(array $recipients) : string
     {
         return implode(', ', array_map(
-            fn($recipient) => htmlspecialchars($recipient->getName(), ENT_QUOTES),
+            fn(Address $recipient) => htmlspecialchars($recipient->getName(), ENT_QUOTES),
             $recipients
         ));
     }

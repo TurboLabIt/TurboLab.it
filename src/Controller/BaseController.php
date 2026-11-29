@@ -93,7 +93,7 @@ abstract class BaseController extends AbstractController
             return is_string($buildHtmlResult) ? new Response($buildHtmlResult) : $buildHtmlResult;
         }
 
-        $cacheKey = reset($arrCacheTags) . '_page_' . $page;
+        $cacheKey = array_first($arrCacheTags) . '_page_' . $page;
 
         $buildHtmlResult =
             $this->cache->get($cacheKey, function(ItemInterface $cacheItem) use($cacheKey, $fxBuildHtml, $page, $arrCacheTags) {

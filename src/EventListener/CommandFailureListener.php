@@ -1,7 +1,9 @@
 <?php
 namespace App\EventListener;
 
+use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleErrorEvent;
+use Symfony\Component\EventDispatcher\Attribute\AsEventListener;
 use TurboLabIt\MessengersBundle\TelegramMessenger;
 
 
@@ -9,6 +11,7 @@ class CommandFailureListener
 {
     public function __construct(protected TelegramMessenger $messenger) {}
 
+    #[AsEventListener(event: ConsoleEvents::ERROR)]
     public function onCommandFailure(ConsoleErrorEvent $event) : void
     {
         // escape the dynamic parts: the error message can carry user input / markup and is sent to

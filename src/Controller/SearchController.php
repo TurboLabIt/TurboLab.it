@@ -20,8 +20,7 @@ class SearchController extends BaseController
     public function search(string $termToSearch = '') : Response
     {
         // legacy redirect
-        $legacyQueryStringParam = $this->request->query->get('query') ?? '';
-        $legacyQueryStringParam = trim($legacyQueryStringParam);
+        $legacyQueryStringParam = trim( $this->request->query->getString('query') );
 
         if( !empty($legacyQueryStringParam) ){
             return $this->redirectToRoute('app_search', ['termToSearch' => $legacyQueryStringParam], Response::HTTP_MOVED_PERMANENTLY);

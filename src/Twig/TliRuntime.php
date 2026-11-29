@@ -4,17 +4,19 @@ namespace App\Twig;
 use DateTimeImmutable;
 use DateTimeInterface;
 use NumberFormatter;
-use Twig\Extension\RuntimeExtensionInterface;
+use Twig\Attribute\AsTwigFilter;
 
 
-class TliRuntime implements RuntimeExtensionInterface
+class TliRuntime
 {
+    #[AsTwigFilter(name: 'friendlyNum', isSafe: ['html'])]
     public function friendlyNum(string|float|int $input) : string
     {
         return new NumberFormatter('it_IT', NumberFormatter::DECIMAL)->format($input);
     }
 
 
+    #[AsTwigFilter(name: 'friendlyDate', isSafe: ['html'])]
     public function friendlyDate(?DateTimeInterface $date = null) : ?string
     {
         if( empty($date) ) {

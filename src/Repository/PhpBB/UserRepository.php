@@ -1,13 +1,13 @@
 <?php
 namespace App\Repository\PhpBB;
 
+use App\Entity\Cms\Article as ArticleEntity;
 use App\Entity\PhpBB\User;
 use App\Service\Cms\Article;
 use DateTimeImmutable;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Statement;
-use Doctrine\Persistence\ManagerRegistry;
 use SortDirection;
 
 
@@ -24,12 +24,6 @@ class UserRepository extends BasePhpBBRepository
     ';
 
     protected ?array $arrPhpBBSessionConfig = null;
-
-
-    public function __construct(#[\Override] protected array $arrConfig, ManagerRegistry $registry, private readonly ManagerRegistry $managerRegistry)
-    {
-        parent::__construct($arrConfig, $registry);
-    }
 
 
     public function findOneByUserSidKey(int $userId, string $sessionId, string $sessionKey) : ?User
@@ -123,7 +117,7 @@ class UserRepository extends BasePhpBBRepository
             WHERE config_name IN ('session_length', 'max_autologin_time')
         ";
 
-        $arrRows = $this->getEntityManager()->getConnection()->prepare($sql)->executeQuery()->fetchAllKeyValue();
+        $arrRows = $this->sqlQueryExecute($sql)->fetchAllKeyValue();
 
         return $this->arrPhpBBSessionConfig = [
             'session_length'        => (int)($arrRows['session_length'] ?? 3600),
@@ -263,7 +257,7 @@ class UserRepository extends BasePhpBBRepository
         // mark all the watches as "notified, not viewed"
         foreach(["topics_watch", "forums_watch"] as $watchTableName) {
 
-            $fullyQualifiedTableName = $this->arrConfig["forumDatabaseName"] . '.' . static::TABLE_PREFIX . $watchTableName;
+            $fullyQualifiedTableName = $this->getPhpBBTableName($watchTableName, false);
             $this->sqlQueryExecute(
                 "UPDATE $fullyQualifiedTableName SET notify_status = 1 WHERE user_id IN(:userIds)",
                 ['userIds' => $arrUserIds], ['userIds' => ArrayParameterType::INTEGER]
@@ -362,8 +356,11 @@ class UserRepository extends BasePhpBBRepository
 
         $arrUsers = $this->getById( array_keys($arrPostersOfTheYear) );
 
-        /** @var User $user */
         foreach($arrUsers as $user) {
+
+            if( !$user instanceof User ) {
+                continue;
+            }
 
             $userId = $user->getId();
             $postsOfTheYearNum = $arrPostersOfTheYear[$userId]['num'];
@@ -377,9 +374,9 @@ class UserRepository extends BasePhpBBRepository
     public function findTopAuthorsOfTheYear() : array
     {
         $articlesOfTheYear =
-            $this->managerRegistry->getRepository(\App\Entity\Cms\Article::class)->findNewOfTheYear();
+            $this->getEntityManager()->getRepository(ArticleEntity::class)->findNewOfTheYear();
 
-        $arrArticleIds = array_map(fn(\App\Entity\Cms\Article $article) => $article->getId(), $articlesOfTheYear);
+        $arrArticleIds = array_map(fn(ArticleEntity $article) => $article->getId(), $articlesOfTheYear);
 
         if( empty($arrArticleIds) ) {
             return [];
@@ -387,17 +384,23 @@ class UserRepository extends BasePhpBBRepository
 
         $sqlSelectArticlesOfTheYear = '
             SELECT user_id, COUNT(1) AS num FROM article_author
-            WHERE article_id IN (' . implode(',', $arrArticleIds) . ')
+            WHERE article_id IN (:articleIds)
             GROUP BY user_id
             ORDER BY num DESC
         ';
 
-        $arrAuthorsOfTheYear = $this->sqlQueryExecute($sqlSelectArticlesOfTheYear)->fetchAllAssociativeIndexed();
+        $arrAuthorsOfTheYear =
+            $this->sqlQueryExecute(
+                $sqlSelectArticlesOfTheYear, ['articleIds' => $arrArticleIds], ['articleIds' => ArrayParameterType::INTEGER]
+            )->fetchAllAssociativeIndexed();
 
         $arrUsers = $this->getById( array_keys($arrAuthorsOfTheYear) );
 
-        /** @var User $user */
         foreach($arrUsers as $user) {
+
+            if( !$user instanceof User ) {
+                continue;
+            }
 
             $userId = $user->getId();
             $articlesOfTheYearNum = $arrAuthorsOfTheYear[$userId]['num'];

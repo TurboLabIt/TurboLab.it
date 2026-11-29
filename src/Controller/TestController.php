@@ -18,14 +18,14 @@ class TestController extends BaseController
 {
     const string SECTION_SLUG = "test";
 
-    #[Route('/' . self::SECTION_SLUG, name: 'app_test', condition: "'%kernel.environment%' == 'dev'")]
+    #[Route('/' . self::SECTION_SLUG, name: 'app_test', env: 'dev')]
     public function index() : Response
     {
         return $this->render('test/index.html.twig');
     }
 
 
-    #[Route('/' . self::SECTION_SLUG . '/base', name: 'app_test_base', condition: "'%kernel.environment%' == 'dev'")]
+    #[Route('/' . self::SECTION_SLUG . '/base', name: 'app_test_base', env: 'dev')]
     public function base(FrontendHelper $frontendHelper) : Response
     {
         return $this->render('test/base.html.twig', [
@@ -35,7 +35,7 @@ class TestController extends BaseController
     }
 
 
-    #[Route('/' . self::SECTION_SLUG . '/prevent-unused-service/', name: 'app_test_prevent-unused-service', condition: "'%kernel.environment%' == 'dev'")]
+    #[Route('/' . self::SECTION_SLUG . '/prevent-unused-service/', name: 'app_test_prevent-unused-service', env: 'dev')]
     public function preventUnusedService(
         Article $article, ArticleEditor $articleEditor,
         File $file, Image $image, Tag $tag, Views $views,
@@ -47,7 +47,7 @@ class TestController extends BaseController
     }
 
 
-    #[Route('/' . self::SECTION_SLUG . '/new-home/', name: 'app_test_new-home', condition: "'%kernel.environment%' == 'dev'")]
+    #[Route('/' . self::SECTION_SLUG . '/new-home/', name: 'app_test_new-home', env: 'dev')]
     public function newHome() : Response
     {
         return $this->render('test/new-home.html.twig');

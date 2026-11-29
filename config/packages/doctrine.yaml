@@ -15,6 +15,8 @@ doctrine:
         validate_xml_mapping: true
         #naming_strategy: doctrine.orm.naming_strategy.underscore
         naming_strategy: App\Doctrine\TLINamingStrategy
+        # ORM 3.8: the schema is built with DBAL's schema editor API (the old way is deprecated, gone in ORM 4.0)
+        use_schema_editor_api: true
         dql:
             numeric_functions:
                 TIMESTAMPDIFF: App\Doctrine\TimestampDiffFunction

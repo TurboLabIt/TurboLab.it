@@ -7,6 +7,7 @@ use App\Repository\PhpBB\PostRepository;
 use App\Repository\PhpBB\UserRepository;
 use DateTimeImmutable;
 use DateTimeInterface;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -50,6 +51,11 @@ class GoogleAnalytics
 
 
     public function __construct(
+        #[Autowire([
+            'propertyId'        => '%env(APP_GOOGLE_ANALYTICS_PROPERTY_ID)%',
+            'metaTitleSuffix'   => '%env(APP_META_TITLE_SUFFIX)%',
+            'siteName'          => '%env(APP_SITE_NAME)%'
+        ])]
         protected array $arrConfig,
         protected HttpClientInterface $httpClient, protected TagAwareCacheInterface $cache,
         protected ProjectDir $projectDir, protected ParameterBagInterface $parameters,
@@ -314,12 +320,9 @@ class GoogleAnalytics
 
         $response =
             $this->httpClient->request('POST', $url, [
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $accessToken,
-                    'Content-Type'  => 'application/json'
-                ],
-                'json'      => $payload,
-                'timeout'   => 10
+                'auth_bearer'   => $accessToken,
+                'json'          => $payload,
+                'timeout'       => 10
             ]);
 
         $statusCode = $response->getStatusCode();
@@ -429,12 +432,9 @@ class GoogleAnalytics
 
         $response =
             $this->httpClient->request('POST', $url, [
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $accessToken,
-                    'Content-Type'  => 'application/json'
-                ],
-                'json'      => $payload,
-                'timeout'   => 10
+                'auth_bearer'   => $accessToken,
+                'json'          => $payload,
+                'timeout'       => 10
             ]);
 
         $statusCode = $response->getStatusCode();
@@ -520,12 +520,9 @@ class GoogleAnalytics
 
         $response =
             $this->httpClient->request('POST', $url, [
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $accessToken,
-                    'Content-Type'  => 'application/json'
-                ],
-                'json'      => $payload,
-                'timeout'   => 10
+                'auth_bearer'   => $accessToken,
+                'json'          => $payload,
+                'timeout'       => 10
             ]);
 
         $statusCode = $response->getStatusCode();
@@ -610,12 +607,9 @@ class GoogleAnalytics
 
         $response =
             $this->httpClient->request('POST', $url, [
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $accessToken,
-                    'Content-Type'  => 'application/json'
-                ],
-                'json'      => $payload,
-                'timeout'   => 10
+                'auth_bearer'   => $accessToken,
+                'json'          => $payload,
+                'timeout'       => 10
             ]);
 
         $statusCode = $response->getStatusCode();
