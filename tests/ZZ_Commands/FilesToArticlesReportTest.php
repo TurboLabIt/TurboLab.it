@@ -6,7 +6,6 @@ use App\Entity\Cms\ArticleAuthor;
 use App\Entity\Cms\File as FileEntity;
 use App\Service\Cms\Article;
 use App\Service\Cms\File;
-use App\Service\Factory;
 use App\Service\HtmlProcessorForDisplay;
 use App\Service\User;
 use App\Tests\BaseT;
@@ -58,7 +57,7 @@ class FilesToArticlesReportTest extends BaseT
     public function testTheQualityTestArticleIsNeverListed() : void
     {
         static::loginAsSystem();
-        $article = static::getService(Factory::class)->createArticle()->load(Article::ID_QUALITY_TEST);
+        $article = static::getFactory()->createArticle()->load(Article::ID_QUALITY_TEST);
 
         $attachedIds = array_map( fn($file) => (int)$file->getId(), array_values( $article->getFiles() ) );
         preg_match_all(HtmlProcessorForDisplay::REGEX_FILE_PLACEHOLDER, (string)$article->getEntity()->getBody(), $arrMatches);
@@ -125,7 +124,7 @@ class FilesToArticlesReportTest extends BaseT
     /** A new external Download (nothing on disk), attached to $articleId and linked nowhere: its text can't know it */
     private function attachNewDownload(int $articleId) : int
     {
-        $factory = static::getService(Factory::class);
+        $factory = static::getFactory();
 
         $file =
             $factory->createFileEditor()

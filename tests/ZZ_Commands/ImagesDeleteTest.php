@@ -6,7 +6,6 @@ use App\Entity\Cms\Image as ImageEntity;
 use App\Repository\Cms\ImageRepository;
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\ImageEditor;
-use App\Service\Factory;
 use App\Service\User;
 use App\Tests\BaseT;
 use DateTimeImmutable;
@@ -158,7 +157,7 @@ class ImagesDeleteTest extends BaseT
         file_put_contents($tmpFile, $imagick->getImageBlob());
 
         $image =
-            static::getService(Factory::class)->createImageEditor()
+            static::getFactory()->createImageEditor()
                 ->createFromUploadedFile(
                     new UploadedFile($tmpFile, uniqid(self::FIXTURE_TITLE_PREFIX) . '.png', null, null, true /* test mode */)
                 );
@@ -180,7 +179,7 @@ class ImagesDeleteTest extends BaseT
 
     private function createArticleWith(ImageEditor $image) : ArticleEditor
     {
-        $factory = static::getService(Factory::class);
+        $factory = static::getFactory();
 
         $system  = $factory->createUser()->load(User::ID_SYSTEM);
 
