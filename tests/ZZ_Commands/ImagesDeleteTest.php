@@ -16,6 +16,8 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
+use function Symfony\Component\Clock\now;
+
 
 /**
  * ImagesDelete removes an orphan DELETE_ORPHANS_AFTER_MONTHS after it lost its last article (image.orphaned_at), at its
@@ -52,7 +54,7 @@ class ImagesDeleteTest extends BaseT
         $this->updateOrphanedAt();
         $orphanedAt = $this->getOrphanedAt($image);
         $this->assertNotNull($orphanedAt, "The image lost its last article: the run must date it");
-        $this->assertEqualsWithDelta(time(), $orphanedAt->getTimestamp(), 60, "The date must be the run's");
+        $this->assertEqualsWithDelta(now()->getTimestamp(), $orphanedAt->getTimestamp(), 60, "The date must be the run's");
 
         $this->createArticleWith($image);
         $this->updateOrphanedAt();
@@ -65,11 +67,11 @@ class ImagesDeleteTest extends BaseT
         $months = ImageRepository::DELETE_ORPHANS_AFTER_MONTHS;
 
         // last changed years ago, an orphan since the previous run: until 2026-11-19, deleted at once
-        $orphanedToday  = $this->uploadImage(updatedAt: new DateTimeImmutable('-3 years'), orphanedAt: new DateTimeImmutable('-2 hours'));
+        $orphanedToday  = $this->uploadImage(updatedAt: now('-3 years'), orphanedAt: now('-2 hours'));
         // last changed years ago, an orphan since less than a run: not dated yet
-        $notDatedYet    = $this->uploadImage(updatedAt: new DateTimeImmutable('-3 years'));
+        $notDatedYet    = $this->uploadImage(updatedAt: now('-3 years'));
         // its year is over
-        $due            = $this->uploadImage(orphanedAt: new DateTimeImmutable("-$months months -1 day"));
+        $due            = $this->uploadImage(orphanedAt: now("-$months months -1 day"));
 
         // Doctrine clears the ID of an entity it deletes
         [$orphanedTodayId, $notDatedYetId, $dueId] = [$orphanedToday->getId(), $notDatedYet->getId(), $due->getId()];
@@ -99,7 +101,7 @@ class ImagesDeleteTest extends BaseT
         $months = ImageRepository::DELETE_ORPHANS_AFTER_MONTHS;
 
         $notDatedYet    = $this->uploadImage();
-        $due            = $this->uploadImage(orphanedAt: new DateTimeImmutable("-$months months -1 day"));
+        $due            = $this->uploadImage(orphanedAt: now("-$months months -1 day"));
 
         $output = $this->runImagesDelete(['--dry-run' => true]);
 
@@ -120,8 +122,8 @@ class ImagesDeleteTest extends BaseT
     public function testTheOrphansAreListedByDeletionDate() : void
     {
         $notDatedYet    = $this->uploadImage();
-        $recent         = $this->uploadImage(orphanedAt: new DateTimeImmutable('-1 month'));
-        $oldest         = $this->uploadImage(orphanedAt: new DateTimeImmutable('-6 months'));
+        $recent         = $this->uploadImage(orphanedAt: now('-1 month'));
+        $oldest         = $this->uploadImage(orphanedAt: now('-6 months'));
 
         $arrExpectedIds = [$oldest->getId(), $recent->getId(), $notDatedYet->getId()];
         $arrListedIds   =

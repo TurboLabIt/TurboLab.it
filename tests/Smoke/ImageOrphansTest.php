@@ -19,6 +19,8 @@ use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+use function Symfony\Component\Clock\now;
+
 
 /**
  * "Immagini orfane" (/immagini/orfane) shows the images no article uses, which ImagesDelete removes a year after they
@@ -108,11 +110,11 @@ class ImageOrphansTest extends BaseT
 
         $arrOrphanedAt = [
             // goes in months
-            Image::ID_DEFAULT_SPOTLIGHT     => new DateTimeImmutable('-1 month'),
+            Image::ID_DEFAULT_SPOTLIGHT     => now('-1 month'),
             // goes in 10 days
-            Image::ID_404                   => new DateTimeImmutable('+10 days')->modify("-$months months"),
+            Image::ID_404                   => now('+10 days')->modify("-$months months"),
             // due: the next run deletes it
-            Image::ID_CHRISTMAS_SPOTLIGHT   => new DateTimeImmutable('-1 hour')->modify("-$months months"),
+            Image::ID_CHRISTMAS_SPOTLIGHT   => now('-1 hour')->modify("-$months months"),
         ];
 
         $crawler = $this->renderPage( array_keys($arrOrphanedAt), $arrOrphanedAt );
@@ -182,7 +184,7 @@ class ImageOrphansTest extends BaseT
     public function testAnOrphanNotDatedYetGetsItsWholeYear() : void
     {
         $months   = ImageRepository::DELETE_ORPHANS_AFTER_MONTHS;
-        $expected = fn() => ['text' => 'Cancellazione: ' . $this->formatDate( new DateTimeImmutable("+$months months") ), 'soon' => false];
+        $expected = fn() => ['text' => 'Cancellazione: ' . $this->formatDate( now("+$months months") ), 'soon' => false];
 
         // the date before and after: the page may be built across midnight
         $arrExpected    = [ $expected() ];

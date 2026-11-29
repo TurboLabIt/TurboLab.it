@@ -7,6 +7,8 @@ use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
+use function Symfony\Component\Clock\now;
+
 
 class InfoTest extends BaseT
 {
@@ -138,8 +140,8 @@ class InfoTest extends BaseT
     {
         $url =
             $this->generateUrl('app_calendar_events', [
-                'start' => new \DateTimeImmutable('first day of last month')->format('Y-m-d'),
-                'end'   => new \DateTimeImmutable('last day of last month')->format('Y-m-d')
+                'start' => now('first day of last month')->format('Y-m-d'),
+                'end'   => now('last day of last month')->format('Y-m-d')
             ]);
 
         $this->fetchHtml($url);
@@ -151,7 +153,7 @@ class InfoTest extends BaseT
         $url =
             $this->generateUrl('app_calendar_events', [
                 'start' => null,
-                'end'   => new \DateTimeImmutable('last day of last month')->format('Y-m-d')
+                'end'   => now('last day of last month')->format('Y-m-d')
             ]);
 
         $this->browse($url);
@@ -163,7 +165,7 @@ class InfoTest extends BaseT
     {
         $url =
             $this->generateUrl('app_calendar_events', [
-                'start' => new \DateTimeImmutable('first day of last month')->format('Y-m-d'),
+                'start' => now('first day of last month')->format('Y-m-d'),
                 'end'   => null
             ]);
 
@@ -177,7 +179,7 @@ class InfoTest extends BaseT
         $url =
             $this->generateUrl('app_calendar_events', [
                 'start' => 'bad-start-date',
-                'end'   => new \DateTimeImmutable('last day of last month')->format('Y-m-d')
+                'end'   => now('last day of last month')->format('Y-m-d')
             ]);
 
         $this->browse($url);
@@ -190,7 +192,7 @@ class InfoTest extends BaseT
     {
         $url =
             $this->generateUrl('app_calendar_events', [
-                'start' => new \DateTimeImmutable('first day of last month')->format('Y-m-d'),
+                'start' => now('first day of last month')->format('Y-m-d'),
                 'end'   => 'bad-end-date',
             ]);
 
@@ -203,8 +205,8 @@ class InfoTest extends BaseT
     {
         $url =
             $this->generateUrl('app_calendar_events', [
-                'start' => new \DateTimeImmutable('first day of last month')->modify('-2 months')->format('Y-m-d'),
-                'end'   => new \DateTimeImmutable('last day of last month')->format('Y-m-d')
+                'start' => now('first day of last month')->modify('-2 months')->format('Y-m-d'),
+                'end'   => now('last day of last month')->format('Y-m-d')
             ]);
 
         $this->browse($url);
@@ -216,8 +218,8 @@ class InfoTest extends BaseT
     {
         $url =
             $this->generateUrl('app_calendar_events', [
-                'start' => new \DateTimeImmutable('last day of last month')->format('Y-m-d'),
-                'end'   => new \DateTimeImmutable('first day of last month')->format('Y-m-d')
+                'start' => now('last day of last month')->format('Y-m-d'),
+                'end'   => now('first day of last month')->format('Y-m-d')
             ]);
 
         $this->browse($url);

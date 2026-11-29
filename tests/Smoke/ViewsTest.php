@@ -39,6 +39,7 @@ class ViewsTest extends BaseT
                 ) * 1440 / GREATEST(TIMESTAMPDIFF(MINUTE, published_at, NOW()), 1440) DESC, published_at DESC, id DESC
             ", [
                 'published' => PublishingStatus::PUBLISHED->value,
+                // PHP's own time, not Symfony's clock, as findTrending() binds it: the rest of both queries reads MySQL's clock
                 'daysAgo'   => new DateTimeImmutable("-$maxDaysAgo days")->format('Y-m-d H:i:s')
             ]);
 

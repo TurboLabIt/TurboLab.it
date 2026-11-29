@@ -7,6 +7,8 @@ use DOMDocument;
 use DOMXPath;
 use Symfony\Component\HttpFoundation\Request;
 
+use function Symfony\Component\Clock\now;
+
 
 /**
  * What search engines need to treat an article as news: structured data, large image previews
@@ -85,7 +87,7 @@ class SeoNewsTest extends BaseT
         $this->assertSame('urlset', $doc->documentElement->localName);
 
         // Google News ignores anything older than two days: the sitemap must not list it
-        $oldestAllowed = new DateTimeImmutable('-2 days -5 minutes');
+        $oldestAllowed = now('-2 days -5 minutes');
         foreach($xpath->query('//s:url') as $urlNode) {
 
             $this->assertNotEmpty($xpath->evaluate('string(s:loc)', $urlNode));
@@ -95,7 +97,7 @@ class SeoNewsTest extends BaseT
 
             $publishedAt = new DateTimeImmutable( $xpath->evaluate('string(news:news/news:publication_date)', $urlNode) );
             $this->assertGreaterThanOrEqual($oldestAllowed, $publishedAt);
-            $this->assertLessThanOrEqual(new DateTimeImmutable(), $publishedAt);
+            $this->assertLessThanOrEqual(now(), $publishedAt);
         }
     }
 

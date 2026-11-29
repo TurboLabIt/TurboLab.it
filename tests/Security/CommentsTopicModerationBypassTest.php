@@ -7,7 +7,8 @@ use App\Service\Cms\ArticleEditor;
 use App\Service\PhpBB\Topic;
 use App\Service\User;
 use App\Tests\BaseT;
-use DateTimeImmutable;
+
+use function Symfony\Component\Clock\now;
 
 
 /**
@@ -150,7 +151,7 @@ class CommentsTopicModerationBypassTest extends BaseT
                 ->setPublishingStatus($publishingStatus);
 
         if( $publishingStatus === PublishingStatus::PUBLISHED ) {
-            $article->setPublishedAt( new DateTimeImmutable() );
+            $article->setPublishedAt( now() );
         }
 
         foreach($arrAuthorIds as $authorId) {
