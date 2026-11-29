@@ -209,7 +209,8 @@ class ArticlePlanner
     }
 
 
-    protected function isBusinessDay(DateTimeImmutable $date) : bool
+    // public: the Christmas article says when the articles start again after the holidays (ChristmasArticleGenerator)
+    public function isBusinessDay(DateTimeImmutable $date) : bool
     {
         // saturday and sunday are NOT business days for TLI
         if( in_array($date->format('w'),  [6, 0]) ) {

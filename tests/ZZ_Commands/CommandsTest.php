@@ -1,7 +1,6 @@
 <?php
 namespace App\Tests\ZZ_Commands;
 
-use App\Command\ChristmasArticleGeneratorCommand;
 use App\Command\NewsletterSendCommand;
 use App\Command\ShareOnSocialCommand;
 use App\Command\SitemapGeneratorCommand;
@@ -36,14 +35,7 @@ class CommandsTest extends BaseT
     }
 
 
-    public function testChristmasArticleGeneratorCommand() : void
-    {
-        $command = static::getService(ChristmasArticleGeneratorCommand::class);
-        $result = $command->run( new ArrayInput([]), new ConsoleOutput() );
-        $this->assertEquals(ChristmasArticleGeneratorCommand::SUCCESS, $result);
-    }
-
-
-    // FilesNotFound runs in FilesNotFoundReportTest, which also checks what it writes: a second run here could meet it in
-    // another ParaTest worker, and a command finding its own lock taken fails with "already running in another process"
+    // a command with a test class of its own runs only there, where its behaviour is checked: a second run here could
+    // meet it in another ParaTest worker, and a command finding its own lock taken fails with "already running in
+    // another process"
 }

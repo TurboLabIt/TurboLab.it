@@ -9,6 +9,7 @@ use App\Repository\PhpBB\TopicRepository;
 use App\Repository\PhpBB\UserRepository;
 use App\Service\Cms\Article;
 use App\Service\Cms\ArticleEditor;
+use App\Service\Cms\ArticlePlanner;
 use App\Service\Cms\Image;
 use App\Service\Cms\Tag;
 use App\Service\Factory;
@@ -56,7 +57,7 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
         protected Environment $twig, protected User $articleAuthor, protected Tag $tagTli,
         protected ArticleEditorCollection $articleEditorCollection,
         protected Image $spotlight, protected ArticleEditor $articleEditor,
-        protected Newsletter $newsletter
+        protected Newsletter $newsletter, protected ArticlePlanner $articlePlanner
     )
     {
         $this->articlesNew      = $factory->createArticleCollection();
@@ -152,7 +153,7 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
         $this->fxOK("🥸 Author of the article loaded (" . $this->articleAuthor->getUsername() . ")");
 
         $this->articleJoinTli->load(Article::ID_HOW_TO_JOIN);
-        $this->fxOK("📖️ Newsletter article loaded (" . $this->articleNewsletter->getTitle() . ")");
+        $this->fxOK("📖️ How-to-join article loaded (" . $this->articleJoinTli->getTitle() . ")");
 
         $this->spotlight->load(Image::ID_CHRISTMAS_SPOTLIGHT);
         $this->fxOK("🖼️ Christmas spotlight loaded (" . $this->spotlight->getUrl(ImageSize::REG) . ")");
@@ -162,7 +163,6 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
         if( empty($this->articleEditor->getId()) ) {
 
             $this->fxInfo("Pre-existing article not found. Generating it now.");
-            $this->articleEditor->createCommentsTopicPlaceholder();
 
         } else {
 
@@ -176,7 +176,7 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
     protected function prepareWebArticle() : static
     {
         $contentsNewNum = $this->articlesNew->count() +  $this->newsNew->count();
-        $currentYear    = now()->format('Y');
+        $currentYear    = (int)now()->format('Y');
 
         $articleBody =
             $this->twig->render('events/christmas.html.twig', [
@@ -189,6 +189,7 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
                     'forumPostsNewNum'          => $this->forumPostRepository->countNewOfTheYear(),
                     'currentYear'               => $currentYear,
                     'nextYear'                  => $currentYear + 1,
+                    'publishingResumesOn'       => $this->getPublishingResumesOn($currentYear),
                     'usersNewNum'               => $this->usersNew->count(),
                     'usersTotalNum'             => $this->userRepository->countAllActive(),
                     'ForumNewUsersTopPosters'   => $this->usersNew->getTopPosters(),
@@ -211,14 +212,44 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
             ->addTag($this->tagTli, $this->articleAuthor)
             ->setFormat(ArticleFormat::ARTICLE)
             ->setBody($articleBody)
-            ->setPublishedAt( new DateTimeImmutable("$currentYear-12-23 00:00:00") )
+            ->setPublishedAt( $this->getPublishingDate($currentYear) )
             ->setPublishingStatus(PublishingStatus::PUBLISHED)
             ->excludeFromPeriodicUpdateList()
             ->save( $this->isNotDryRun(true) );
 
+        if( $this->isDryRun() ) {
+            return $this->fxWarning('The web article was NOT saved');
+        }
+
+        // after the save, as the editor does: before it, a new article has no ID, no author and isn't published yet, so it
+        // got no topic (the 2025 edition). On every run, so that an article left without one gets it
+        $this->articleEditor->createCommentsTopicPlaceholder()->save();
+
         return
-            $this->isNotDryRun()
-                ? $this->fxOK("Article saved: " . $this->articleEditor->getUrl())
-                : $this->fxWarning('The web article was NOT saved');
+            $this
+                ->fxOK("Article saved: " . $this->articleEditor->getUrl())
+                ->fxOK("💬 Comments: " . $this->articleEditor->getCommentsUrl());
+    }
+
+
+    protected function getPublishingDate(int $year) : DateTimeImmutable
+    {
+        return new DateTimeImmutable("$year-12-23 00:00:00");
+    }
+
+
+    /**
+     * The note at the top of the article: no new articles for the rest of its week, back on the first business day
+     * of the next one, as the editions since 2014 have said (2025: out on Tuesday the 23rd, back on Monday the 29th)
+     */
+    public function getPublishingResumesOn(int $year) : string
+    {
+        $date = $this->getPublishingDate($year)->modify('next monday');
+
+        while( !$this->articlePlanner->isBusinessDay($date) ) {
+            $date = $date->modify('+1 day');
+        }
+
+        return $this->dateMagician->intlFormat($date, 'EEEE d MMMM');
     }
 }
