@@ -235,8 +235,8 @@ class CommentTopicsUpdateTest extends BaseT
         $this->topic?->delete();
         $this->topic = null;
 
-        // the junctions (article_author) go by ON DELETE CASCADE; a run stopped half-way is swept by title
-        $this->getConnection()->executeStatement("DELETE FROM article WHERE title LIKE ?", [self::FIXTURE_TITLE_PREFIX . '%']);
+        // with their junctions and search documents; a run stopped half-way is swept by title
+        static::deleteTestArticles(self::FIXTURE_TITLE_PREFIX);
 
         parent::tearDown();
     }

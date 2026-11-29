@@ -34,6 +34,9 @@ class TagReplacementTest extends BaseT
     // replaced by Tag::ID_UNINSTALL in TagAggregatorCommand::BAD_TAGS
     const string REPLACED_TAG_TITLE = 'disinstallazioni';
 
+    // the articles a test built: the search index isn't in the transaction, so their documents go in tearDown()
+    private array $arrArticlesToUnindex = [];
+
 
     public static function searchTermProvider() : array
     {
@@ -230,6 +233,9 @@ class TagReplacementTest extends BaseT
             $connection->rollBack();
         }
 
+        static::unindexArticles($this->arrArticlesToUnindex);
+        $this->arrArticlesToUnindex = [];
+
         parent::tearDown();
     }
 
@@ -265,6 +271,9 @@ class TagReplacementTest extends BaseT
         foreach($arrTags as $tag) {
             $article->addTag($tag, $author);
         }
+
+        // before the save: the search index takes it then, outside the transaction
+        $this->arrArticlesToUnindex[] = $article->getEntity();
 
         return $article->save()->getId();
     }

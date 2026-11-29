@@ -30,6 +30,9 @@ class FilesToArticlesReportTest extends BaseT
 {
     private const string FIXTURE_TITLE_PREFIX = 'tli-test-files-to-articles-';
 
+    // the articles a test built: the search index isn't in the transaction, so their documents go in tearDown()
+    private array $arrArticlesToUnindex = [];
+
 
     public function testADownloadAttachedAndNotLinkedIsListedAndKept() : void
     {
@@ -148,6 +151,9 @@ class FilesToArticlesReportTest extends BaseT
             $connection->rollBack();
         }
 
+        static::unindexArticles($this->arrArticlesToUnindex);
+        $this->arrArticlesToUnindex = [];
+
         parent::tearDown();
     }
 
@@ -166,6 +172,9 @@ class FilesToArticlesReportTest extends BaseT
                 ->addAuthor( static::getUser() );
 
         $article->getEntity()->setBody($body);
+
+        // before the save: the search index takes it then, outside the transaction
+        $this->arrArticlesToUnindex[] = $article->getEntity();
 
         return $article->save();
     }

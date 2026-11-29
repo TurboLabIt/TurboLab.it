@@ -19,7 +19,9 @@ use App\Service\User;
 use App\Entity\PhpBB\User as UserEntity;
 use App\ServiceCollection\Cms\ArticleCollection;
 use App\ServiceCollection\Cms\TagCollection;
+use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\ORM\EntityManagerInterface;
+use Meilisearch\Bundle\SearchManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 use Symfony\Component\DomCrawler\Crawler;
@@ -182,6 +184,42 @@ abstract class BaseT extends WebTestCase
         $entity = static::getEntityManager()->find(ArticleEntity::class, $articleId);
         if( $entity !== null ) {
             static::getFactory()->createArticleEditor($entity)->delete();
+        }
+    }
+
+
+    /**
+     * A test's articles, deleted in SQL: those of $arrIds and those whose title starts with $titlePrefix (a run stopped
+     * half-way leaves its own), with their junctions (ON DELETE CASCADE) and their search documents, which a DELETE in
+     * SQL leaves behind. Found with a plain SELECT, which locks nothing, then deleted by ID: a DELETE … WHERE title LIKE
+     * locks a range of the title index, past the fixtures, and InnoDB rolled back the open transaction of a class
+     * running at the same time (TagReplacementTest) to break the deadlock
+     */
+    protected static function deleteTestArticles(string $titlePrefix, array $arrIds = []) : void
+    {
+        $entityManager  = static::getEntityManager();
+        $connection     = $entityManager->getConnection();
+
+        $arrFound   = $connection->fetchFirstColumn("SELECT id FROM article WHERE title LIKE ?", [$titlePrefix . '%']);
+        $arrIds     = array_values( array_unique( array_map(intval(...), [...$arrIds, ...$arrFound]) ) );
+        if( empty($arrIds) ) {
+            return;
+        }
+
+        static::unindexArticles( $entityManager->getRepository(ArticleEntity::class)->findBy(['id' => $arrIds]) );
+        $connection->executeStatement("DELETE FROM article WHERE id IN (?)", [$arrIds], [ArrayParameterType::INTEGER]);
+    }
+
+
+    /**
+     * The search documents of a test's articles: the index takes an article at each save, outside the database, so
+     * neither a rollback nor a DELETE in SQL removes it. An entity no save reached (no ID) has none
+     */
+    protected static function unindexArticles(array $arrEntities) : void
+    {
+        $arrSaved = array_values( array_filter($arrEntities, fn(ArticleEntity $entity) => $entity->getId() !== null) );
+        if( !empty($arrSaved) ) {
+            static::getService(SearchManagerInterface::class)->remove($arrSaved);
         }
     }
     //</editor-fold>

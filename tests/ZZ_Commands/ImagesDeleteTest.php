@@ -5,6 +5,7 @@ use App\Command\ImagesDeleteCommand;
 use App\Entity\Cms\Image as ImageEntity;
 use App\Enum\ArticleFormat;
 use App\Enum\ImageFormat;
+use App\Enum\PublishingStatus;
 use App\Repository\Cms\ImageRepository;
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\ImageEditor;
@@ -207,6 +208,8 @@ class ImagesDeleteTest extends BaseT
             $factory->createArticleEditor()
                 ->setTitle( uniqid(self::FIXTURE_TITLE_PREFIX) )
                 ->setFormat(ArticleFormat::ARTICLE)
+                // not a draft: AuthorTest takes System's latest draft, and would load it while this class deletes it
+                ->setPublishingStatus(PublishingStatus::KO)
                 ->addAuthor($system)
                 ->addImage($image, $system)
                 ->save();

@@ -184,16 +184,9 @@ class ArticleNewCsrfTest extends BaseT
     {
         $conn = $this->getConnection();
 
-        if( !empty($this->createdArticleId) ) {
-            // junction rows (article_author, article_tag, ...) go away via ON DELETE CASCADE
-            $conn->executeStatement("DELETE FROM article WHERE id = ?", [$this->createdArticleId]);
-        }
-
-        // a FAILED run can create a draft before the failing assertion (e.g. a POST that should have been
-        // rejected goes through instead): sweep by title so red runs don't leak rows
-        $conn->executeStatement(
-            "DELETE FROM article WHERE title LIKE 'Test anti-regressione CSRF numero 56%'"
-        );
+        // with their junctions and search documents. A FAILED run can create a draft before the failing assertion
+        // (e.g. a POST that should have been rejected goes through instead): swept by title so red runs don't leak rows
+        static::deleteTestArticles('Test anti-regressione CSRF numero 56', array_filter([$this->createdArticleId]));
 
         $conn->executeStatement(
             "DELETE FROM " . $this->forumTable('sessions') . " WHERE session_id = ?", [self::FAKE_PHPBB_SID]

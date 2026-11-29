@@ -260,14 +260,9 @@ class ArticleNewSponsorFormatTest extends BaseT
     {
         $conn = $this->getConnection();
 
-        foreach($this->arrCreatedArticleIds as $articleId) {
-            // junction rows (article_author, article_tag, ...) go away via ON DELETE CASCADE
-            $conn->executeStatement("DELETE FROM article WHERE id = ?", [$articleId]);
-        }
-
-        // a FAILED run can create an article before the failing assertion (e.g. a POST that should have been
-        // rejected goes through instead): sweep by title so red runs don't leak rows
-        $conn->executeStatement("DELETE FROM article WHERE title LIKE ?", [self::TITLE_PREFIX . '%']);
+        // with their junctions and search documents. A FAILED run can create an article before the failing assertion
+        // (e.g. a POST that should have been rejected goes through instead): swept by title so red runs don't leak rows
+        static::deleteTestArticles(self::TITLE_PREFIX, $this->arrCreatedArticleIds);
 
         foreach($this->arrForgedUserIds as $userId) {
 

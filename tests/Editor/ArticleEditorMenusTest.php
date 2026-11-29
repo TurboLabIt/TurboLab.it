@@ -319,12 +319,8 @@ class ArticleEditorMenusTest extends BaseT
     {
         $conn = $this->getConnection();
 
-        // junction rows (article_author...) go away via ON DELETE CASCADE; a run stopped half-way is swept by title
-        foreach($this->arrArticleIds as $articleId) {
-            $conn->executeStatement("DELETE FROM article WHERE id = ?", [$articleId]);
-        }
-
-        $conn->executeStatement("DELETE FROM article WHERE title LIKE ?", [self::FIXTURE_TITLE_PREFIX . '%']);
+        // with their junctions and search documents; a run stopped half-way is swept by title
+        static::deleteTestArticles(self::FIXTURE_TITLE_PREFIX, $this->arrArticleIds);
 
         foreach($this->arrForgedUserIds as $userId) {
 
