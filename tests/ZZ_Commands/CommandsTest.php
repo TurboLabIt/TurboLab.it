@@ -2,7 +2,6 @@
 namespace App\Tests\ZZ_Commands;
 
 use App\Command\ChristmasArticleGeneratorCommand;
-use App\Command\FilesNotFoundCommand;
 use App\Command\NewsletterSendCommand;
 use App\Command\ShareOnSocialCommand;
 use App\Command\SitemapGeneratorCommand;
@@ -45,10 +44,6 @@ class CommandsTest extends BaseT
     }
 
 
-    public function testFilesNotFoundCommand() : void
-    {
-        $command = static::getService(FilesNotFoundCommand::class);
-        $result = $command->run( new ArrayInput([]), new ConsoleOutput() );
-        $this->assertEquals(FilesNotFoundCommand::SUCCESS, $result);
-    }
+    // FilesNotFound runs in FilesNotFoundReportTest, which also checks what it writes: a second run here could meet it in
+    // another ParaTest worker, and a command finding its own lock taken fails with "already running in another process"
 }
