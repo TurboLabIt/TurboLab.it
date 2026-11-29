@@ -67,7 +67,13 @@ class UrlGenerator
         $arrUrlComponents = parse_url($urlCandidate);
         $urlDomain = $arrUrlComponents["host"] ?? null;
 
-        return empty($urlDomain) || in_array($urlDomain, static::INTERNAL_DOMAINS);
+        if( empty($urlDomain) ) {
+            return true;
+        }
+
+        // a host has no case, and "www." is the same site: www.turbolab.it answers with a 301 to turbolab.it
+        $urlDomain = preg_replace('/^www\./', '', mb_strtolower($urlDomain));
+        return in_array($urlDomain, static::INTERNAL_DOMAINS);
     }
 
 
@@ -75,5 +81,34 @@ class UrlGenerator
     {
         $arrUrlComponents = parse_url($url);
         return $arrUrlComponents["path"] ?? null;
+    }
+
+
+    // the path a link leads to: "." and ".." resolved, as the browser does (RFC 3986); a "/" at the end makes no
+    // difference ("/scarica/5/" answers with a 301 to "/scarica/5"), nor a repeated one. A relative path ("5", "../5")
+    // depends on the page it's on: it's left as it is
+    protected function normalizePath(?string $path) : ?string
+    {
+        if( $path === null || !str_starts_with($path, '/') ) {
+            return $path;
+        }
+
+        $arrSegments = [];
+        foreach( explode('/', $path) as $segment ) {
+
+            if( $segment === '.' ) {
+                continue;
+            }
+
+            if( $segment === '..' ) {
+                array_pop($arrSegments);
+                continue;
+            }
+
+            $arrSegments[] = $segment;
+        }
+
+        $arrSegments = array_filter($arrSegments, fn($segment) => $segment !== '');
+        return '/' . implode('/', $arrSegments);
     }
 }

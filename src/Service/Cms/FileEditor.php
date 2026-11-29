@@ -322,8 +322,9 @@ class FileEditor extends File
     #[\Override]
     public function setEntity(?FileEntity $entity = null): static
     {
+        // the entity it now holds: for a null argument, a new one (File::setEntity())
         parent::setEntity($entity);
-        $this->previousFilePath = empty( $entity->getId() ) ? null : $this->getOriginalFilePath();
+        $this->previousFilePath = empty( $this->entity->getId() ) ? null : $this->getOriginalFilePath();
 
         return $this;
     }

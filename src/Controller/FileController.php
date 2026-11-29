@@ -6,6 +6,7 @@ use App\Service\Cms\File;
 use App\Service\FrontendHelper;
 use App\ServiceCollection\Cms\FileCollection;
 use DateTimeImmutable;
+use Symfony\Component\HttpFoundation\HeaderUtils;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
@@ -35,6 +36,13 @@ class FileController extends BaseController
 
     protected function xSendFile(File $file) : Response
     {
+        // RFC 6266: "filename*" with the name as it is (accents included), "filename" in ASCII for the clients that can't
+        // read it. A name in ASCII goes alone, quoted only when it needs it: filename=setup.exe
+        $contentDisposition =
+            HeaderUtils::makeDisposition(
+                HeaderUtils::DISPOSITION_ATTACHMENT, $file->getUserPerceivedFileName(), $file->getUserPerceivedFileNameAscii()
+            );
+
         $webserverSoftware = $_SERVER['SERVER_SOFTWARE'] ?? '';
         if( stripos( $webserverSoftware, 'nginx') === false ) {
 
@@ -44,7 +52,7 @@ class FileController extends BaseController
                 'Content-Type' => $file->getMimeType()
             ]);
 
-            $response->headers->set('Content-Disposition', 'attachment; filename="' . $file->getUserPerceivedFileName() . '"');
+            $response->headers->set('Content-Disposition', $contentDisposition);
             $response->headers->set('x-tli-file', 'no-xsendfile');
 
             return $response;
@@ -58,7 +66,7 @@ class FileController extends BaseController
                 'Content-Type' => $file->getMimeType()
             ]);
 
-        $response->headers->set('Content-Disposition', 'attachment; filename="' . $file->getUserPerceivedFileName() . '"');
+        $response->headers->set('Content-Disposition', $contentDisposition);
 
         // https://stackoverflow.com/a/44323940/1204976
         $xSendPath = $file->getXSendPath();

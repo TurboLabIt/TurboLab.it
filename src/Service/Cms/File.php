@@ -10,6 +10,7 @@ use App\Service\HtmlProcessorBase;
 use App\Trait\AuthorableTrait;
 use App\Trait\VisitableServiceTrait;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Component\String\UnicodeString;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
 
 
@@ -297,14 +298,38 @@ class File extends BaseCmsService
 
         $fileTitle = HtmlProcessorBase::decode($fileTitle);
 
-        // Remove anything which isn't a word, whitespace, number or any of the following caracters -_~,;[]().
-        $fileName = mb_ereg_replace("([^\w\s\d\-_~,;\[\]\(\).])", ' ', $fileTitle);
-        $fileName = trim($fileName);
-        $fileName = preg_replace('/\s+/', ' ', $fileName);
-        $fileName = trim($fileName);
-
+        $fileName = static::sanitizeFileName($fileTitle);
         $fileName .= "." . $format;
         return $fileName;
+    }
+
+
+    // the same name in ASCII ("Velocità" ➡ "Velocita"), for the clients that can't read the UTF-8 one: the "filename"
+    // beside "filename*" in Content-Disposition (RFC 6266). ascii() spells a few letters with a symbol ("?" for one it
+    // can't spell, "'" for an aleph): they go as the title's symbols do
+    public function getUserPerceivedFileNameAscii() : string
+    {
+        $fileName   = $this->getUserPerceivedFileName();
+        $extension  = "." . $this->getFormat();
+        $fileName   = static::sanitizeFileName( new UnicodeString($fileName)->ascii()->toString() );
+
+        // no title left (letters it can only spell with "?"), or no extension: ascii() returns what it had done so far
+        // when ICU fails on the rest ("𱎧ゞ", an ideograph ICU doesn't know and a kana repeat mark). The name on disk then
+        if( $fileName === $extension || !str_ends_with($fileName, $extension) ) {
+            return $this->getId() . $extension;
+        }
+
+        return $fileName;
+    }
+
+
+    protected static function sanitizeFileName(string $fileName) : string
+    {
+        // Remove anything which isn't a word, whitespace, number or any of the following characters -_~,;[]().
+        $fileName = mb_ereg_replace("([^\w\s\d\-_~,;\[\]\(\).])", ' ', $fileName);
+        $fileName = trim($fileName);
+        $fileName = preg_replace('/\s+/', ' ', $fileName);
+        return trim($fileName);
     }
 
 

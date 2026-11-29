@@ -21,7 +21,7 @@ class FileUrlGenerator extends UrlGenerator
             return false;
         }
 
-        $urlPath = $this->removeDomainFromUrl($urlCandidate);
+        $urlPath = $this->normalizePath( $this->removeDomainFromUrl($urlCandidate) );
         if( empty($urlPath) ) {
             return false;
         }
@@ -38,7 +38,8 @@ class FileUrlGenerator extends UrlGenerator
             return null;
         }
 
-        $url = $this->removeDomainFromUrl($url) ?? '';
+        // the same address however it is written: "/scarica/123/", "/./scarica/123", "//scarica/123"
+        $url = $this->normalizePath( $this->removeDomainFromUrl($url) ) ?? '';
 
         $arrMatches = [];
         $match = preg_match('/^\/scarica\/([1-9][0-9]*)$/', $url, $arrMatches);

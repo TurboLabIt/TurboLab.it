@@ -20,6 +20,8 @@ class FileSearchTest extends BaseT
 {
     private const string FIXTURE_TITLE_PREFIX = 'tli-test-file-search-';
 
+    private const string REFUSED_MESSAGE = "Questo è l'indirizzo di un Download di TurboLab.it, non di un file esterno.";
+
     private ?int $fileId = null;
 
 
@@ -83,6 +85,22 @@ class FileSearchTest extends BaseT
     }
 
 
+    public function testFoundByItsAddressHoweverItIsWritten() : void
+    {
+        $file   = $this->createExternalFile( uniqid(self::FIXTURE_TITLE_PREFIX), 'https://example.com/' . uniqid() . '.zip' );
+        $fileId = $file->getId();
+
+        foreach( self::addressSpellings($fileId) as $address ) {
+
+            $this->assertSame( $fileId, array_key_first( $this->search($address) ), "«{$address}» must find the Download, first" );
+
+            $matches = static::getFactory()->createFileCollection()->loadByEquivalentUrl($address);
+            $this->assertSame( [$fileId], array_map(fn($match) => $match->getId(), iterator_to_array($matches, false) ),
+                "«{$address}» pasted in the modal must be that Download («Usa questo»), not a new external one" );
+        }
+    }
+
+
     public function testItsAddressIsNeverAnExternalSource() : void
     {
         $file       = $this->createExternalFile( uniqid(self::FIXTURE_TITLE_PREFIX), 'https://example.com/' . uniqid() . '.zip' );
@@ -99,6 +117,33 @@ class FileSearchTest extends BaseT
             fn() => $this->reload( $file->getId() )->replaceWithUrl($ownUrl),
             "A Download replaced with its own address would redirect to itself"
         );
+    }
+
+
+    // "www." and capitals in the host, a "/" at the end or repeated, a "." segment: each one used to get through
+    public function testItsAddressIsNeverAnExternalSourceHoweverItIsWritten() : void
+    {
+        $file = $this->createExternalFile( uniqid(self::FIXTURE_TITLE_PREFIX), 'https://example.com/' . uniqid() . '.zip' );
+
+        foreach( self::addressSpellings(PHP_INT_MAX) as $missingAddress ) {
+
+            $this->assertRefused(
+                fn() => static::getFactory()->createFileEditor()
+                    ->createFromUrl($missingAddress, uniqid(self::FIXTURE_TITLE_PREFIX), 'zip'),
+                "«{$missingAddress}» must not become a new external Download"
+            );
+        }
+
+        foreach( self::addressSpellings( $file->getId() ) as $ownAddress ) {
+
+            $this->assertRefused(
+                fn() => $this->reload( $file->getId() )->replaceWithUrl($ownAddress),
+                "A Download replaced with its own address («{$ownAddress}») would redirect to itself"
+            );
+        }
+
+        $this->assertStringStartsWith( 'https://example.com/', $this->reload( $file->getId() )->getExternalDownloadUrl(),
+            "A refused replacement changes nothing" );
     }
 
 
@@ -149,6 +194,21 @@ class FileSearchTest extends BaseT
         try { $fxAction(); } catch(BadRequestHttpException $ex) { $exception = $ex; }
 
         $this->assertInstanceOf(BadRequestHttpException::class, $exception, $message);
+        $this->assertSame( self::REFUSED_MESSAGE, $exception->getMessage(), $message );
+    }
+
+
+    // the same address however it's written: the site answers them all, but "//scarica/123" (a 404)
+    private static function addressSpellings(int $fileId) : array
+    {
+        return [
+            "https://www.turbolab.it/scarica/$fileId",
+            "https://TurboLab.it/scarica/$fileId",
+            "https://turbolab.it/scarica/$fileId/",
+            "https://turbolab.it/./scarica/$fileId",
+            "https://turbolab.it//scarica/$fileId",
+            "/scarica/$fileId/",
+        ];
     }
 
 

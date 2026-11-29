@@ -31,6 +31,18 @@ class FileLinkStorageTest extends BaseT
             ['http://turbolab.it/scarica/7', 7],
             ['https://dev0.turbolab.it/scarica/101', 101],
             ['/scarica/105', 105],
+            // the same address however it's written: "www.", capitals in the host, a "/" at the end or repeated,
+            // "." and ".." segments. Each one was a new external Download pointing to one of ours
+            ['https://www.turbolab.it/scarica/123', 123],
+            ['https://TurboLab.it/scarica/123', 123],
+            ['HTTPS://WWW.TURBOLAB.IT/scarica/123', 123],
+            ['https://turbolab.it/scarica/123/', 123],
+            ['https://turbolab.it/./scarica/123', 123],
+            ['https://turbolab.it/scarica/./123', 123],
+            ['https://turbolab.it/altro/../scarica/123', 123],
+            ['https://turbolab.it//scarica/123', 123],
+            ['https://turbolab.it/scarica//123', 123],
+            ['/scarica/123/', 123],
         ];
     }
 
@@ -55,6 +67,12 @@ class FileLinkStorageTest extends BaseT
             ['https://turbolab.it/scarica/12/altro'],
             ['https://turbolab.it/scarica/da-controllare'],
             ['https://example.com/scarica/12'],
+            ['https://www.example.com/scarica/12'],
+            ['https://turbolab.it.example.com/scarica/12'],
+            ['https://wwwturbolab.it/scarica/12'],
+            ['https://turbolab.it/scarica/12/..'],
+            // relative: it depends on the page it's on
+            ['scarica/12'],
         ];
     }
 
@@ -92,5 +110,29 @@ class FileLinkStorageTest extends BaseT
 
         $this->assertStringNotContainsString('/scarica/', $stored, 'A file link was stored as a raw URL');
         $this->assertStringNotContainsString('==###file::id::50###==', $stored, 'The link to file 1050 was re-pointed to file 50');
+    }
+
+
+    public function testBodyLinksBecomeFilePlaceholdersHoweverTheAddressIsWritten() : void
+    {
+        static::loginAsSystem();
+
+        $editor = static::getFactory()->createArticleEditor();
+
+        $editor
+            ->setTitle('File link spelling probe ' . bin2hex(random_bytes(4)))
+            ->setBody(
+                '<p><strong>» Download:</strong> <a href="https://www.turbolab.it/scarica/5">uno</a></p>' .
+                '<p><strong>» Download:</strong> <a href="https://TurboLab.it/scarica/105/">due</a></p>' .
+                '<p><strong>» Download:</strong> <a href="https://turbolab.it/./scarica/1050">tre</a></p>'
+            );
+
+        $stored = (string)$editor->getBody();
+
+        foreach([5, 105, 1050] as $fileId) {
+            $this->assertStringContainsString('href="==###file::id::' . $fileId . '###=="', $stored);
+        }
+
+        $this->assertStringNotContainsString('/scarica/', $stored, 'A file link was stored as a raw URL');
     }
 }
