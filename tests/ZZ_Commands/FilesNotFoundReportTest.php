@@ -12,10 +12,9 @@ use TurboLabIt\BaseCommand\Service\ProjectDir;
 
 
 /**
- * "File mancanti su database" (/scarica/da-controllare) lists the files on disk that no Download points to, each with
- * its last change: the page prints the text FilesNotFound writes in var/files-missing-on-database.json as it is. It was
- * written in UTC, 1-2 hours behind Italian time, since DateTimeImmutable::createFromTimestamp() gives a +00:00 date
- * (2026-11-29)
+ * FilesNotFound writes the two lists of /scarica/da-controllare that compare the Downloads with the files on disk, and
+ * nothing else: var/files-missing-on-filesystem.json and var/files-missing-on-database.json. The page prints their text
+ * as it is
  */
 class FilesNotFoundReportTest extends BaseT
 {
@@ -24,6 +23,11 @@ class FilesNotFoundReportTest extends BaseT
     private ?string $strayFilePath = null;
 
 
+    /**
+     * "File mancanti su database" lists the files on disk that no Download points to, each with its last change. It was
+     * written in UTC, 1-2 hours behind Italian time, since DateTimeImmutable::createFromTimestamp() gives a +00:00 date
+     * (2026-11-29)
+     */
     public function testAFileNoDownloadPointsToIsListedWithItsLastChangeInItalianTime() : void
     {
         $projectDir = static::getService(ProjectDir::class);
@@ -50,14 +54,67 @@ class FilesNotFoundReportTest extends BaseT
     }
 
 
+    /**
+     * scripts/uploaded-assets-maintenance.sh hands its arguments to all its commands, and FilesNotFound had no --dry-run:
+     * a dry run of the script stopped it with 'The "--dry-run" option does not exist.' (2026-11-29). The Download
+     * without its file lives in a transaction rolled back after the test
+     */
+    public function testADryRunListsAndWritesNothing() : void
+    {
+        $projectDir = static::getService(ProjectDir::class);
+        static::getEntityManager()->getConnection()->beginTransaction();
+
+        // one item for each list: a file on disk no Download points to, a Download whose file isn't on disk
+        $this->strayFilePath =
+            $projectDir->getVarDir(File::UPLOADED_FILES_FOLDER_NAME) . uniqid(self::FIXTURE_FILE_PREFIX) . '.txt';
+
+        file_put_contents($this->strayFilePath, 'No Download points to this file');
+
+        $download =
+            static::getFactory()->createFileEditor()
+                ->setTitle( uniqid(self::FIXTURE_FILE_PREFIX) )
+                ->setFormat('zip')
+                ->setHash( md5( uniqid() ) )
+                ->save();
+
+        $arrListPaths = [
+            $projectDir->getVarDirFromFilePath(File::MISSING_ON_FILESYSTEM_FILE_NAME),
+            $projectDir->getVarDirFromFilePath(File::MISSING_ON_DATABASE_FILE_NAME),
+        ];
+
+        $arrListsBefore = array_map($this->readFile(...), $arrListPaths);
+
+        $output = new BufferedOutput();
+        $result = static::getService(FilesNotFoundCommand::class)->run(new ArrayInput(['--dry-run' => true]), $output);
+        $text   = $output->fetch();
+        $this->assertSame(FilesNotFoundCommand::SUCCESS, $result, $text);
+
+        $this->assertSame($arrListsBefore, array_map($this->readFile(...), $arrListPaths), "A dry run must write neither list");
+        $this->assertStringContainsString($this->strayFilePath, $text, "A dry run must show the files no Download points to");
+        $this->assertStringContainsString($download->getTitle(), $text, "A dry run must show the Downloads whose file is missing");
+    }
+
+
     #[\Override]
     protected function tearDown() : void
     {
+        $connection = static::getEntityManager()->getConnection();
+
+        while( $connection->isTransactionActive() ) {
+            $connection->rollBack();
+        }
+
         if( !empty($this->strayFilePath) && file_exists($this->strayFilePath) ) {
             unlink($this->strayFilePath);
         }
 
         $this->strayFilePath = null;
         parent::tearDown();
+    }
+
+
+    private function readFile(string $filePath) : ?string
+    {
+        return is_file($filePath) ? (string)file_get_contents($filePath) : null;
     }
 }

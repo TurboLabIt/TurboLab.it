@@ -5,6 +5,7 @@ use App\Entity\Cms\ArticleFile;
 use App\Repository\Cms\ArticleFileRepository;
 use App\Service\Cms\Article;
 use App\Service\Cms\File;
+use App\Service\Factory;
 use App\Service\HtmlProcessorForDisplay;
 use App\Service\User;
 use App\ServiceCollection\Cms\ArticleCollection;
@@ -19,6 +20,9 @@ use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
 
 
+/**
+ * 📚 https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/downloadable-files.md
+ */
 #[AsCommand(
     name: 'FilesToArticles',
     description: 'Attach each Download to the articles linking it, list unlinked attachments'
@@ -26,21 +30,20 @@ use TurboLabIt\BaseCommand\Service\ProjectDir;
 class FilesToArticlesCommand extends AbstractBaseCommand
 {
     #[\Override]
-    protected bool $allowDryRunOpt      = true;
-    protected array $arrArticleMap      = [];
-    protected array $arrDeletedJunctions= [];
-    protected array $arrNewJunctions    = [];
-    protected array $arrFilesNotFound   = [];
-    protected string $filePath;
+    protected bool $allowDryRunOpt          = true;
+    protected array $arrArticleMap          = [];
+    protected array $arrUnlinkedJunctions   = [];
+    protected array $arrNewJunctions        = [];
+    protected array $arrFilesNotFound       = [];
+    protected ?User $systemUser             = null;
 
     use CommandTrait;
 
 
     public function __construct(
         protected ArticleCollection $articles, protected FileCollection $files,
-        protected ArticleFileRepository $articleFileRepository, protected HtmlProcessorForDisplay $htmlProcessor,
-        protected EntityManagerInterface $entityManager, protected ProjectDir $projectDir,
-        protected UrlGeneratorInterface $urlGenerator
+        protected ArticleFileRepository $articleFileRepository, protected EntityManagerInterface $entityManager,
+        protected ProjectDir $projectDir, protected UrlGeneratorInterface $urlGenerator, protected Factory $factory
     )
     {
         parent::__construct();
@@ -49,6 +52,9 @@ class FilesToArticlesCommand extends AbstractBaseCommand
 
     public function __invoke(OutputInterface $output) : int
     {
+        // a dry run attaches nothing and writes no list: its output says what a real run would do
+        $isDryRun = $this->isDryRun();
+
         $this->loadAllArticles($this->articles);
 
         $this->fxTitle("🔬 Scanning each article text to determine which files it actually uses....");
@@ -61,51 +67,63 @@ class FilesToArticlesCommand extends AbstractBaseCommand
                 ->articleFileRepository->getAllComplete();
 
         $junctionsNum = count($junctions);
-        $this->fxOK("##$junctionsNum## junctions(s) loaded");
+        $this->fxOK("##$junctionsNum## junction(s) loaded");
 
         $this->loadAllFiles($this->files);
 
-        $this->fxTitle("🚮 Deleting unused junctions....");
-        $this->processItems($junctions, $this->deleteOneJunctionIfUnused(...));
+        $this->fxTitle("🔎 Listing the attached files their article doesn't link....");
+        $this->processItems($junctions, $this->listOneJunctionIfUnlinked(...));
 
-        $this->fxTitle("📄 Storing deleted junctions to file....");
-        $this->filePath = $this->projectDir->getVarDirFromFilePath(File::ATTACHED_BUT_UNUSED_FILE_NAME);
-        $this
-            ->storeDeletedJunctionsToFile()
-            ->fxOK('OK! ##' . $this->filePath . '##');
+        $this->fxTitle("📄 Storing the list of attached but unlinked files....");
+        if($isDryRun) {
+
+            $this->fxInfo("Skipped: a dry run writes no list");
+
+        } else {
+
+            $filePath = $this->projectDir->getVarDirFromFilePath(File::ATTACHED_BUT_UNUSED_FILE_NAME);
+            $this
+                ->storeUnlinkedJunctionsToFile($filePath)
+                ->fxOK("OK! ##$filePath##");
+        }
 
 
-        $this->fxTitle("🆕 Creating new junctions....");
+        $this->fxTitle("🆕 Creating new junctions" . ($isDryRun ? " (dry run: none is created)" : "") . "....");
         $this->processItems($this->arrArticleMap, $this->createNewJunction(...));
 
 
         $this->fxTitle("💾 Persisting....");
-        if( $this->isNotDryRun() ) {
+        if($isDryRun) {
+
+            $this->fxInfo("Skipped: a dry run attaches nothing");
+
+        } else {
+
             $this->entityManager->flush();
         }
 
 
-        $this->fxTitle("📊 Deleted junction(s)...");
-        if( !empty($this->arrDeletedJunctions) ) {
+        $this->fxTitle("📊 Attached file(s) their article doesn't link...");
+        if( !empty($this->arrUnlinkedJunctions) ) {
 
-            usort($this->arrDeletedJunctions, fn(array $arr1, array $arr2) => $arr1["articleId"] <=> $arr2["articleId"]);
+            usort($this->arrUnlinkedJunctions, fn(array $arr1, array $arr2) => $arr1["articleId"] <=> $arr2["articleId"]);
 
-            $arrDeletedJunctionsForReport =
+            $arrUnlinkedJunctionsForReport =
                 array_map(
-                    fn($item) => array_intersect_key($item, array_flip(['articleUrl', 'fileUrl', 'authors'])), $this->arrDeletedJunctions
+                    fn($item) => array_intersect_key($item, array_flip(['articleUrl', 'fileUrl', 'authors'])), $this->arrUnlinkedJunctions
                 );
 
             new Table($output)
                 ->setHeaders(['Art. URL', 'File URL', 'Author(s)'])
-                ->setRows($arrDeletedJunctionsForReport)
+                ->setRows($arrUnlinkedJunctionsForReport)
                 ->render();
         }
 
-        $deletedJunctionsNum = count($this->arrDeletedJunctions);
-        $this->fxOK("##$deletedJunctionsNum## junctions(s) deleted");
+        $unlinkedJunctionsNum = count($this->arrUnlinkedJunctions);
+        $this->fxOK("##$unlinkedJunctionsNum## attached file(s) not linked in their article: listed, not detached (#101)");
 
 
-        $this->fxTitle("📊 Created junction(s)...");
+        $this->fxTitle($isDryRun ? "📊 Junction(s) a real run would create..." : "📊 Created junction(s)...");
         if( !empty($this->arrNewJunctions) ) {
 
             usort($this->arrNewJunctions, fn(array $arr1, array $arr2) => $arr1["articleId"] <=> $arr2["articleId"]);
@@ -122,7 +140,7 @@ class FilesToArticlesCommand extends AbstractBaseCommand
         }
 
         $createdJunctionsNum = count($this->arrNewJunctions);
-        $this->fxOK("##$createdJunctionsNum## junctions(s) created");
+        $this->fxOK("##$createdJunctionsNum## junction(s) " . ($isDryRun ? "would be created" : "created"));
 
 
         $this->fxTitle("⚠️ File(s) not found...");
@@ -141,8 +159,8 @@ class FilesToArticlesCommand extends AbstractBaseCommand
                 ->render();
         }
 
-        $createdJunctionsNum = count($this->arrFilesNotFound);
-        $this->fxOK("##$createdJunctionsNum## file(s) not found");
+        $filesNotFoundNum = count($this->arrFilesNotFound);
+        $this->fxOK("##$filesNotFoundNum## file(s) not found");
 
 
         $this
@@ -193,7 +211,7 @@ class FilesToArticlesCommand extends AbstractBaseCommand
     }
 
 
-    protected function deleteOneJunctionIfUnused(int $key, ArticleFile $junction) : static
+    protected function listOneJunctionIfUnlinked(int $key, ArticleFile $junction) : static
     {
         $article    = $junction->getArticle();
         $articleId  = $article->getId();
@@ -225,7 +243,7 @@ class FilesToArticlesCommand extends AbstractBaseCommand
 
         // it's attached, but not linked
         $junctionId = $junction->getId();
-        $this->arrDeletedJunctions[$junctionId] = [
+        $this->arrUnlinkedJunctions[$junctionId] = [
             'articleId'     => $articleId,
             'fileId'        => $fileId,
             'articleUrl'    => $articleService->getShortUrl(),
@@ -239,13 +257,13 @@ class FilesToArticlesCommand extends AbstractBaseCommand
                 continue;
             }
 
-            $this->arrDeletedJunctions[$junctionId]['authors'] .=
-                !empty($this->arrDeletedJunctions[$junctionId]['authors']) ? ', ' : '';
+            $this->arrUnlinkedJunctions[$junctionId]['authors'] .=
+                !empty($this->arrUnlinkedJunctions[$junctionId]['authors']) ? ', ' : '';
 
-            $this->arrDeletedJunctions[$junctionId]['authors'] .= $author->getUsername();
+            $this->arrUnlinkedJunctions[$junctionId]['authors'] .= $author->getUsername();
         }
 
-        // temporary disabled https://github.com/TurboLabIt/TurboLab.it/issues/101
+        // the junction is listed, never deleted: disabled since https://github.com/TurboLabIt/TurboLab.it/issues/101
         // (if it comes back: a grace period like the images' one, on the delete only, never on the list above)
         //$this->articleFileRepository->delete($junction, false);
 
@@ -267,10 +285,10 @@ class FilesToArticlesCommand extends AbstractBaseCommand
     }
 
 
-    protected function storeDeletedJunctionsToFile() : static
+    protected function storeUnlinkedJunctionsToFile(string $filePath) : static
     {
         $arrDataSource = [];
-        foreach($this->arrDeletedJunctions as $item) {
+        foreach($this->arrUnlinkedJunctions as $item) {
 
             $articleId  = $item['articleId'];
 
@@ -321,7 +339,7 @@ class FilesToArticlesCommand extends AbstractBaseCommand
         }
 
 
-        file_put_contents($this->filePath, json_encode($arrDataToWrite, JSON_PRETTY_PRINT) );
+        file_put_contents($filePath, json_encode($arrDataToWrite, JSON_PRETTY_PRINT) );
 
         return $this;
     }
@@ -355,17 +373,22 @@ class FilesToArticlesCommand extends AbstractBaseCommand
 
             $this->arrNewJunctions[] = $logEntry;
 
-            $authors        = $file->getAuthors();
-            $authorEntity   = array_first($authors)->getEntity();
+            // the junction's user is who attached the file (in the editor: whoever adds it, or saves the text linking it).
+            // Nobody did, here: the text links it and this command attaches it. Not the Download's first author, who may
+            // have nothing to do with this article, or not exist at all (some old external Downloads have none)
+            $systemUser = $this->systemUser ??= $this->factory->createUser()->load(User::ID_SYSTEM);
 
             $newJunction =
                 new ArticleFile()
                     ->setArticle($article->getEntity())
                     ->setFile($file->getEntity())
-                    ->setUser($authorEntity)
+                    ->setUser( $systemUser->getEntity() )
                     ->setRanking(0);
 
-            $this->articleFileRepository->save($newJunction, false);
+            // silent: __invoke() already said it's a dry run, not once per junction
+            if( $this->isNotDryRun(true) ) {
+                $this->articleFileRepository->save($newJunction, false);
+            }
         }
 
         return $this;

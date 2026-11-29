@@ -41,7 +41,7 @@ LOG_PATH=/var/www/turbolab.it/var/log/cron_
 ## every hour: run the cleaner
 7 * * * * root bash ${SCRIPT_DIR}cleaner.sh >> ${LOG_PATH}cleaner.sh.log 2>&1
 
-## every xx hours: attach+remove images|files to articles, delete unused images|files
+## every 3 hours: attach images and Downloads to the articles linking them, remove old unused image junctions, delete expired orphan images, check the Downloads
 3 */3 * * * root bash ${SCRIPT_DIR}uploaded-assets-maintenance.sh >> ${LOG_PATH}uploaded-assets-maintenance.sh.log 2>&1
 
 ## every night: tag aggregator

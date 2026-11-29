@@ -1,48 +1,49 @@
 <?php
 namespace App\Command;
 
-use App\Repository\Cms\ArticleFileRepository;
 use App\Service\Cms\File;
-use App\Service\HtmlProcessorForDisplay;
-use App\ServiceCollection\Cms\ArticleCollection;
 use App\ServiceCollection\Cms\FileCollection;
 use App\Trait\CommandTrait;
 use DateTimeImmutable;
 use DateTimeZone;
-use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Helper\Table;
+use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
 
 
+/**
+ * 📚 https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/downloadable-files.md
+ */
 #[AsCommand(name: 'FilesNotFound', description: 'List the files missing on disk or in the database')]
 class FilesNotFoundCommand extends AbstractBaseCommand
 {
-    protected string $filesUploadDir                = '';
-    protected array $arrFilesOnFilesystem           = [];
-    protected array $arrFilesByPath                 = [];
-    protected array $arrMissingOnFilesystem         = [];
-    protected array $arrMissingOnDatabase           = [];
-    protected string $filePathMissingOnFilesystem   = '';
-    protected string $filePathMissingOnDatabase     = '';
+    #[\Override]
+    protected bool $allowDryRunOpt          = true;
+    protected string $filesUploadDir        = '';
+    protected array $arrFilesOnFilesystem   = [];
+    protected array $arrFilesByPath         = [];
+    protected array $arrMissingOnFilesystem = [];
+    protected array $arrMissingOnDatabase   = [];
 
     use CommandTrait;
 
 
     public function __construct(
-        protected ArticleCollection $articles, protected FileCollection $files,
-        protected ArticleFileRepository $articleFileRepository, protected HtmlProcessorForDisplay $htmlProcessor,
-        protected EntityManagerInterface $entityManager, protected ProjectDir $projectDir,
-        protected UrlGeneratorInterface $urlGenerator
+        protected FileCollection $files, protected ProjectDir $projectDir, protected UrlGeneratorInterface $urlGenerator
     )
     {
         parent::__construct();
     }
 
 
-    public function __invoke() : int
+    public function __invoke(OutputInterface $output) : int
     {
+        // the two lists are all this command writes: a dry run shows them and writes neither
+        $isDryRun = $this->isDryRun();
+
         $this->loadAllFiles($this->files);
 
         $this->fxTitle('🔍 Scanning the file system...');
@@ -58,14 +59,26 @@ class FilesNotFoundCommand extends AbstractBaseCommand
         $this->fxTitle("🔬 Matching each database entity with its file....");
         $this->processItems($this->files, $this->matchEntitiesToFilesystem(...));
 
-        $missingOnFilesystemNum = count($this->arrMissingOnFilesystem);
+        $arrMissingOnFilesystem = $this->buildMissingOnFilesystemList();
+
+        $this->fxTitle("📊 File(s) missing on disk...");
+        if( !empty($arrMissingOnFilesystem) ) {
+
+            $arrRows = [];
+            foreach($arrMissingOnFilesystem as $fileId => $item) {
+                $arrRows[] = [$fileId, $item['title'], $item['url']];
+            }
+
+            new Table($output)
+                ->setHeaders(['File ID', 'Title', 'File URL'])
+                ->setRows($arrRows)
+                ->render();
+        }
+
+        $missingOnFilesystemNum = count($arrMissingOnFilesystem);
         $this->fxWarning("##$missingOnFilesystemNum## file(s) missing on disk");
 
-        $this->fxTitle("📄 Storing missing file to json....");
-        $this->filePathMissingOnFilesystem = $this->projectDir->getVarDirFromFilePath(File::MISSING_ON_FILESYSTEM_FILE_NAME);
-        $this
-            ->storeMissingOnFilesystem()
-            ->fxOK('OK! ##' . $this->filePathMissingOnFilesystem . '##');
+        $this->storeList(File::MISSING_ON_FILESYSTEM_FILE_NAME, $arrMissingOnFilesystem, $isDryRun);
 
 
         $this
@@ -75,11 +88,21 @@ class FilesNotFoundCommand extends AbstractBaseCommand
         $this->fxTitle("🔬 Matching each file with its database entity....");
         $this->processItems($this->arrFilesOnFilesystem, $this->matchFilesystemToEntities(...));
 
-        $this->fxTitle("📄 Storing missing file to json....");
-        $this->filePathMissingOnDatabase = $this->projectDir->getVarDirFromFilePath(File::MISSING_ON_DATABASE_FILE_NAME);
-        $this
-            ->storeMissingOnDatabase()
-            ->fxOK('OK! ##' . $this->filePathMissingOnDatabase . '##');
+        $arrMissingOnDatabase = $this->buildMissingOnDatabaseList();
+
+        $this->fxTitle("📊 File(s) missing on database...");
+        if( !empty($arrMissingOnDatabase) ) {
+
+            new Table($output)
+                ->setHeaders(['File path', 'Last modified'])
+                ->setRows( array_map(fn(array $item) => [$item['filepath'], $item['lastModified']], $arrMissingOnDatabase) )
+                ->render();
+        }
+
+        $missingOnDatabaseNum = count($arrMissingOnDatabase);
+        $this->fxWarning("##$missingOnDatabaseNum## file(s) missing on database");
+
+        $this->storeList(File::MISSING_ON_DATABASE_FILE_NAME, $arrMissingOnDatabase, $isDryRun);
 
 
         $this
@@ -123,7 +146,7 @@ class FilesNotFoundCommand extends AbstractBaseCommand
     }
 
 
-    protected function storeMissingOnFilesystem() : static
+    protected function buildMissingOnFilesystemList() : array
     {
         usort($this->arrMissingOnFilesystem, fn(File $file1, File $file2) => $file2->getUpdatedAt() <=>  $file1->getUpdatedAt());
 
@@ -169,10 +192,7 @@ class FilesNotFoundCommand extends AbstractBaseCommand
             }
         }
 
-
-        file_put_contents($this->filePathMissingOnFilesystem, json_encode($arrDataSource, JSON_PRETTY_PRINT) );
-
-        return $this;
+        return $arrDataSource;
     }
 
 
@@ -203,7 +223,7 @@ class FilesNotFoundCommand extends AbstractBaseCommand
     }
 
 
-    protected function storeMissingOnDatabase() : static
+    protected function buildMissingOnDatabaseList() : array
     {
         usort($this->arrMissingOnDatabase, fn(string $filepath1, string $filepath2) => filemtime($filepath2) <=>  filemtime($filepath1));
 
@@ -222,8 +242,21 @@ class FilesNotFoundCommand extends AbstractBaseCommand
             ];
         }
 
-        file_put_contents($this->filePathMissingOnDatabase, json_encode($arrDataSource, JSON_PRETTY_PRINT) );
+        return $arrDataSource;
+    }
 
-        return $this;
+
+    protected function storeList(string $fileName, array $arrList, bool $isDryRun) : static
+    {
+        $this->fxTitle("📄 Storing the list to json....");
+
+        if($isDryRun) {
+            return $this->fxInfo("Skipped: a dry run writes no list");
+        }
+
+        $filePath = $this->projectDir->getVarDirFromFilePath($fileName);
+        file_put_contents($filePath, json_encode($arrList, JSON_PRETTY_PRINT) );
+
+        return $this->fxOK("OK! ##$filePath##");
     }
 }
