@@ -99,7 +99,7 @@ class EmailBounceManagerCommand extends AbstractBaseCommand
         }
 
         //
-        $this->displayRecapSection('Bogus (ignored) addresses', $this->arrAddressesFromBogus);
+        $this->displayRecapSection('Address(es) to re-subscribe (refused for the content, not the address)', $this->arrAddressesFromBogus);
         if( $this->isNotDryRun() ) {
             $this->userRepository
                 ->updateSubscriptions($this->arrAddressesFromBogus, true, false);
