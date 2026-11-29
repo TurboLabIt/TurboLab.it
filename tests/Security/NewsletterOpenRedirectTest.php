@@ -42,8 +42,6 @@ class NewsletterOpenRedirectTest extends TestCase
     /**
      * Malicious `url` values that must be refused with HTTP 400 — the guard rejects them before parse_url().
      * Each is the RAW (decoded) value; the test percent-encodes it into the query string.
-     *
-     * @return array<string, array{0:string}>
      */
     public static function maliciousUrlProvider() : array
     {

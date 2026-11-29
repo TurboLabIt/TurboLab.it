@@ -4,6 +4,7 @@ namespace App\Tests\Smoke;
 use App\Service\Cms\Tag;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 
 class TagTest extends BaseT
@@ -56,25 +57,10 @@ class TagTest extends BaseT
     }
 
 
-    public static function tagsToTestThoroughlyProvider() : array
-    {
-        return
-            [
-                // 👀 https://turbolab.it/turbolab.it-1
-                [
-                    "id"            => 1,
-                    "tagTitle"      => "TurboLab.it",
-                ],
-                // 👀 https://turbolab.it/windows-10
-                [
-                    "id"            => 10,
-                    "tagTitle"      => "Windows",
-                ],
-            ];
-    }
-
-
-    #[DataProvider('tagsToTestThoroughlyProvider')]
+    // 👀 https://turbolab.it/turbolab.it-1
+    #[TestWith(["id" => 1, "tagTitle" => "TurboLab.it"])]
+    // 👀 https://turbolab.it/windows-10
+    #[TestWith(["id" => 10, "tagTitle" => "Windows"])]
     public function testSpecialTags(int $id, string $tagTitle) : void
     {
         $tag = static::getTag($id);

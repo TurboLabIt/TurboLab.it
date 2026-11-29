@@ -2,8 +2,7 @@
 namespace App\Tests\Smoke;
 
 use App\Tests\BaseT;
-use Generator;
-use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpFoundation\Response;
@@ -11,15 +10,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 class FeedTest extends BaseT
 {
-    public static function feedToTestProvider()  : Generator
-    {
-        yield from [
-            ['/feed'], ['/feed/nuovi-finiti'], ['/feed/fullfeed']
-        ];
-    }
-
-
-    #[DataProvider('feedToTestProvider')]
+    #[TestWith(['/feed'])]
+    #[TestWith(['/feed/nuovi-finiti'])]
+    #[TestWith(['/feed/fullfeed'])]
     public function testOpenAllFeeds(string $url) : void
     {
         $errorMessage = "Failing URL: " . $url;

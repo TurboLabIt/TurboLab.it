@@ -1,7 +1,6 @@
 <?php
 namespace App\Tests\Editor;
 
-use App\Service\Cms\ArticleEditor;
 use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -79,8 +78,7 @@ class FineTypographyNormalizationTest extends BaseT
     {
         $probe = bin2hex(random_bytes(4));
 
-        /** @var ArticleEditor $editor */
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
         $editor
             ->setTitle("Typo probe $probe la CPU $fineForm quella nuova $fineForm va")
             ->setBody("<p>La CPU $fineForm quella nuova $fineForm va</p>");
@@ -289,8 +287,7 @@ class FineTypographyNormalizationTest extends BaseT
     {
         $probe = bin2hex(random_bytes(4));
 
-        /** @var ArticleEditor $editor */
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
         $editor
             ->setTitle("$input $probe")
             ->setBody("<p>$input</p>");
@@ -337,8 +334,7 @@ class FineTypographyNormalizationTest extends BaseT
     {
         $probe = bin2hex(random_bytes(4));
 
-        /** @var ArticleEditor $editor */
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
         $editor
             ->setTitle("$input $probe")
             ->setBody("<p>$input</p>");

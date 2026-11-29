@@ -23,7 +23,6 @@ class ImageUploadGifTest extends BaseT
     const int RED   = ImageFixtures::RED;
     const int BLUE  = ImageFixtures::BLUE;
 
-    /** @var string[] */
     private array $tmpFiles = [];
     private ?string $previousBuildFormat = null;
 

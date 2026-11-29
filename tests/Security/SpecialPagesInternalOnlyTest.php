@@ -184,7 +184,7 @@ class SpecialPagesInternalOnlyTest extends TestCase
     // data providers
     // ---------------------------------------------------------------------------------------------------------
 
-    /** Every discovered special-page URL, unioned with the known-scripts floor. @return array<string,array{string}> */
+    /** Every discovered special-page URL, unioned with the known-scripts floor. */
     public static function directSpecialPageUrlProvider() : array
     {
         $urls = array_unique( array_merge(self::discoverSpecialPageUrls(), self::KNOWN_DIRECT_PATHS) );
@@ -199,7 +199,6 @@ class SpecialPagesInternalOnlyTest extends TestCase
     }
 
 
-    /** @return array<string,array{string}> */
     public static function designatedRewriteProvider() : array
     {
         $cases = [];
@@ -211,7 +210,6 @@ class SpecialPagesInternalOnlyTest extends TestCase
     }
 
 
-    /** @return array<string,array{string}> */
     public static function bypassVariantProvider() : array
     {
         $variants = [
@@ -243,8 +241,6 @@ class SpecialPagesInternalOnlyTest extends TestCase
     /**
      * Enumerate every *.php under public/special-pages/ and map it to its direct URL path, e.g.
      * public/special-pages/includes/00_begin.php ➡ /special-pages/includes/00_begin.php.
-     *
-     * @return list<string>
      */
     private static function discoverSpecialPageUrls() : array
     {
@@ -258,9 +254,8 @@ class SpecialPagesInternalOnlyTest extends TestCase
         );
 
         $urls = [];
-        /** @var SplFileInfo $file */
         foreach( $iterator as $file ) {
-            if( !$file->isFile() || strtolower($file->getExtension()) !== 'php' ) {
+            if( !$file instanceof SplFileInfo || !$file->isFile() || strtolower($file->getExtension()) !== 'php' ) {
                 continue;
             }
 

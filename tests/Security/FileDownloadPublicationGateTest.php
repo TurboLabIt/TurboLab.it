@@ -113,9 +113,7 @@ class FileDownloadPublicationGateTest extends BaseT
 
     //<editor-fold defaultstate="collapsed" desc="*** 2️⃣ File::isVisitable(): visibility is inherited ***">
 
-    /**
-     * @return array<string, array{0:array<int>, 1:bool}> label => [attached article statuses, expected]
-     */
+    /** label => [attached article statuses, expected] */
     public static function visibilityProvider() : array
     {
         return [

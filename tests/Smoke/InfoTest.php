@@ -3,23 +3,15 @@ namespace App\Tests\Smoke;
 
 use App\Service\GoogleAnalytics;
 use App\Tests\BaseT;
-use Generator;
-use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 
 class InfoTest extends BaseT
 {
-    public static function infoRouteProvider() : Generator
-    {
-        yield from [
-            ['app_info'], ['app_calendar']
-        ];
-    }
-
-
-    #[DataProvider('infoRouteProvider')]
+    #[TestWith(['app_info'])]
+    #[TestWith(['app_calendar'])]
     public function testInfoPageOK(string $route) : void
     {
         $url = $this->generateUrl($route);
@@ -90,8 +82,7 @@ class InfoTest extends BaseT
             $url = $baseUrl . '?days=' . $days;
             $this->browse($url);
             $this->assertResponseIsSuccessful("AJAX failed for days=$days at $url");
-            $this->assertStringStartsWith('application/json', (string)static::$client->getResponse()->headers->get('content-type'),
-                "Wrong content-type for days=$days");
+            $this->assertResponseHeaderSame('content-type', 'application/json', "Wrong content-type for days=$days");
 
             $payload = json_decode((string)static::$client->getResponse()->getContent(), true);
             $this->assertIsArray($payload, "Invalid JSON for days=$days");

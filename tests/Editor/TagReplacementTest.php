@@ -112,11 +112,5 @@ class TagReplacementTest extends BaseT
 
 
     protected function assertTagIds(array $arrExpectedIds, ArticleEditor $articleEditor) : void
-    {
-        $arrIds = array_keys( $articleEditor->getTags() );
-        sort($arrIds);
-        sort($arrExpectedIds);
-
-        $this->assertSame($arrExpectedIds, $arrIds);
-    }
+        { $this->assertArraysHaveIdenticalValuesIgnoringOrder($arrExpectedIds, array_keys( $articleEditor->getTags() )); }
 }

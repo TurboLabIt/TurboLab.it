@@ -148,10 +148,9 @@ class IssueTest extends BaseT
         static::bootAnonymousClient();
 
         static::$client->request('POST', $this->newIssueUrl(), ['postId' => static::findWritableCommentPostId()]);
-        $response = static::$client->getResponse();
 
-        $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode());
-        $this->assertStringContainsStringIgnoringCase('login', $response->getContent());
+        $this->assertResponseStatusCodeSame(Response::HTTP_FORBIDDEN);
+        $this->assertStringContainsStringIgnoringCase('login', static::$client->getResponse()->getContent());
     }
     //</editor-fold>
 
@@ -216,11 +215,11 @@ class IssueTest extends BaseT
         static::addSystemGuideVisit();
         $author = static::currentAuthor();
 
+        $this->expectException(NotFoundHttpException::class);
+        $this->expectExceptionMessageIsOrContains('Post not found');
+
         try {
             static::issueService()->createFromForumPostId(999999999, $author, '127.0.0.1');
-            $this->fail('A non-existent post should have been rejected');
-        } catch(NotFoundHttpException $ex) {
-            $this->assertStringContainsString('Post not found', $ex->getMessage());
         } finally {
             static::clearSystemGuideVisits();
         }
@@ -233,11 +232,11 @@ class IssueTest extends BaseT
         static::addSystemGuideVisit();
         $author = static::currentAuthor();
 
+        $this->expectException(BadRequestHttpException::class);
+        $this->expectExceptionMessageIsOrContains('Bad post ID');
+
         try {
             static::issueService()->createFromForumPostId(0, $author, '127.0.0.1');
-            $this->fail('An invalid post id should have been rejected');
-        } catch(BadRequestHttpException $ex) {
-            $this->assertStringContainsString('Bad post ID', $ex->getMessage());
         } finally {
             static::clearSystemGuideVisits();
         }

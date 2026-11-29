@@ -1,9 +1,6 @@
 <?php
 namespace App\Tests\Editor;
 
-use App\Service\Cms\ArticleEditor;
-use App\Service\Cms\FileUrlGenerator;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -41,8 +38,7 @@ class FileLinkStorageTest extends BaseT
     #[DataProvider('fileUrlProvider')]
     public function testEveryFileIdIsExtracted(string $url, int $expectedId) : void
     {
-        /** @var FileUrlGenerator $fileUrlGenerator */
-        $fileUrlGenerator = static::getService(FileUrlGenerator::class);
+        $fileUrlGenerator = static::getFactory()->getFileUrlGenerator();
 
         $this->assertSame($expectedId, $fileUrlGenerator->extractIdFromUrl($url), "Wrong file id extracted from $url");
         $this->assertTrue($fileUrlGenerator->isUrl($url), "isUrl() and extractIdFromUrl() disagree on $url");
@@ -66,8 +62,7 @@ class FileLinkStorageTest extends BaseT
     #[DataProvider('notAFileUrlProvider')]
     public function testNonFileUrlsAreIgnored(string $url) : void
     {
-        /** @var FileUrlGenerator $fileUrlGenerator */
-        $fileUrlGenerator = static::getService(FileUrlGenerator::class);
+        $fileUrlGenerator = static::getFactory()->getFileUrlGenerator();
 
         $this->assertNull($fileUrlGenerator->extractIdFromUrl($url), "$url is not a link to a file");
         $this->assertFalse($fileUrlGenerator->isUrl($url), "isUrl() and extractIdFromUrl() disagree on $url");
@@ -79,8 +74,7 @@ class FileLinkStorageTest extends BaseT
         // setBody() attaches the linked files to the article, as the current user
         static::loginAsSystem();
 
-        /** @var ArticleEditor $editor */
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
 
         $editor
             ->setTitle('File link probe ' . bin2hex(random_bytes(4)))

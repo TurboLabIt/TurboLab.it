@@ -30,7 +30,6 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
  */
 class ImageUploadAnimationLimitsTest extends BaseT
 {
-    /** @var string[] */
     private array $tmpFiles = [];
 
 
@@ -66,7 +65,7 @@ class ImageUploadAnimationLimitsTest extends BaseT
             }
         }
 
-        $gibs = fn(string $name) : int => (int)preg_replace('/GiB$/', '', $arrLimits[$name] ?? '0') * 1024 ** 3;
+        $gibs = fn(string $name) : int => preg_match('/^(\d+)GiB$/', $arrLimits[$name] ?? '', $arrMatch) ? (int)$arrMatch[1] * 1024 ** 3 : 0;
 
         // ~13 MB of RAM per megapixel (measured) = ~13 bytes per pixel
         $budgetBytes = Image::ANIMATED_PIXEL_BUDGET * 13;
@@ -106,19 +105,21 @@ class ImageUploadAnimationLimitsTest extends BaseT
     public static function otherFormatsProvider() : array
     {
         return [
-            'APNG declaring too many frames'        => ['png',  ImageFixtures::apng(30, 20, Image::ANIMATED_FRAMES_MAX + 1, [[0, 0, 30, 20]])],
-            'APNG frame outside the canvas'         => ['png',  ImageFixtures::apng(30, 20, 2, [[0, 0, 30, 20], [20, 0, 30, 20]])],
-            'animated WebP, too wide'               => ['webp', ImageFixtures::webp(Image::RESOLUTION_MAX_ANIMATED + 2, 10, array_fill(0, 2, [0, 0, 10, 10]))],
-            'AVIF sequence, too many frames'        => ['avif', ImageFixtures::avifSequence(16, 16, Image::ANIMATED_FRAMES_MAX + 1)],
-            'AVIF sequence, over the pixel budget'  => ['avif', ImageFixtures::avifSequence(4096, 4096, 24)],
+            'APNG declaring too many frames'        => ['png',  ImageFixtures::apng(30, 20, Image::ANIMATED_FRAMES_MAX + 1, [[0, 0, 30, 20]]), 'troppi fotogrammi'],
+            'APNG frame outside the canvas'         => ['png',  ImageFixtures::apng(30, 20, 2, [[0, 0, 30, 20], [20, 0, 30, 20]]), 'malformata'],
+            'animated WebP, too wide'               => ['webp', ImageFixtures::webp(Image::RESOLUTION_MAX_ANIMATED + 2, 10, array_fill(0, 2, [0, 0, 10, 10])), 'troppo grande'],
+            'AVIF sequence, too many frames'        => ['avif', ImageFixtures::avifSequence(16, 16, Image::ANIMATED_FRAMES_MAX + 1), 'troppi fotogrammi'],
+            'AVIF sequence, over the pixel budget'  => ['avif', ImageFixtures::avifSequence(4096, 4096, 24), 'troppo pesante'],
         ];
     }
 
 
     #[DataProvider('otherFormatsProvider')]
-    public function testOtherFormatsAreRejected(string $format, string $bytes) : void
+    public function testOtherFormatsAreRejected(string $format, string $bytes, string $reason) : void
     {
         $this->expectException(UnprocessableEntityHttpException::class);
+        // ...and for the expected reason, not by another check
+        $this->expectExceptionMessageIsOrContains($reason);
         $this->assertWithinAnimationLimits($bytes, $format);
     }
 

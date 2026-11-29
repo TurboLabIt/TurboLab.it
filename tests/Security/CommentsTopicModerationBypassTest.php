@@ -186,7 +186,7 @@ class CommentsTopicModerationBypassTest extends BaseT
         $arrRows = $this->selectAuthors('user_id = :userId', ['userId' => $userId]);
         $this->assertNotEmpty($arrRows, "User $userId is not an active user");
 
-        return reset($arrRows);
+        return array_first($arrRows);
     }
 
 
@@ -232,7 +232,7 @@ class CommentsTopicModerationBypassTest extends BaseT
             );
         }
 
-        return (int)reset($arrRows)['user_id'];
+        return (int)array_first($arrRows)['user_id'];
     }
 
 

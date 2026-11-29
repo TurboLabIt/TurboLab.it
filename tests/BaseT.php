@@ -69,6 +69,8 @@ abstract class BaseT extends WebTestCase
 
     protected static function getEntityManager() : EntityManagerInterface { return static::getService('doctrine.orm.entity_manager'); }
 
+    protected static function getFactory() : Factory { return static::getService(Factory::class); }
+
 
     protected static function loginAsSystem() : void { static::loginAs(User::ID_SYSTEM); }
 
@@ -94,19 +96,19 @@ abstract class BaseT extends WebTestCase
 
     protected static function getArticle(int $articleId = Article::ID_QUALITY_TEST) : Article
     {
-        return static::getService(Factory::class)->createArticle()->load($articleId);
+        return static::getFactory()->createArticle()->load($articleId);
     }
 
 
     protected static function getArticleEditor(int $articleId = Article::ID_QUALITY_TEST) : ArticleEditor
     {
-        return static::getService(Factory::class)->createArticleEditor()->load($articleId);
+        return static::getFactory()->createArticleEditor()->load($articleId);
     }
 
 
     protected static function getArticleCollection() : ArticleCollection
     {
-        return static::getService(Factory::class)->createArticleCollection();
+        return static::getFactory()->createArticleCollection();
     }
 
 
@@ -126,25 +128,25 @@ abstract class BaseT extends WebTestCase
 
     protected static function getTag(int $tagId = Tag::ID_DEFAULT_TAG) : Tag
     {
-        return static::getService(Factory::class)->createTag()->load($tagId);
+        return static::getFactory()->createTag()->load($tagId);
     }
 
 
     protected static function getTagCollection() : TagCollection
     {
-        return static::getService(Factory::class)->createTagCollection();
+        return static::getFactory()->createTagCollection();
     }
 
 
     protected static function getUser(int $userId = User::ID_TESTER) : User
     {
-        return static::getService(Factory::class)->createUser()->load($userId);
+        return static::getFactory()->createUser()->load($userId);
     }
 
 
     protected static function getFile(int $fileId = File::ID_LOGO) : File
     {
-        return static::getService(Factory::class)->createFile()->load($fileId);
+        return static::getFactory()->createFile()->load($fileId);
     }
     //</editor-fold>
 
@@ -364,8 +366,7 @@ abstract class BaseT extends WebTestCase
                 // article
             } elseif( static::getService(ArticleUrlGenerator::class)->isUrl($href) ) {
 
-                /** @var ArticleUrlGenerator $articleUrlGenerator */
-                $articleUrlGenerator    = static::getService(ArticleUrlGenerator::class);
+                $articleUrlGenerator    = static::getFactory()->getArticleUrlGenerator();
                 $articleId              = $articleUrlGenerator->extractIdFromUrl($href);
                 $shortUrlPath           = $articleUrlGenerator->generateShortUrlFromId($articleId, UrlGeneratorInterface::ABSOLUTE_PATH);
 

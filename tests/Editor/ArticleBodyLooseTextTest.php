@@ -2,7 +2,6 @@
 namespace App\Tests\Editor;
 
 use App\Service\Cms\ArticleEditor;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -73,8 +72,7 @@ class ArticleBodyLooseTextTest extends BaseT
 
         $displayed = $this->createArticleStoredAs($storedBody)->getBodyForDisplay();
 
-        /** @var ArticleEditor $editor */
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
         $editor
             ->setTitle('Loose text probe ' . bin2hex(random_bytes(4)))
             ->setBody($displayed);
@@ -90,8 +88,7 @@ class ArticleBodyLooseTextTest extends BaseT
 
     protected function createArticleStoredAs(string $body) : ArticleEditor
     {
-        /** @var ArticleEditor $article */
-        $article = static::getService(Factory::class)->createArticleEditor();
+        $article = static::getFactory()->createArticleEditor();
         $article->getEntity()->setBody($body);
         return $article;
     }

@@ -98,9 +98,8 @@ class ArticleNewCsrfTest extends BaseT
             'firewall is still stateless and that login-time and refresh-time roles still match'
         );
 
-        $this->assertTrue(
-            $response->isRedirect(),
-            'The valid-token POST did not redirect to the new article (got HTTP ' . $response->getStatusCode() . ')'
+        $this->assertResponseRedirects(
+            message: 'The valid-token POST did not redirect to the new article (got HTTP ' . $response->getStatusCode() . ')'
         );
 
         // capture the created draft id (URL ends with -{articleId}) for cleanup

@@ -13,7 +13,7 @@ abstract class EmailBaseT extends BaseT
     {
         $actualFrom = $email->getFrom();
         $this->assertCount(1, $actualFrom);
-        $actualFrom = reset($actualFrom);
+        $actualFrom = array_first($actualFrom);
 
         $this->assertEqualsIgnoringCase( $currentUser->getUsername(), $actualFrom->getName() );
         $this->assertEqualsIgnoringCase( $this->getUser(User::ID_DEFAULT_ADMIN)->getEmail(), $actualFrom->getAddress() );
@@ -32,8 +32,9 @@ abstract class EmailBaseT extends BaseT
         $this->assertSameSize($arrExpectedRecipients, $arrActualRecipients);
         $numOk = 0;
 
-        /** @var User $user */
         foreach($arrExpectedRecipients as $user) {
+
+            $this->assertInstanceOf(User::class, $user);
 
             $userName   = $user->getUsername();
             $userEmail  = $user->getEmail();
@@ -61,7 +62,7 @@ abstract class EmailBaseT extends BaseT
     {
         $arrCC = $email->getCc();
         $this->assertCount(1, $arrCC);
-        $ccAddress = reset($arrCC);
+        $ccAddress = array_first($arrCC);
 
         $this->assertEqualsIgnoringCase( $currentUser->getUsername(), $ccAddress->getName() );
         $this->assertEqualsIgnoringCase( $currentUser->getEmail(), $ccAddress->getAddress() );

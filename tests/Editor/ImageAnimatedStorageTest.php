@@ -1,9 +1,7 @@
 <?php
 namespace App\Tests\Editor;
 
-use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\Image;
-use App\Service\Factory;
 use App\Tests\BaseT;
 
 
@@ -39,8 +37,7 @@ class ImageAnimatedStorageTest extends BaseT
 
     public function testEverySizeOfAnAnimatedUrlBecomesAPlaceholder() : void
     {
-        $arrAnimated = array_filter(static::getArticle()->getImagesInUse(), fn(Image $image) => $image->canBeBuiltAnimated());
-        $image = reset($arrAnimated);
+        $image = array_find(static::getArticle()->getImagesInUse(), fn(Image $image) => $image->canBeBuiltAnimated());
         $this->assertInstanceOf(Image::class, $image);
 
         foreach([Image::SIZE_MIN, Image::SIZE_MED, Image::SIZE_REG, Image::SIZE_MAX] as $size) {
@@ -57,8 +54,7 @@ class ImageAnimatedStorageTest extends BaseT
 
     protected function storeBody(string $body) : string
     {
-        /** @var ArticleEditor $editor */
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
         $editor
             ->setTitle('Animated image storage probe ' . bin2hex(random_bytes(4)))
             ->setBody($body);

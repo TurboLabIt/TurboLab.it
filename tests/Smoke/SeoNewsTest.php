@@ -53,13 +53,11 @@ class SeoNewsTest extends BaseT
 
     public function testNewsIsMarkedAsNewsArticle() : void
     {
-        foreach(static::getArticleCollection()->loadLatestNewsPublished() as $article) {
+        $news =
+            static::getArticleCollection()->loadLatestNewsPublished()->first()
+                ?? $this->markTestSkipped('No published news in this database');
 
-            $this->assertSame('NewsArticle', $article->getStructuredData()['@type']);
-            return;
-        }
-
-        $this->markTestSkipped('No published news in this database');
+        $this->assertSame('NewsArticle', $news->getStructuredData()['@type']);
     }
 
 

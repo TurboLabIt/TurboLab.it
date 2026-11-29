@@ -106,11 +106,10 @@ class AuthorTest extends BaseT
         $html = $this->fetchHtml($url);
 
         // Author bio
-        $authorBioBox = $crawler->filter('.tli-article-box');
-        $this->assertEmpty($authorBioBox);
+        $this->assertSelectorNotExists('.tli-article-box');
         $this->assertStringNotContainsString('<img src="/forum/download/file.php?avatar=', $html);
-        $this->assertEmpty( $crawler->filter('.tli-author-bio-name') );
-        $this->assertEmpty( $crawler->filter('.tli-author-articles-counter') );
+        $this->assertSelectorNotExists('.tli-author-bio-name');
+        $this->assertSelectorNotExists('.tli-author-articles-counter');
         $this->assertStringContainsString('nessun articolo trovato', $html);
     }
 
@@ -130,22 +129,11 @@ class AuthorTest extends BaseT
     public function testAuthorArticlesLoadAllIncludesUnpublished() : void
     {
         // any draft will do: pick the most recently updated one (with at least one author)
-        $draftArticle   = null;
-        $author         = null;
-        foreach( static::getArticleCollection()->loadDrafts() as $candidateDraft ) {
+        $draftArticle =
+            array_find( static::getArticleCollection()->loadDrafts()->getAll(), fn($draft) => !empty($draft->getAuthors()) )
+                ?? $this->markTestSkipped('No draft article (with authors) in the database');
 
-            $arrAuthors = $candidateDraft->getAuthors();
-            if( !empty($arrAuthors) ) {
-
-                $draftArticle   = $candidateDraft;
-                $author         = reset($arrAuthors);
-                break;
-            }
-        }
-
-        if( empty($draftArticle) ) {
-            $this->markTestSkipped('No draft article (with authors) in the database');
-        }
+        $author = array_first( $draftArticle->getAuthors() );
 
         $this->assertSame(Article::PUBLISHING_STATUS_DRAFT, $draftArticle->getPublishingStatus());
 

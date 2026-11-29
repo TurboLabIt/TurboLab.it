@@ -2,12 +2,9 @@
 namespace App\Tests\Editor;
 
 use App\Service\Cms\Article;
-use App\Service\Cms\ArticleEditor;
-use App\Service\Cms\ArticleUrlGenerator;
-use App\Service\Factory;
 use App\Tests\BaseT;
-use DOMDocument;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\DomCrawler\Crawler;
 
 
 /**
@@ -40,8 +37,7 @@ class ArticleLinkStorageTest extends BaseT
     #[DataProvider('articleUrlProvider')]
     public function testEveryArticleIdIsExtracted(string $url, int $expectedId) : void
     {
-        /** @var ArticleUrlGenerator $articleUrlGenerator */
-        $articleUrlGenerator = static::getService(ArticleUrlGenerator::class);
+        $articleUrlGenerator = static::getFactory()->getArticleUrlGenerator();
 
         $this->assertSame($expectedId, $articleUrlGenerator->extractIdFromUrl($url), "Wrong article id extracted from $url");
         $this->assertTrue($articleUrlGenerator->isUrl($url), "$url not recognized as a link to an article");
@@ -66,8 +62,7 @@ class ArticleLinkStorageTest extends BaseT
     #[DataProvider('notAnArticleUrlProvider')]
     public function testNonArticleUrlsAreIgnored(string $url) : void
     {
-        /** @var ArticleUrlGenerator $articleUrlGenerator */
-        $articleUrlGenerator = static::getService(ArticleUrlGenerator::class);
+        $articleUrlGenerator = static::getFactory()->getArticleUrlGenerator();
 
         $this->assertNull($articleUrlGenerator->extractIdFromUrl($url), "$url is not a link to an article");
         $this->assertFalse($articleUrlGenerator->isUrl($url), "isUrl() and extractIdFromUrl() disagree on $url");
@@ -76,8 +71,7 @@ class ArticleLinkStorageTest extends BaseT
 
     public function testShortLinksAreStoredAsPlaceholdersAndShownAsCanonicalUrls() : void
     {
-        /** @var ArticleEditor $editor */
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
 
         $editor
             ->setTitle('Article link probe ' . bin2hex(random_bytes(4)))
@@ -95,12 +89,7 @@ class ArticleLinkStorageTest extends BaseT
         $this->assertStringNotContainsString('turbolab.it/', $stored, 'A short link was stored as a raw URL');
 
         // display: each placeholder becomes the current canonical URL of its article
-        $domDoc = new DOMDocument();
-        $domDoc->loadHTML('<?xml encoding="UTF-8"><body>' . $editor->getBodyForDisplay() . '</body>', LIBXML_NOERROR | LIBXML_NOWARNING);
-        $arrHrefs = [];
-        foreach( $domDoc->getElementsByTagName('a') as $a ) {
-            $arrHrefs[] = $a->getAttribute('href');
-        }
+        $arrHrefs = new Crawler( $editor->getBodyForDisplay() )->filter('a')->extract(['href']);
 
         $this->assertSame([
             static::getArticle(Article::ID_QUALITY_TEST)->getUrl(),

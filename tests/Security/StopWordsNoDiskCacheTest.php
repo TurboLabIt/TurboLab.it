@@ -1,7 +1,6 @@
 <?php
 namespace App\Tests\Security;
 
-use App\Service\StopWords;
 use App\Tests\BaseT;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
 
@@ -23,7 +22,7 @@ use TurboLabIt\BaseCommand\Service\ProjectDir;
  */
 class StopWordsNoDiskCacheTest extends BaseT
 {
-    /** @return string[] existing var/cache/<env>/stopwords-it directories */
+    /** Existing var/cache/<env>/stopwords-it directories */
     private function cacheDirs() : array
     {
         $varCacheDir = static::getService(ProjectDir::class)->getProjectDir(['var', 'cache']);
@@ -33,8 +32,7 @@ class StopWordsNoDiskCacheTest extends BaseT
 
     public function testProcessingManyDistinctTermsWritesNoDiskCache() : void
     {
-        /** @var StopWords $stopWords */
-        $stopWords = static::getService(StopWords::class);
+        $stopWords = static::getFactory()->getStopWords();
 
         // clean slate: drop any dir left behind by an older build
         foreach($this->cacheDirs() as $dir) {
@@ -54,8 +52,7 @@ class StopWordsNoDiskCacheTest extends BaseT
 
     public function testStopWordRemovalIsUnchanged() : void
     {
-        /** @var StopWords $stopWords */
-        $stopWords = static::getService(StopWords::class);
+        $stopWords = static::getFactory()->getStopWords();
 
         // core Italian stopwords removed, double spaces collapsed, string trimmed
         $this->assertSame('gatto volpe', $stopWords->removeFromSting('il gatto e la volpe'));

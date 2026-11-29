@@ -145,7 +145,7 @@ class ImmutableDatesTest extends KernelTestCase
     }
 
 
-    /** @return string[] the values of the Types::*_MUTABLE constants: the date types DBAL 4.6 deprecates */
+    /** The values of the Types::*_MUTABLE constants: the date types DBAL 4.6 deprecates */
     private static function getMutableDateTypes() : array
     {
         return
@@ -156,7 +156,7 @@ class ImmutableDatesTest extends KernelTestCase
     }
 
 
-    /** @return string[] "line: code" for each place the code names DateTime */
+    /** "line: code" for each place the code names DateTime */
     private function findDateTimes(string $code) : array
     {
         $ast = new ParserFactory()->createForNewestSupportedVersion()->parse($code);

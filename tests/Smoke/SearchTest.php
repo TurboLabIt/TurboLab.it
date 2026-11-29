@@ -5,6 +5,7 @@ use App\Service\Cms\Tag;
 use App\Tests\BaseT;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use SimpleXMLElement;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpFoundation\Request;
@@ -13,14 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SearchTest extends BaseT
 {
-    public static function legacySearchProvider() : Generator
-    {
-        yield from [
-            ['/cerca/?query=windows', '/cerca/windows'], ['/cerca?query=windows', '/cerca/windows'],
-        ];
-    }
-
-    #[DataProvider('legacySearchProvider')]
+    #[TestWith(['/cerca/?query=windows', '/cerca/windows'])]
+    #[TestWith(['/cerca?query=windows', '/cerca/windows'])]
     public function testLegacyRedirect(string $origin, string $expected) : void { $this->expectRedirect($origin, $expected); }
 
 
@@ -61,9 +56,7 @@ class SearchTest extends BaseT
     {
         $urlToFetch = '/cerca/ajax/serp/' . uniqid() . uniqid();
 
-        $crawler = $this->fetchDomNode($urlToFetch, '.alert.alert-warning');
-        $count   = $crawler->count();
-        $this->assertSame(1, $count);
+        $this->assertCount(1, $this->fetchDomNode($urlToFetch, '.alert.alert-warning'));
 
         $html = $this->fetchHtml($urlToFetch, Request::METHOD_GET, false);
         $this->assertStringContainsString('Nessun risultato', $html, "Failing URL: $urlToFetch");

@@ -223,10 +223,10 @@ class ArticleEditorTest extends BaseT
                 ->setBody($arrTestData['input-body']);
 
         $entitySpotlightId = $editor->getEntity()->getSpotlight()?->getId();
-        $this->assertEquals($arrTestData['spotlight-id'], $entitySpotlightId);
+        $this->assertSame($arrTestData['spotlight-id'], $entitySpotlightId);
 
         $editorSpotlightId = $editor->getSpotlight()?->getId();
-        $this->assertEquals($arrTestData['spotlight-id'], $editorSpotlightId);
+        $this->assertSame($arrTestData['spotlight-id'], $editorSpotlightId);
     }
 
 

@@ -114,7 +114,7 @@ class FileRemoveConfirmationTest extends BaseT
 
         $factory = static::getService(Factory::class);
 
-        return static::getService('twig')->render('article/files.html.twig', [
+        return static::getTwig()->render('article/files.html.twig', [
             'Article'           => $factory->createArticle($current),
             'BitTorrentGuide'   => $factory->createArticle()->load(Article::ID_BITTORRENT_GUIDE),
             'EmuleGuide'        => $factory->createArticle()->load(Article::ID_EMULE_GUIDE)

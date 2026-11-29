@@ -109,13 +109,11 @@ class FileUrlEquivalenceTest extends BaseT
     {
         $factory = static::getService(Factory::class);
 
-        $external = null;
-        foreach( $factory->createFileCollection()->getRepository()->getExternal() as $entity ) {
-            if( str_starts_with($entity->getUrl(), 'http') ) {
-                $external = $entity;
-                break;
-            }
-        }
+        $external =
+            array_find(
+                $factory->createFileCollection()->getRepository()->getExternal(),
+                fn($entity) => str_starts_with($entity->getUrl(), 'http')
+            );
 
         if( empty($external) ) {
             $this->markTestSkipped('No external Download with an http(s) URL');

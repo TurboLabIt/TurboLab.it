@@ -101,12 +101,8 @@ class ImageFixtures
     }
 
 
-    /**
-     * A real, decodable animated WebP: every GD image becomes one full-canvas frame (100 ms)
-     *
-     * @param \GdImage[] $gdFrames all of the same size
-     */
-    public static function animatedWebpFromGd(array $gdFrames) : string
+    /** A real, decodable animated WebP: every GD image (all of the same size) becomes one full-canvas frame (100 ms) */
+    public static function animatedWebpFromGd(\GdImage ...$gdFrames) : string
     {
         $uint24 = fn(int $value) => substr(pack('V', $value), 0, 3);
         $width  = imagesx($gdFrames[0]);
@@ -145,12 +141,8 @@ class ImageFixtures
     }
 
 
-    /**
-     * A real, decodable APNG: every GD image (all of the same size and type) becomes one full-canvas frame
-     *
-     * @param \GdImage[] $gdFrames
-     */
-    public static function apngFromGd(array $gdFrames) : string
+    /** A real, decodable APNG: every GD image (all of the same size and type) becomes one full-canvas frame */
+    public static function apngFromGd(\GdImage ...$gdFrames) : string
     {
         $png = null;
         $sequence = 0;

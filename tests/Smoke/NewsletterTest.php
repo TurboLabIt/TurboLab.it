@@ -31,10 +31,7 @@ class NewsletterTest extends BaseT
         $this->assertStringContainsStringIgnoringCase('Articoli e news', $html);
         $this->assertStringContainsStringIgnoringCase('Dal forum', $html);
 
-        $crawler = $this->fetchDomNode($url, 'body');
-        $H2s = $crawler->filter('h2');
-        $countH2 = $H2s->count();
-        $this->assertSame(5, $countH2);
+        $this->assertSelectorCount(5, 'body h2');
     }
 
 
@@ -72,7 +69,7 @@ class NewsletterTest extends BaseT
 
             } else {
 
-                $this->assertEquals($firstUnsubscribeUrl, $href);
+                $this->assertSame($firstUnsubscribeUrl, $href);
             }
 
             $this->fetchDomNode($href);
@@ -97,7 +94,7 @@ class NewsletterTest extends BaseT
                 if( empty($firstSubscribeUrl) ) {
                     $firstSubscribeUrl = $href;
                 } else {
-                    $this->assertEquals($firstSubscribeUrl, $href);
+                    $this->assertSame($firstSubscribeUrl, $href);
                 }
 
                 $this->fetchDomNode($href);

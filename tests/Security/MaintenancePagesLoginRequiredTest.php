@@ -2,7 +2,7 @@
 namespace App\Tests\Security;
 
 use App\Tests\BaseT;
-use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 
 /**
@@ -19,17 +19,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 class MaintenancePagesLoginRequiredTest extends BaseT
 {
-    public static function maintenancePageProvider() : array
-    {
-        // [ url, a data string that must appear ONLY when logged in ]
-        return [
-            'orphan-images (#37)'     => ['/immagini/orfane',        'le seguenti immagini non sono utilizzate'],
-            'files-need-fixing (#43)' => ['/scarica/da-controllare', 'file mancanti su filesystem'],
-        ];
-    }
-
-
-    #[DataProvider('maintenancePageProvider')]
+    // [ url, a data string that must appear ONLY when logged in ]
+    #[TestWith(['/immagini/orfane',        'le seguenti immagini non sono utilizzate'], 'orphan-images (#37)')]
+    #[TestWith(['/scarica/da-controllare', 'file mancanti su filesystem'],              'files-need-fixing (#43)')]
     public function testAnonymousGetsThePageButNotTheData(string $url, string $dataMarker) : void
     {
         $html = $this->fetchHtml($url); // asserts HTTP 200 (page loads) and lowercases the body

@@ -3,7 +3,6 @@ namespace App\Tests\Editor;
 
 use App\Entity\Cms\File as FileEntity;
 use App\Exception\FileLogicException;
-use App\Service\Cms\FileEditor;
 use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -92,7 +91,7 @@ class FileTraversalSecurityTest extends BaseT
     {
         static::loginAsSystem();
 
-        $factory      = static::getService(Factory::class);
+        $factory      = static::getFactory();
         $projectDir   = rtrim( static::getService(ProjectDir::class)->getProjectDir(), '/\\' );
         $evilFilename = 'tli-sec-poc.txt';
         $publicTarget = $projectDir . '/public/' . $evilFilename;
@@ -109,7 +108,6 @@ class FileTraversalSecurityTest extends BaseT
             $created  = $factory->createFileEditor()->createFromUploadedFile($uploaded, 'tli-security-poc-' . uniqid());
             $fileId   = $created->getId();
 
-            /** @var FileEditor $victim */
             $victim    = $factory->createFileEditor()->load($fileId);
             $cleanPath = $victim->getOriginalFilePath();
 

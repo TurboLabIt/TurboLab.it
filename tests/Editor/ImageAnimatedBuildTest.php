@@ -39,7 +39,6 @@ class ImageAnimatedBuildTest extends BaseT
 
     const array RGB = [[255, 0, 0], [0, 0, 255], [0, 255, 0]];
 
-    /** @var string[] */
     private array $tmpFiles = [];
     private ?string $previousBuildFormat = null;
     private int $previousWaitSeconds = 0;
@@ -81,14 +80,14 @@ class ImageAnimatedBuildTest extends BaseT
 
     public function testAnimatedWebp() : void
     {
-        $webp = ImageFixtures::animatedWebpFromGd([$this->gdFill(0xFF0000), $this->gdFill(0x0000FF), $this->gdFill(0x00FF00)]);
+        $webp = ImageFixtures::animatedWebpFromGd($this->gdFill(0xFF0000), $this->gdFill(0x0000FF), $this->gdFill(0x00FF00));
         $this->checkAnimatedBuilds( $this->upload($webp, 'animazione.webp') );
     }
 
 
     public function testSingleFrameAnimatedWebpIsAStill() : void
     {
-        $webp = ImageFixtures::animatedWebpFromGd([$this->gdFill(0xFF0000)]);
+        $webp = ImageFixtures::animatedWebpFromGd($this->gdFill(0xFF0000));
         $image = $this->upload($webp, 'animazione-singola.webp');
 
         try {
@@ -104,7 +103,7 @@ class ImageAnimatedBuildTest extends BaseT
 
     public function testApngIsFlaggedButBuiltAsAStill() : void
     {
-        $image = $this->upload(ImageFixtures::apngFromGd([$this->gdFill(0xFF0000), $this->gdFill(0x0000FF)]), 'animazione.png');
+        $image = $this->upload(ImageFixtures::apngFromGd($this->gdFill(0xFF0000), $this->gdFill(0x0000FF)), 'animazione.png');
 
         try {
             $this->assertTrue($image->isAnimated());
@@ -145,8 +144,8 @@ class ImageAnimatedBuildTest extends BaseT
             // the animation is built once the other build is done
             $globalLock->release();
             static::$client->request('GET', $image->getUrl(Image::SIZE_REG));
-            $this->assertSame(200, static::$client->getResponse()->getStatusCode());
-            $this->assertSame('image/webp', static::$client->getResponse()->headers->get('Content-Type'));
+            $this->assertResponseStatusCodeSame(200);
+            $this->assertResponseHeaderSame('Content-Type', 'image/webp');
 
         } finally {
             $globalLock->release();

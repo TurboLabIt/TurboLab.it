@@ -74,8 +74,7 @@ class ArticleTest extends BaseT
 
         // H2
         $H2s = $crawler->filter('h2');
-        $countH2 = $H2s->count();
-        $this->assertSame(9, $countH2);
+        $this->assertCount(9, $H2s);
 
         // intro paragraph
         $firstPContent = $crawler->filter('p')->first()->html();
@@ -115,7 +114,7 @@ class ArticleTest extends BaseT
                 $countYouTubeIframe++;
             }
 
-            $this->assertEquals('allowfullscreen', $allowFullScreen, "YouTube embed: missing attrib \"allowfullscreen\"");
+            $this->assertSame('allowfullscreen', $allowFullScreen, "YouTube embed: missing attrib \"allowfullscreen\"");
         }
 
         $this->assertGreaterThanOrEqual(2, $countYouTubeIframe);
@@ -126,7 +125,7 @@ class ArticleTest extends BaseT
         foreach($arrExpectedNodes as $index => $expectedTagName) {
 
             $nodeTagName = $formattingStylesOl->getNode($index - 1)->firstChild->nodeName;
-            $this->assertEquals($expectedTagName, $nodeTagName);
+            $this->assertSame($expectedTagName, $nodeTagName);
         }
 
         // code block: newlines and indentation are byte-significant, no language = no highlighting class
@@ -273,13 +272,13 @@ class ArticleTest extends BaseT
     #[Group('KOArticles')]
     public function testkoArticles(array $arrData) : void
     {
-        /** @var Article $article */
         $article = $arrData['Article'];
+        $this->assertInstanceOf(Article::class, $article);
 
         $url = $article->getUrl();
         // this should be necessary
         $url = mb_strtolower($url);
-        $this->assertStringNotContainsString($url, $arrData['keyword'], 'Bad URL for a KO article: ##' . $url . '##');
+        $this->assertStringNotContainsString($arrData['keyword'], $url, 'Bad URL for a KO article: ##' . $url . '##');
 
         $this->browse($url);
 
@@ -301,7 +300,7 @@ class ArticleTest extends BaseT
 
 
         $shortUrl = $article->getShortUrl();
-        $this->assertStringNotContainsString($shortUrl, $arrData['keyword'], 'Bad short URL for a KO article: ##' . $shortUrl . '##');
+        $this->assertStringNotContainsString($arrData['keyword'], $shortUrl, 'Bad short URL for a KO article: ##' . $shortUrl . '##');
 
         $this->browse($shortUrl);
         $this->assertResponseRedirects();
@@ -340,8 +339,8 @@ class ArticleTest extends BaseT
     {
         static::$client = null;
 
-        /** @var Article $article */
         $article = $arrArticleData['Article'];
+        $this->assertInstanceOf(Article::class, $article);
         $url = $article->getUrl();
         $this->assertStringEndsWith($arrArticleData['url'], $url);
 

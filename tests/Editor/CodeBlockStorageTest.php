@@ -1,8 +1,6 @@
 <?php
 namespace App\Tests\Editor;
 
-use App\Service\Cms\ArticleEditor;
-use App\Service\Factory;
 use App\Tests\BaseT;
 
 
@@ -175,8 +173,7 @@ class CodeBlockStorageTest extends BaseT
     /** The abstract feeds search results and social previews: it must come from prose, never from code. */
     public function testTheAbstractIsNeverExtractedFromACodeBlock() : void
     {
-        /** @var ArticleEditor $editor */
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
         $editor
             ->setTitle('Code block abstract probe ' . bin2hex(random_bytes(4)))
             ->setBody('<pre><code>sudo rm -rf bin/</code></pre><p>La spiegazione vera del comando.</p>');
@@ -191,8 +188,7 @@ class CodeBlockStorageTest extends BaseT
      */
     private function processBody(string $rawBody) : string
     {
-        /** @var ArticleEditor $editor */
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
 
         $editor
             ->setTitle('Code block probe ' . bin2hex(random_bytes(4)))

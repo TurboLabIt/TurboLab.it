@@ -71,7 +71,7 @@ class YouTubeTitleEncodingTest extends BaseT
                 ->invoke(static::getService(YouTubeChannelApi::class), json_encode($searchResponse));
 
         $this->assertCount(1, $arrVideos);
-        return reset($arrVideos);
+        return array_first($arrVideos);
     }
 
 

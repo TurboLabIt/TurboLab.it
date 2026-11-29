@@ -13,9 +13,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class NginxRedirectTest extends BaseT
 {
-    protected static array $arrUrlToTest = [];
-
-
     public static function urlProvider(): array
     {
         $arrUrlToTest = [

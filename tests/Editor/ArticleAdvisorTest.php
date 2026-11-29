@@ -4,7 +4,6 @@ namespace App\Tests\Editor;
 use App\Controller\Editor\ArticleEditorController;
 use App\Service\Cms\Article;
 use App\Service\Cms\ArticleAdvisor;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -24,16 +23,15 @@ class ArticleAdvisorTest extends BaseT
 {
     protected function advise(string $body) : array
     {
-        /** @var Factory $factory */
-        $factory = static::getService(Factory::class);
+        $factory = static::getFactory();
 
         $articleEditor =
             $factory->createArticleEditor()
                 ->setTitle('Article advisor probe ' . bin2hex(random_bytes(4)))
                 ->setBody($body);
 
-        /** @var ArticleAdvisor $advisor */
         $advisor = static::getService(ArticleAdvisor::class);
+        $this->assertInstanceOf(ArticleAdvisor::class, $advisor);
 
         return $advisor->advise($articleEditor);
     }
@@ -54,13 +52,13 @@ class ArticleAdvisorTest extends BaseT
 
         $this->assertCount(1, $arrAdvice);
 
-        $advice = reset($arrAdvice);
+        $advice = array_first($arrAdvice);
         $this->assertSame(ArticleAdvisor::CHECK_GOOGLE_DOCS, $advice["id"]);
         $this->assertSame(ArticleAdvisor::LEVEL_WARNING, $advice["level"]);
         $this->assertStringContainsString("un riferimento", $advice["message"]);
 
         $this->assertCount(1, $advice["arrMatches"]);
-        $match = reset($advice["arrMatches"]);
+        $match = array_first($advice["arrMatches"]);
 
         // the needle lives in the href: the excerpt must still let the author find the spot
         $this->assertStringContainsString('la bozza condivisa', $match["excerpt"]);
@@ -76,10 +74,10 @@ class ArticleAdvisorTest extends BaseT
         );
 
         $this->assertCount(1, $arrAdvice);
-        $arrMatches = reset($arrAdvice)["arrMatches"];
+        $arrMatches = array_first($arrAdvice)["arrMatches"];
         $this->assertCount(1, $arrMatches);
 
-        $match = reset($arrMatches);
+        $match = array_first($arrMatches);
         $this->assertNull($match["url"]);
         $this->assertStringContainsString('docs.google.com/document/d/999', $match["excerpt"]);
         $this->assertStringContainsString('promemoria', $match["excerpt"]);
@@ -93,7 +91,7 @@ class ArticleAdvisorTest extends BaseT
         $arrAdvice = $this->advise("<p>Vedi <a href=\"$url\">$url</a> per i dettagli</p>");
 
         $this->assertCount(1, $arrAdvice);
-        $this->assertCount(1, reset($arrAdvice)["arrMatches"]);
+        $this->assertCount(1, array_first($arrAdvice)["arrMatches"]);
     }
 
 
@@ -108,7 +106,7 @@ class ArticleAdvisorTest extends BaseT
 
         $this->assertCount(1, $arrAdvice);
 
-        $advice = reset($arrAdvice);
+        $advice = array_first($arrAdvice);
         $this->assertCount(3, $advice["arrMatches"]);
         $this->assertStringContainsString("3 riferimenti", $advice["message"]);
     }
@@ -119,8 +117,8 @@ class ArticleAdvisorTest extends BaseT
         $filler = str_repeat('parole di riempimento ', 30);
         $arrAdvice = $this->advise("<p>{$filler}docs.google.com/document/d/42 {$filler}</p>");
 
-        $arrMatches = reset($arrAdvice)["arrMatches"];
-        $excerpt    = reset($arrMatches)["excerpt"];
+        $arrMatches = array_first($arrAdvice)["arrMatches"];
+        $excerpt    = array_first($arrMatches)["excerpt"];
 
         $this->assertStringContainsString('docs.google.com/document/d/42', $excerpt);
         $this->assertStringContainsString('…', $excerpt);
@@ -153,8 +151,7 @@ class ArticleAdvisorTest extends BaseT
     // HTTP call, so push a Request and call the action directly. System authors the quality-test article
     protected function callAdviseEndpoint(array $arrAdvice) : array
     {
-        $advisor = $this->createStub(ArticleAdvisor::class);
-        $advisor->method('advise')->willReturn($arrAdvice);
+        $advisor = $this->createConfiguredStub(ArticleAdvisor::class, ['advise' => $arrAdvice]);
 
         $articleId = Article::ID_QUALITY_TEST;
         static::getService('request_stack')->push( Request::create("/ajax/editor/article/$articleId/advise") );

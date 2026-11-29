@@ -23,7 +23,6 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 class ImageClearCachedTest extends BaseT
 {
-    /** @var string[] */
     private array $tmpFiles = [];
     private ?string $previousBuildFormat = null;
 

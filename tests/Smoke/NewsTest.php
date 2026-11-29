@@ -2,22 +2,14 @@
 namespace App\Tests\Smoke;
 
 use App\Tests\BaseT;
-use Generator;
-use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\DomCrawler\Crawler;
 
 
 class NewsTest extends BaseT
 {
-    public static function newsRedirectionProvider() : Generator
-    {
-        yield from [
-            ['/news/0'], ['/news/1']
-        ];
-    }
-
-
-    #[DataProvider('newsRedirectionProvider')]
+    #[TestWith(['/news/0'])]
+    #[TestWith(['/news/1'])]
     public function testPaginationRedirectToNews(string $url) : void
     {
         $homeUrl = $this->generateUrl('app_news');
@@ -55,6 +47,6 @@ class NewsTest extends BaseT
     {
         $H1FromCrawler = $crawler->filter('body h1')->html();
         $this->assertNoLegacyEntities($H1FromCrawler);
-        $this->assertEquals($expectedH1, $H1FromCrawler, "Explicit H1 check failure!");
+        $this->assertSame($expectedH1, $H1FromCrawler, "Explicit H1 check failure!");
     }
 }

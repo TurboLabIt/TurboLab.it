@@ -77,9 +77,8 @@ class ArticleNewSponsorFormatTest extends BaseT
         $this->submitNewArticle($crawler, Article::FORMAT_ACTION_SPONSOR);
         $response   = static::$client->getResponse();
 
-        $this->assertTrue(
-            $response->isRedirect(),
-            'The sponsor POST of an EDITOR did not redirect to the new article (HTTP ' . $response->getStatusCode() .
+        $this->assertResponseRedirects(
+            message: 'The sponsor POST of an EDITOR did not redirect to the new article (HTTP ' . $response->getStatusCode() .
             '): the finding #42 gate broke the feature for who is entitled to use it'
         );
 
@@ -109,7 +108,7 @@ class ArticleNewSponsorFormatTest extends BaseT
         $crawler = $this->loginAndOpenTheNewArticlePage(User::ID_DEFAULT_ADMIN);
         $this->submitNewArticle($crawler, Article::FORMAT_ACTION_SPONSOR);
 
-        $this->assertTrue(static::$client->getResponse()->isRedirect(), 'The sponsor POST of an EDITOR did not create an article');
+        $this->assertResponseRedirects(message: 'The sponsor POST of an EDITOR did not create an article');
         $articleId = $this->extractCreatedArticleId();
 
         $this->assertSame(
@@ -126,7 +125,7 @@ class ArticleNewSponsorFormatTest extends BaseT
         $crawler = $this->loginAndOpenTheNewArticlePage(User::ID_DEFAULT_ADMIN);
         $this->submitNewArticle($crawler, Article::FORMAT_NEWS);
 
-        $this->assertTrue(static::$client->getResponse()->isRedirect(), 'A plain news POST of an EDITOR did not create an article');
+        $this->assertResponseRedirects(message: 'A plain news POST of an EDITOR did not create an article');
         $articleId = $this->extractCreatedArticleId();
 
         $this->assertSame(

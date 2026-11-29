@@ -5,6 +5,7 @@ use App\Service\Factory;
 use App\Service\User;
 use App\Tests\BaseT;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
 use Twig\Environment;
 
@@ -86,7 +87,7 @@ class LogoutCsrfTest extends BaseT
             'HTTP_ORIGIN' => 'https://' . $_ENV['APP_SITE_DOMAIN'],
         ]);
 
-        $this->assertTrue($client->getResponse()->isRedirect(),
+        $this->assertResponseRedirects(null, Response::HTTP_FOUND,
             'A same-origin POST to /logout with the token must succeed (302)');
     }
 

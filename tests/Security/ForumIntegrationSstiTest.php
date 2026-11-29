@@ -3,9 +3,7 @@ namespace App\Tests\Security;
 
 use App\Command\ForumIntegrationBuilderCommand;
 use App\Service\Cms\Article;
-use App\Service\Factory;
 use App\Tests\BaseT;
-use Doctrine\ORM\EntityManagerInterface;
 use ReflectionMethod;
 use Twig\Environment;
 use Twig\Loader\ArrayLoader;
@@ -41,10 +39,10 @@ class ForumIntegrationSstiTest extends BaseT
     {
         static::loginAsSystem();
 
-        /** @var Factory $factory */                     $factory = static::getService(Factory::class);
-        /** @var EntityManagerInterface $em */           $em      = static::getEntityManager();
-        /** @var Environment $twig */                    $twig    = static::getService(Environment::class);
-        /** @var ForumIntegrationBuilderCommand $cmd */  $cmd     = static::getService(ForumIntegrationBuilderCommand::class);
+        $factory = static::getFactory();
+        $em      = static::getEntityManager();
+        $twig    = static::getTwig();
+        $cmd     = static::getService(ForumIntegrationBuilderCommand::class);
 
         // sanity / negative control: the phpBB-like environment really does evaluate Twig, so the
         // "must not contain 49/42" assertions below are meaningful rather than vacuous.

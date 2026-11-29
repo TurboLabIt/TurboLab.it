@@ -135,7 +135,7 @@ class DoctrineSortDirectionTest extends TestCase
     }
 
 
-    /** @return string[] "line: direction" for each direction that isn't visibly a SortDirection case */
+    /** "line: direction" for each direction that isn't visibly a SortDirection case */
     private function findUnsafeDirections(string $code) : array
     {
         $ast        = new ParserFactory()->createForNewestSupportedVersion()->parse($code);

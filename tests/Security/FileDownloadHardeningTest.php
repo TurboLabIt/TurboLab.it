@@ -258,7 +258,7 @@ class FileDownloadHardeningTest extends BaseT
     {
         // on the off chance of multiple header blocks, keep the last (final response)
         $blocks = preg_split('/\r?\n\r?\n/', trim($rawHeaders));
-        $last   = end($blocks) ?: '';
+        $last   = array_last($blocks) ?: '';
 
         $headers = [];
         foreach( preg_split('/\r?\n/', $last) as $line ) {

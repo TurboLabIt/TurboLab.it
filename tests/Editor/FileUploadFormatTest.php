@@ -220,9 +220,8 @@ class FileUploadFormatTest extends BaseT
 
     //<editor-fold defaultstate="collapsed" desc="*** 🧰 fixtures ***">
     /**
-     * @param string $content "cab" (a valid cabinet, one stored file), "png" (a 1x1 image), "txt" (plain text), "html"
-     *                        (a web page) or "sh" (a shell script); unique each time, since the source of a Download
-     *                        can't be another one's
+     * $content: "cab" (a valid cabinet, one stored file), "png" (a 1x1 image), "txt" (plain text), "html" (a web page)
+     * or "sh" (a shell script); unique each time, since the source of a Download can't be another one's
      */
     private function uploadedFile(string $content, string $clientName) : UploadedFile
     {

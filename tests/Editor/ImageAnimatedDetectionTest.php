@@ -18,7 +18,6 @@ use PHPUnit\Framework\Attributes\DataProvider;
  */
 class ImageAnimatedDetectionTest extends BaseT
 {
-    /** @var string[] */
     private array $tmpFiles = [];
 
 
@@ -99,11 +98,11 @@ class ImageAnimatedDetectionTest extends BaseT
         $gd = imagecreatetruecolor(16, 16);
 
         foreach([
-            ImageEntity::FORMAT_GIF     => 'imagegif',
-            ImageEntity::FORMAT_PNG     => 'imagepng',
-            ImageEntity::FORMAT_WEBP    => 'imagewebp',
-            ImageEntity::FORMAT_AVIF    => 'imageavif',
-            ImageEntity::FORMAT_JPG     => 'imagejpeg',
+            ImageEntity::FORMAT_GIF     => imagegif(...),
+            ImageEntity::FORMAT_PNG     => imagepng(...),
+            ImageEntity::FORMAT_WEBP    => imagewebp(...),
+            ImageEntity::FORMAT_AVIF    => imageavif(...),
+            ImageEntity::FORMAT_JPG     => imagejpeg(...),
         ] as $format => $fxWrite) {
 
             ob_start();

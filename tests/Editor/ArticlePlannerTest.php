@@ -281,7 +281,7 @@ class ArticlePlannerTest extends BaseT
     }
 
 
-    /** @return string[] the dates of the articles already published, in the order the test gave them */
+    /** The dates of the articles already published, in the order the test gave them */
     private function storedDatesOfThePublished() : array
         { return array_map(fn(ArticleEditor $article) => $this->stored($article)[1], $this->arrPublished); }
     //</editor-fold>

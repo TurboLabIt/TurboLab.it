@@ -2,21 +2,14 @@
 namespace App\Tests\Smoke;
 
 use App\Tests\BaseT;
-use Generator;
-use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\TestWith;
 
 
 class HomeTest extends BaseT
 {
-    public static function homeRedirectionProvider() : Generator
-    {
-        yield from [
-            ['/home'], ['/home/0'], ['/home/1']
-        ];
-    }
-
-
-    #[DataProvider('homeRedirectionProvider')]
+    #[TestWith(['/home'])]
+    #[TestWith(['/home/0'])]
+    #[TestWith(['/home/1'])]
     public function testPaginationRedirectToHome(string $url) : void
     {
         $homeUrl = $this->generateUrl();

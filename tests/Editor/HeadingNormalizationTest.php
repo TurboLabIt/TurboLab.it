@@ -1,7 +1,6 @@
 <?php
 namespace App\Tests\Editor;
 
-use App\Service\Cms\ArticleEditor;
 use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -75,8 +74,7 @@ class HeadingNormalizationTest extends BaseT
     #[DataProvider('headingProvider')]
     public function testHeadingsAreNormalizedOnStorage(string $input, string $expected) : void
     {
-        /** @var ArticleEditor $editor */
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
 
         // h3-h6 only exist on articles allowed the extended HTML, so exercise the same flag
         $editor

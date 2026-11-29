@@ -85,7 +85,7 @@ class ViewsTest extends BaseT
     {
         $url = $this->generateUrl('app_views_multi', ['slug' => $slug]);
         $view = static::getService(Views::class)->get($slug);
-        $this->assertEquals($url, $view['url']);
+        $this->assertSame($url, $view['url']);
         $this->fetchHtml($url);
     }
 }

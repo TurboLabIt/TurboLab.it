@@ -1,7 +1,6 @@
 <?php
 namespace App\Tests\Security;
 
-use App\Service\Cms\ArticleEditor;
 use App\Service\Factory;
 use App\Tests\BaseT;
 
@@ -123,8 +122,7 @@ class ArticleBodyExtendedHtmlTest extends BaseT
      */
     private function processBody(string $rawBody, bool $allowExtendedHtml) : string
     {
-        /** @var ArticleEditor $editor */
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
 
         $editor
             ->setTitle('Extended HTML probe ' . bin2hex(random_bytes(4)))
