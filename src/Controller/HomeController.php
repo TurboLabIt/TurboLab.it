@@ -1,6 +1,7 @@
 <?php
 namespace App\Controller;
 
+use App\Exception\YouTubeException;
 use App\Service\YouTubeChannelApi;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -34,6 +35,21 @@ class HomeController extends BaseController
     {
         $this->YouTubeChannel = $YouTubeChannel;
         return $this->tliStandardControllerResponse(["app_home"], $page);
+    }
+
+
+    /**
+     * When YouTube doesn't answer and no answer of its is stored, the homepage goes out without its videos: the
+     * exception carries YouTube's own status (403 when the quota is over), which would be the page's
+     */
+    protected function getLatestVideosOrNone() : array
+    {
+        try {
+            return $this->YouTubeChannel->getLatestVideos();
+
+        } catch(YouTubeException) {
+            return [];
+        }
     }
 
 
@@ -105,7 +121,7 @@ class HomeController extends BaseController
 
         //
         $arrArticlesMiddleSlideShow = $mainArticleCollection->getItems($numLatestSlider);
-        $arrVideos                  = $this->YouTubeChannel->getLatestVideos();
+        $arrVideos                  = $this->getLatestVideosOrNone();
         $articlesMostViews          = $this->factory->createArticleCollection()->loadTopViews(1, 180);
 
         return

@@ -257,7 +257,9 @@
     </section>
 
     <!-- HOME PAGE video player START -->
-    {% include 'home/video-player.html.twig' %}
+    {% if Videos is not empty %}
+        {% include 'home/video-player.html.twig' %}
+    {% endif %}
     <!-- HOME PAGE video player END -->
 
     <section class="all-post-area">

@@ -5,6 +5,7 @@ use App\Entity\NewsletterExpiringWarn;
 use App\Entity\NewsletterOpener;
 use App\Enum\ArticleFormat;
 use App\Enum\PublishingStatus;
+use App\Exception\YouTubeException;
 use App\Repository\NewsletterExpiringWarnRepository;
 use App\Repository\NewsletterOpenerRepository;
 use App\Service\Cms\Article;
@@ -98,8 +99,16 @@ class Newsletter extends Mailer
     {
         $this->articleCollection->loadLatestForNewsletter();
 
+        // when YouTube doesn't answer and no answer of its is stored, the newsletter goes out without its videos (its
+        // templates have no video section then) rather than not at all
         if( empty($this->arrVideos) ) {
-            $this->arrVideos = $this->YouTube->getLatestVideos(4);
+
+            try {
+                $this->arrVideos = $this->YouTube->getLatestVideos(4);
+
+            } catch(YouTubeException) {
+                $this->arrVideos = [];
+            }
         }
 
         $this->topicCollection->loadLatestForNewsletter();
