@@ -1,7 +1,6 @@
 <?php
 namespace App\Tests\Security;
 
-use App\Service\Factory;
 use App\Service\User;
 use App\Tests\BaseT;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
@@ -95,7 +94,7 @@ class LogoutCsrfTest extends BaseT
     public function testUserbarLogoutIsPostFormWithCsrfTokenAndNotAGetLink() : void
     {
         $twig = static::getService(Environment::class);
-        $user = static::getService(Factory::class)->createUser()->load(User::ID_SYSTEM);
+        $user = static::getFactory()->createUser()->load(User::ID_SYSTEM);
 
         $html = $twig->render('user/userbar-logged.html.twig', [
             'User'          => $user,

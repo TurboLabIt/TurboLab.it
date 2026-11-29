@@ -31,7 +31,7 @@
                         <a href="{{ User.url }}"><i class="fa-solid fa-list"></i> La tua pagina di Autore</a>
                     </li>
                     <li class="nav-item">
-                        <form method="post" action="{{ path('app_logout') }}" class="tli-user-logout d-inline">
+                        <form method="post" action="{{ path('_logout_tli_phpbb_cookies') }}" class="tli-user-logout d-inline">
                             <input type="hidden" name="_csrf_token" value="{{ csrf_token('logout') }}">
                             <button type="submit">
                                 <i class="fa-solid fa-person-walking-dashed-line-arrow-right"></i> Esci (logout)

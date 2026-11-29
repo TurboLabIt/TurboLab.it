@@ -27,7 +27,9 @@ security:
             provider: app_user_provider
             custom_authenticator: App\Security\phpBBCookiesAuthenticator
             logout:
-                path: app_logout
+                # a path, not a route name: the bundle's logout route loader (config/routes/security.yaml) makes the
+                # _logout_tli_phpbb_cookies route of it, and the firewall answers it: no controller needed
+                path: /logout
                 enable_csrf: true
 
             # Activate different ways to authenticate:
