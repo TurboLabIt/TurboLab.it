@@ -3,7 +3,6 @@ namespace App\Service;
 
 use App\Service\Cms\UrlGenerator;
 use DOMDocument;
-use DOMElement;
 use DOMXPath;
 use HTMLPurifier;
 use HTMLPurifier_Config;
@@ -176,7 +175,6 @@ class HtmlProcessorForStorage extends HtmlProcessorBase
             '//*[(self::ol or self::ul) and count(*) = 1]/li[count(*) = 1 and (h2 or h3 or h4 or h5 or h6)]'
         );
 
-        /** @var DOMElement $li */
         foreach( iterator_to_array($arrItems) as $li ) {
 
             $heading = $xpath->query('h2|h3|h4|h5|h6', $li)->item(0);
@@ -213,7 +211,6 @@ class HtmlProcessorForStorage extends HtmlProcessorBase
 
         // nested noise (<strong><em>x</em></strong>) is handled by itself: unwrapping the outer element
         // leaves the inner one in place, and it is already in this (static) list
-        /** @var DOMElement $noiseNode */
         foreach( iterator_to_array($arrNoiseNodes) as $noiseNode ) {
 
             $parent = $noiseNode->parentNode;
@@ -237,7 +234,6 @@ class HtmlProcessorForStorage extends HtmlProcessorBase
         $arrNodesToReplace = [];
         $arrNodes = $domDoc->getElementsByTagName('a');
 
-        /** @var DOMElement $a */
         foreach($arrNodes as $a) {
 
             $arrImgs = $a->getElementsByTagName('img');
@@ -267,7 +263,6 @@ class HtmlProcessorForStorage extends HtmlProcessorBase
         $arrNodesToReplace = [];
         $arrNodes = $domDoc->getElementsByTagName('img');
 
-        /** @var DOMElement $img */
         foreach($arrNodes as $img) {
 
             $src = $img->getAttribute('src');
@@ -296,7 +291,6 @@ class HtmlProcessorForStorage extends HtmlProcessorBase
         $arrNodesToReplace = [];
         $arrNodes = $domDoc->getElementsByTagName('img');
 
-        /** @var DOMElement $img */
         foreach($arrNodes as $img) {
 
             $src = $img->getAttribute('src');
@@ -316,7 +310,7 @@ class HtmlProcessorForStorage extends HtmlProcessorBase
                 continue;
             }
 
-            $imageId = reset($arrMatches);
+            $imageId = array_first($arrMatches);
             $code = '==###immagine::id::' . $imageId . '###==';
             $safeImageNode = $domDoc->createElement('img');
             $safeImageNode->setAttribute('src', $code);
@@ -349,7 +343,6 @@ class HtmlProcessorForStorage extends HtmlProcessorBase
 
         $arrNodes = $domDoc->getElementsByTagName('a');
 
-        /** @var DOMElement $a */
         foreach($arrNodes as $a) {
 
             $href = $a->getAttribute("href");
@@ -399,7 +392,6 @@ class HtmlProcessorForStorage extends HtmlProcessorBase
 
         $regex = '/(?<=(\/embed\/))([a-z0-9_-]+)/i';
 
-        /** @var DOMElement $iframe */
         foreach($iframesToProcess as $iframe) {
 
             $url = $iframe->getAttribute("src");

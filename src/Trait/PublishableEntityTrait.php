@@ -17,7 +17,7 @@ trait PublishableEntityTrait
     #[Assert\Choice(choices: self::PUBLISHING_STATUSES, message: 'Invalid publishing status')]
     protected int $publishingStatus = Article::PUBLISHING_STATUS_DRAFT;
 
-    #[ORM\Column(type: Types::DATETIME_IMMUTABLE, nullable: true)]
+    #[ORM\Column(nullable: true)]
     protected ?DateTimeImmutable $publishedAt = null;
 
     public function getPublishingStatus() : int { return $this->publishingStatus; }

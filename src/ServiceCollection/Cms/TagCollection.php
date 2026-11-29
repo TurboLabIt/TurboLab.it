@@ -7,9 +7,6 @@ use App\Service\Cms\Tag as TagService;
 use App\ServiceCollection\BaseServiceEntityCollection;
 
 
-/**
- * @link https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/tags.md
- */
 class TagCollection extends BaseServiceEntityCollection
 {
     const string ENTITY_CLASS   = TagService::ENTITY_CLASS;
@@ -88,7 +85,7 @@ class TagCollection extends BaseServiceEntityCollection
         $arrPerfectMatch =
             $this->lookupSearchExtract($newTag, fn(TagService $newTagToCheck, TagService $existingTag) => $newTagToCheck->getSlug() == $existingTag->getSlug());
 
-        $perfectMatch = reset($arrPerfectMatch) ?: null;
+        $perfectMatch = array_first($arrPerfectMatch);
         $perfectMatchReplacement = $perfectMatch?->getReplacement();
 
         if( !empty($perfectMatchReplacement) ) {
@@ -156,4 +153,7 @@ class TagCollection extends BaseServiceEntityCollection
     public function getRepository() : TagRepository { return $this->em->getRepository(TagEntity::class); }
 
     public function createService(?TagEntity $entity = null) : TagService { return $this->factory->createTag($entity); }
+
+    #[\Override]
+    public function current() : ?TagService { return parent::current(); }
 }

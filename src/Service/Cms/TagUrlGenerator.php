@@ -32,9 +32,7 @@ class TagUrlGenerator extends UrlGenerator
         $arrMatches = [];
         $match = preg_match('/^\/[^\/]+-([1-9]+[0-9]*)$/', $url, $arrMatches);
         if( $match === 1 ) {
-
-            $id = end($arrMatches);
-            return (int)$id;
+            return (int)array_last($arrMatches);
         }
 
         return null;

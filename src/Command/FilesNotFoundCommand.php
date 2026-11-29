@@ -217,7 +217,7 @@ class FilesNotFoundCommand extends AbstractBaseCommand
             $arrDataSource[] = [
                 'filepath'      => $filepath,
                 'filename'      => basename($filepath),
-                'lastModified'  => DateTimeImmutable::createFromFormat('U', (string)filemtime($filepath))->format('Y-m-d H:i:s'),
+                'lastModified'  => DateTimeImmutable::createFromTimestamp( filemtime($filepath) )->format('Y-m-d H:i:s'),
             ];
         }
 

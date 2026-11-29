@@ -106,9 +106,7 @@ class FrontendHelper
 
     protected function buildNavCategories(array $arrCategoryIds) : array
     {
-        if( empty($this->categories) ) {
-            $this->categories = $this->factory->createTagCollection()->loadCategories();
-        }
+        $this->categories ??= $this->factory->createTagCollection()->loadCategories();
 
         $arrTopCategories = $this->categories->getFilteredData( fn(Tag $tag) => in_array($tag->getId(), $arrCategoryIds) );
 
@@ -131,11 +129,7 @@ class FrontendHelper
     //<editor-fold defaultstate="collapsed" desc="*** Articles ***">
     public function getGuidesForAuthors() : ArticleCollection
     {
-        if( empty($this->guidesForAuthors) ) {
-            $this->guidesForAuthors = $this->factory->createArticleCollection()->loadGuidesForAuthors();
-        }
-
-        return $this->guidesForAuthors;
+        return $this->guidesForAuthors ??= $this->factory->createArticleCollection()->loadGuidesForAuthors();
     }
     //</editor-fold>
 

@@ -38,4 +38,7 @@ class TopicCollection extends BaseServiceEntityCollection
 
 
     public function createService(?TopicEntity $entity = null) : TopicService { return $this->factory->createTopic($entity); }
+
+    #[\Override]
+    public function current() : ?TopicService { return parent::current(); }
 }

@@ -19,7 +19,7 @@ class Tag extends BaseCmsEntity
 
     use TitleableEntityTrait, AbstractableEntityTrait, RankableEntityTrait, ViewableEntityTrait;
 
-    #[ORM\ManyToOne(targetEntity: self::class, cascade: ['persist'])]
+    #[ORM\ManyToOne(cascade: ['persist'])]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     protected ?self $replacement = null;
 

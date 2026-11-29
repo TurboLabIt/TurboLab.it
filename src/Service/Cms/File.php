@@ -34,6 +34,7 @@ class File extends BaseCmsService
     use AuthorableTrait, VisitableServiceTrait;
 
     protected ProjectDir $projectDir;
+    #[\Override]
     protected FileEntity $entity;
     protected ?array $arrArticles = null;
 
@@ -45,11 +46,10 @@ class File extends BaseCmsService
     }
 
     //<editor-fold defaultstate="collapsed" desc="*** 🗄️ Database ORM entity ***">
+    #[\Override]
     public function getRepository() : FileRepository
     {
-        /** @var FileRepository $repository */
-        $repository = $this->factory->getEntityManager()->getRepository(FileEntity::class);
-        return $repository;
+        return $this->factory->getEntityManager()->getRepository(FileEntity::class);
     }
 
     public function setEntity(?FileEntity $entity = null) : static

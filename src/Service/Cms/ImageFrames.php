@@ -15,20 +15,19 @@ use App\Entity\Cms\Image as ImageEntity;
  */
 final class ImageFrames
 {
-    public int $frames          = 0;
-    public int $canvasWidth     = 0;
-    public int $canvasHeight    = 0;
-    public bool $frameOutsideCanvas = false;
+    // read from outside, written only by the parsers below
+    public private(set) int $frames          = 0;
+    public private(set) int $canvasWidth     = 0;
+    public private(set) int $canvasHeight    = 0;
+    public private(set) bool $frameOutsideCanvas = false;
     // stored in an animation format (animated WebP, APNG, AVIF sequence), even with a single frame
-    public bool $animationContainer = false;
+    public private(set) bool $animationContainer = false;
 
     // the moov box of an AVIF sequence is read in memory: no legit one comes close (4 bytes per frame)
     const int AVIF_MOOV_MAX_BYTES = 16 * 1024 * 1024;
 
 
-    /**
-     * @param int $stopAfter frames beyond this are not counted (nor checked): the caller rejects the file anyway
-     */
+    /** Frames beyond $stopAfter are not counted (nor checked): the caller rejects the file anyway */
     public static function read(string $filePath, string $format, int $stopAfter = PHP_INT_MAX) : self
     {
         $frames = new self();

@@ -1,6 +1,7 @@
 <?php
 namespace App\Service\Cms;
 
+use App\Entity\Cms\BaseCmsEntity;
 use App\Service\BaseServiceEntity;
 use DateTimeImmutable;
 
@@ -9,6 +10,9 @@ abstract class BaseCmsService extends BaseServiceEntity
 {
     const string UPLOADED_ASSET_FOLDER_NAME = 'uploaded-assets';
     const string UPLOADED_ASSET_XSEND_PATH  = 'xsend-uploaded-assets';
+
+    #[\Override]
+    abstract protected ?BaseCmsEntity $entity { #[\Override] get; }
 
 
     public function loadBySlugDashId(string $slugDashId) : static

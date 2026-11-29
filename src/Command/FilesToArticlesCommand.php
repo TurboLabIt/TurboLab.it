@@ -225,7 +225,6 @@ class FilesToArticlesCommand extends AbstractBaseCommand
             return $this->removeFromArticleMap($articleId, $fileId);
         }
 
-        /** @var Article $articleService */
         $articleService = $this->articles->get($articleId);
 
         // it's attached, but not linked
@@ -238,8 +237,11 @@ class FilesToArticlesCommand extends AbstractBaseCommand
             'authors'       => ''
         ];
 
-        /** @var User $author */
         foreach($articleService->getAuthors() as $author) {
+
+            if( !$author instanceof User ) {
+                continue;
+            }
 
             $this->arrDeletedJunctions[$junctionId]['authors'] .=
                 !empty($this->arrDeletedJunctions[$junctionId]['authors']) ? ', ' : '';
@@ -358,7 +360,7 @@ class FilesToArticlesCommand extends AbstractBaseCommand
             $this->arrNewJunctions[] = $logEntry;
 
             $authors        = $file->getAuthors();
-            $authorEntity   = reset($authors)->getEntity();
+            $authorEntity   = array_first($authors)->getEntity();
 
             $newJunction =
                 new ArticleFile()

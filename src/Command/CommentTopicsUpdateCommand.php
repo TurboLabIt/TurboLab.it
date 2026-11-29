@@ -21,7 +21,7 @@ use Twig\Environment;
 
 
 /**
- * 📚
+ * 📚 https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/comments.md
  */
 #[AsCommand(name: 'CommentTopicsUpdate', description: 'Update the opening post in each article\'s comment topic')]
 class CommentTopicsUpdateCommand extends AbstractBaseCommand
@@ -123,7 +123,7 @@ class CommentTopicsUpdateCommand extends AbstractBaseCommand
         $arrResult = [];
 
         $authors            = $article->getAuthors();
-        $firstAuthor        = reset($authors);
+        $firstAuthor        = array_first($authors);
         $arrOtherAuthorIds  = [];
 
         foreach($authors as $author) {

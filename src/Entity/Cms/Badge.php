@@ -7,7 +7,6 @@ use App\Trait\BodyableEntityTrait;
 use App\Trait\TitleableEntityTrait;
 use Doctrine\Common\Collections\ArrayCollection;
 use Doctrine\Common\Collections\Collection;
-use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 
@@ -21,7 +20,7 @@ class Badge extends BaseCmsEntity
     #[ORM\Column(length: 1024, nullable: true)]
     protected ?string $imageUrl = null;
 
-    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    #[ORM\Column(options: ['default' => false])]
     protected bool $userSelectable = false;
 
     #[ORM\OneToMany(mappedBy: 'badge', targetEntity: TagBadge::class, cascade: ['persist', 'remove'], orphanRemoval: true)]

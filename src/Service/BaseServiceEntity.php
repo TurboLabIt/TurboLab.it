@@ -2,30 +2,26 @@
 namespace App\Service;
 
 use App\Entity\BaseEntity;
-use Doctrine\ORM\EntityManagerInterface;
+use App\Repository\BaseRepository;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 
-/**
- * @property BaseEntity $entity
- */
 abstract class BaseServiceEntity
 {
-    const ENTITY_CLASS          = null;
-    const string TLI_CLASS      = 'base';
-    const NOT_FOUND_EXCEPTION   = NotFoundHttpException::class;
+    const ?string ENTITY_CLASS          = null;
+    const string TLI_CLASS              = 'base';
+    const string NOT_FOUND_EXCEPTION    = NotFoundHttpException::class;
 
-    protected EntityManagerInterface $em;
     // this must be specialized in each Service with its own entity (ArticleEntity, FileEntity, ...)
-    //protected BaseEntity $entity;
+    abstract protected ?BaseEntity $entity { get; }
 
 
     //<editor-fold defaultstate="collapsed" desc="*** 🗄️ Database ORM entity ***">
+    abstract public function getRepository() : BaseRepository;
+
+
     /*
      🔥 Implement these methods as if they were uncommented! (contravariance in parameter make it undeclarable here)
-    public function getRepository() : SpecificTypeRepository { return $this->em->getRepository(SpecificTypeEntity::class); }
-
-
     public function setEntity(?SpecificTypeEntity $entity = null) : static
     {
         if( property_exists($this, 'localViewCount') ) {
@@ -85,18 +81,5 @@ abstract class BaseServiceEntity
 
 
     public function getTitleComparable() : string { return $this->entity->getTitleComparable(); }
-    //</editor-fold>
-
-
-    //<editor-fold defaultstate="collapsed" desc="*** 👟 Object cache (stored on the entity) ***">
-    public function setCachedData(string $cacheKey, mixed $data) : static
-    {
-        $this->entity->setCachedData($cacheKey, $data);
-        return $this;
-    }
-
-    public function isCachedData(string $cacheKey) : bool { return $this->entity->isCachedData($cacheKey); }
-
-    public function getCachedData(string $cacheKey) : mixed { return $this->entity->getCachedData($cacheKey); }
     //</editor-fold>
 }

@@ -298,8 +298,11 @@ class ArticleEditor extends Article
                     fn(Tag $candidateTag, Tag $realTag) => $candidateTag->getTitleComparable() === $realTag->getTitleComparable()
                 );
 
-            /** @var Tag $tagToAdd */
             foreach($arrTagToAdd as $tagToAdd) {
+
+                if( !$tagToAdd instanceof Tag ) {
+                    continue;
+                }
 
                 $tagId              = $tagToAdd->getId();
                 $replacementTag     = $tagToAdd->getReplacement();

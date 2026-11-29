@@ -81,7 +81,7 @@ if( !defined('THIS_SPECIAL_PAGE_PATH') ) {
     tliHtmlResponse('Special page path is undefined', 500);
 }
 
-$requestUri = $_SERVER["REQUEST_URI"] ?? null;
+$requestUri = $_SERVER["REQUEST_URI"] ?? '';
 if( !str_starts_with($requestUri, THIS_SPECIAL_PAGE_PATH) ) {
     tliHtmlResponse("L'URL di questa pagina è " . TLI_SITE_URL . THIS_SPECIAL_PAGE_PATH, 400);
 }
@@ -91,5 +91,4 @@ $txtPleaseReport = '🪲 Per favore, <a href="/forum/posting.php?mode=post&f=6">
 require TLI_PROJECT_DIR . 'src/Entity/BaseEntity.php';
 require TLI_PROJECT_DIR . 'src/Entity/PhpBB/Forum.php';
 require TLI_PROJECT_DIR . 'src/Service/HtmlProcessorBase.php';
-require TLI_PROJECT_DIR . 'vendor/twig/twig/src/Extension/RuntimeExtensionInterface.php';
 require TLI_PROJECT_DIR . 'src/Twig/TliRuntime.php';

@@ -2,7 +2,6 @@
 namespace App\Service;
 
 use App\Entity\PhpBB\Forum;
-use App\Repository\PhpBB\ForumRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
@@ -92,12 +91,7 @@ class ServerInfo
     //<editor-fold defaultstate="collapsed" desc="*** 🗄️ Database ***">
     public function getDatabaseVersion(?string $default = null) : ?string
     {
-        return
-            $this->em
-                ->getConnection()
-                ->prepare('SELECT VERSION() AS v')
-                ->executeQuery()
-                ->fetchFirstColumn()[0];
+        return $this->em->getConnection()->fetchOne('SELECT VERSION()');
     }
     //</editor-fold>
 
@@ -310,14 +304,7 @@ class ServerInfo
 
     protected function loadPhpBBInfo() : array
     {
-        if( $this->arrPhpBBInfo !== null ) {
-            return $this->arrPhpBBInfo;
-        }
-
-        /** @var ForumRepository $forumRepository */
-        $forumRepository = $this->em->getRepository(Forum::class);
-
-        return $this->arrPhpBBInfo = $forumRepository->getConfig();
+        return $this->arrPhpBBInfo ??= $this->em->getRepository(Forum::class)->getConfig();
     }
     //</editor-fold>
 

@@ -9,6 +9,7 @@ use App\Repository\Cms\ImageRepository;
 use App\Service\Factory;
 use App\Trait\AuthorableTrait;
 use DateTimeImmutable;
+use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
 use Imagine\Gd\Imagine;
@@ -42,7 +43,7 @@ class Image extends BaseCmsService
     const int ID_CHRISTMAS_SPOTLIGHT    = 25523; // 👀 https://turbolab.it/immagini/25523/reg
 
     const bool BUILD_CACHE_ENABLED      = true;
-    const BUILD_FORMAT_FORCED           = null;
+    const ?string BUILD_FORMAT_FORCED   = null;
 
     const string WIDTH  = 'width';
     const string HEIGHT = 'height';
@@ -116,6 +117,7 @@ class Image extends BaseCmsService
     const string UPLOADED_IMAGES_FOLDER_NAME = parent::UPLOADED_ASSET_FOLDER_NAME . "/images";
 
     protected ProjectDir $projectDir;
+    #[\Override]
     protected ImageEntity $entity;
     protected static ?string $buildFileExtension    = null;
     protected ?string $lastBuiltImageMimeType       = null;
@@ -134,11 +136,10 @@ class Image extends BaseCmsService
     }
 
     //<editor-fold defaultstate="collapsed" desc="*** 🗄️ Database ORM entity ***">
+    #[\Override]
     public function getRepository() : ImageRepository
     {
-        /** @var ImageRepository $repository */
-        $repository = $this->factory->getEntityManager()->getRepository(ImageEntity::class);
-        return $repository;
+        return $this->factory->getEntityManager()->getRepository(ImageEntity::class);
     }
 
     public function setEntity(?ImageEntity $entity = null) : static
@@ -496,10 +497,9 @@ class Image extends BaseCmsService
 
         $frames->clear();
 
-        // written aside, then renamed: nginx serves any file it finds, it must never find a partial one
-        $tempFilePath = $outputFilePath . '.part';
-        file_put_contents($tempFilePath, $animatedWebp);
-        rename($tempFilePath, $outputFilePath);
+        // written aside, then renamed: nginx serves any file it finds, it must never find a partial one. dumpFile()
+        // writes a temporary file of its own in the same folder, and renames it only if the whole write succeeded
+        new Filesystem()->dumpFile($outputFilePath, $animatedWebp);
     }
 
 
@@ -571,42 +571,14 @@ class Image extends BaseCmsService
 
     public function getWatermarkPointPosition(int $watermarkPosition, int $imageW, int $imageH, int $wmW, int $wmH) : Point
     {
-        $x = 0;
-        $y = 0;
-
-        switch($watermarkPosition) {
-
-            case ImageEntity::WATERMARK_TOP_LEFT: {
-
-                // 0,0 is fine
-
-            } break;
-
-            case ImageEntity::WATERMARK_TOP_RIGHT: {
-
-                $x = $imageW - $wmW;
-
-            } break;
-
-            case ImageEntity::WATERMARK_BOTTOM_RIGHT: {
-
-                $x = $imageW - $wmW;
-                $y = $imageH - $wmH;
-
-            } break;
-
-            case ImageEntity::WATERMARK_BOTTOM_LEFT: {
-
-                $y = $imageH - $wmH;
-
-            } break;
-
-            default: {
-                throw new ImageLogicException("Unhandled watermark position");
-            }
-        }
-
-        return new Point($x, $y);
+        return
+            match($watermarkPosition) {
+                ImageEntity::WATERMARK_TOP_LEFT     => new Point(0, 0),
+                ImageEntity::WATERMARK_TOP_RIGHT    => new Point($imageW - $wmW, 0),
+                ImageEntity::WATERMARK_BOTTOM_RIGHT => new Point($imageW - $wmW, $imageH - $wmH),
+                ImageEntity::WATERMARK_BOTTOM_LEFT  => new Point(0, $imageH - $wmH),
+                default                             => throw new ImageLogicException("Unhandled watermark position")
+            };
     }
 
 
@@ -657,7 +629,7 @@ class Image extends BaseCmsService
 
         // the client doesn't support ANY graphic format! Maybe it's running from CLI?
         // let's just return the best format we have
-        return reset($arrImageFormats);
+        return array_first($arrImageFormats);
     }
 
 

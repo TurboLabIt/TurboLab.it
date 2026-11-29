@@ -7,40 +7,22 @@
 *
 */
 
-/**
-*/
 namespace turbolabit\unreadpostslink\event;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
-/**
-* Event listener class
-*/
 class listener implements EventSubscriberInterface
 {
-	/** @var \phpbb\config\config */
-	protected $config;
+	protected \phpbb\config\config $config;
 
-	/** @var \phpbb\template\twig\twig */
-	protected $template;
+	protected \phpbb\template\twig\twig $template;
 
-	/** @var \phpbb\user */
-	protected $user;
+	protected \phpbb\user $user;
 
-	/** @var \phpbb\request\request_interface */
-	protected $request;
+	protected \phpbb\request\request_interface $request;
 
-	/** @var string phpBB root path */
-	protected $root_path;
+	protected string $root_path;
 
-	/**
-	* Constructor for listener
-	*
-	* @param \phpbb\config\config $config phpBB config
-	* @param \phpbb\template\twig\twig $template phpBB template
-	* @param \phpbb\request\request_interface $request phpBB request
-	* @access public
-	*/
-	public function __construct(\phpbb\config\config $config, \phpbb\template\twig\twig $template, \phpbb\user $user, \phpbb\request\request_interface $request, $root_path)
+	public function __construct(\phpbb\config\config $config, \phpbb\template\twig\twig $template, \phpbb\user $user, \phpbb\request\request_interface $request, string $root_path)
 	{
 		$this->config		= $config;
 		$this->template		= $template;
@@ -49,14 +31,7 @@ class listener implements EventSubscriberInterface
 		$this->root_path	= $root_path;
 	}
 	
-	/**
-	* Assign functions defined in this class to event listeners in the core
-	*
-	* @return array
-	* @static
-	* @access public
-	*/
-	static public function getSubscribedEvents()
+	static public function getSubscribedEvents() : array
 	{
 		return array(
 			'core.page_header_after'			=> 'assign_mark_forums_read',
@@ -68,11 +43,8 @@ class listener implements EventSubscriberInterface
 	/**
 	* "I tuoi argomenti" (quick links) is "I tuoi messaggi" limited to the first post of each topic:
 	* its results page gets its own title and breadcrumb
-	*
-	* @param $event the event
-	* @access public
 	*/
-	public function rename_own_topics_search($event)
+	public function rename_own_topics_search(\phpbb\event\data $event)
 	{
 		global $phpbb_root_path, $phpEx;
 
@@ -92,11 +64,8 @@ class listener implements EventSubscriberInterface
 	
 	/**
 	* Assigns the "Mark forums read" URL to U_MARK_FORUMS
-	*
-	* @param $event the event
-	* @access public
 	*/
-	public function assign_mark_forums_read($event)
+	public function assign_mark_forums_read(\phpbb\event\data $event)
 	{
 		global $phpbb_root_path, $phpEx;
 	

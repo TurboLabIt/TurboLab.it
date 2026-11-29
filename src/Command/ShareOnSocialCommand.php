@@ -2,14 +2,12 @@
 namespace App\Command;
 
 use App\Service\Cms\Image;
-use App\Service\Cms\Article;
 use App\Service\HtmlProcessorBase;
 use App\Service\YouTubeChannelApi;
 use App\ServiceCollection\Cms\ArticleCollection;
 use DateTimeImmutable;
 use DateTimeZone;
 use Exception;
-use stdClass;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -140,7 +138,6 @@ class ShareOnSocialCommand extends AbstractBaseCommand
             $this->arrYouTubeVideos = [ $arrVideos[$randomKey] ];
         }
 
-        /** @var Article $article */
         foreach($this->articleCollection as $article) {
             $this->shareOnAll([
                 "title"     => $article->getTitle(),
@@ -152,7 +149,6 @@ class ShareOnSocialCommand extends AbstractBaseCommand
             ]);
         }
 
-        /** @var stdClass $video */
         foreach($this->arrYouTubeVideos as $video) {
             $this->shareOnAll([
                 "title"     => $video->title,
@@ -210,7 +206,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
             $this->fxInfo("🌅 This is the very first execution of the day");
 
             $defaultTimeZone = new DateTimeZone(date_default_timezone_get());
-            $oLastMidnight  = DateTimeImmutable::createFromFormat('U', (string)strtotime('midnight'))->setTimezone($defaultTimeZone);
+            $oLastMidnight  = DateTimeImmutable::createFromTimestamp( strtotime('midnight') )->setTimezone($defaultTimeZone);
             $maxMinutes = ( $this->oNow->format('U') - $oLastMidnight->format('U') ) / 60;
             $maxMinutes = ceil($maxMinutes);
 

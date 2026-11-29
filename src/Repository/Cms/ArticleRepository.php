@@ -563,8 +563,7 @@ class ArticleRepository extends BaseRepository
 
         $query
                 ->setFirstResult($startAt)
-                ->setMaxResults($this->itemsPerPage)
-                ->getQuery();
+                ->setMaxResults($this->itemsPerPage);
 
         return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
     }
@@ -590,8 +589,7 @@ class ArticleRepository extends BaseRepository
 
         $query
             ->setFirstResult($startAt)
-            ->setMaxResults($this->itemsPerPage)
-            ->getQuery();
+            ->setMaxResults($this->itemsPerPage);
 
         return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
     }
@@ -777,12 +775,10 @@ class ArticleRepository extends BaseRepository
             GROUP BY day
         ";
 
-        $stmt = $this->getEntityManager()->getConnection()->prepare($sql);
-        $stmt->bindValue('start',   $start->format('Y-m-d 00:00:00'));
-        $stmt->bindValue('end',     $end->format('Y-m-d 23:59:59'));
+        $arrParams = ['start' => $start->format('Y-m-d 00:00:00'), 'end' => $end->format('Y-m-d 23:59:59')];
 
         $arrResult = [];
-        foreach( $stmt->executeQuery()->fetchAllKeyValue() as $day => $cnt ) {
+        foreach( $this->sqlQueryExecute($sql, $arrParams)->fetchAllKeyValue() as $day => $cnt ) {
             $arrResult[(string)$day] = (int)$cnt;
         }
 
@@ -889,8 +885,7 @@ class ArticleRepository extends BaseRepository
 
         $query
             ->setFirstResult($startAt)
-            ->setMaxResults($this->itemsPerPage)
-            ->getQuery();
+            ->setMaxResults($this->itemsPerPage);
 
         return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
     }
@@ -929,8 +924,7 @@ class ArticleRepository extends BaseRepository
 
         $query
             ->setFirstResult($startAt)
-            ->setMaxResults($this->itemsPerPage)
-            ->getQuery();
+            ->setMaxResults($this->itemsPerPage);
 
         return new \Doctrine\ORM\Tools\Pagination\Paginator($query);
     }

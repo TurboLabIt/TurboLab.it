@@ -7,9 +7,6 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 
 trait UploadableFileTrait
 {
-    protected UploadedFile $file;
-
-
     protected function validateUploadedFile(UploadedFile $file) : static
     {
         if( $file->getSize() == 0 ) {

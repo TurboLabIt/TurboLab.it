@@ -36,7 +36,7 @@ class UrlGenerator
 
     public function slugify(?string $text) : string
     {
-        $slug   = strip_tags($text);
+        $slug   = strip_tags( (string)$text );
         $slug   = HtmlProcessorBase::decode($slug);
 
         // special handling

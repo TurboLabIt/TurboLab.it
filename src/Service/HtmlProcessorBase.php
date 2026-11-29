@@ -131,7 +131,7 @@ abstract class HtmlProcessorBase
     }
 
 
-    public function parseHTML(string $text) : DOMDocument|bool
+    public function parseHTML(string $text) : DOMDocument|false
     {
         $domDoc = new DOMDocument();
 
@@ -219,7 +219,7 @@ abstract class HtmlProcessorBase
 
             if( $node instanceof DOMElement && in_array(strtolower($node->tagName), static::BLOCK_TAGS) ) {
 
-                $this->wrapRunInParagraph($domDoc, $parent, $arrRun);
+                $this->wrapRunInParagraph($domDoc, $parent, ...$arrRun);
                 $arrRun = [];
                 continue;
             }
@@ -227,14 +227,12 @@ abstract class HtmlProcessorBase
             $arrRun[] = $node;
         }
 
-        $this->wrapRunInParagraph($domDoc, $parent, $arrRun);
+        $this->wrapRunInParagraph($domDoc, $parent, ...$arrRun);
     }
 
 
-    /**
-     * @param DOMNode[] $arrRun consecutive children of $parent, none of them a block
-     */
-    protected function wrapRunInParagraph(DOMDocument $domDoc, DOMElement $parent, array $arrRun) : void
+    /** $arrRun: consecutive children of $parent, none of them a block */
+    protected function wrapRunInParagraph(DOMDocument $domDoc, DOMElement $parent, DOMNode ...$arrRun) : void
     {
         // HTML's whitespace, without the non-breaking space: a run holding one alone is text, as it was for libxml
         $fxIsBlank = fn(DOMNode $node) : bool => preg_match('/[^ \t\n\r\f]/', $node->textContent) !== 1;
@@ -261,20 +259,20 @@ abstract class HtmlProcessorBase
         }
 
         // the new paragraph starts and ends with its first and last word
-        while( reset($arrRun) instanceof DOMText && $fxIsBlank(reset($arrRun)) ) {
+        while( array_first($arrRun) instanceof DOMText && $fxIsBlank(array_first($arrRun)) ) {
             $parent->removeChild( array_shift($arrRun) );
         }
 
-        while( end($arrRun) instanceof DOMText && $fxIsBlank(end($arrRun)) ) {
+        while( array_last($arrRun) instanceof DOMText && $fxIsBlank(array_last($arrRun)) ) {
             $parent->removeChild( array_pop($arrRun) );
         }
 
-        $first = reset($arrRun);
+        $first = array_first($arrRun);
         if( $first instanceof DOMText ) {
             $first->data = ltrim($first->data, " \t\n\r\f");
         }
 
-        $last = end($arrRun);
+        $last = array_last($arrRun);
         if( $last instanceof DOMText ) {
             $last->data = rtrim($last->data, " \t\n\r\f");
         }

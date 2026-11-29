@@ -62,7 +62,6 @@ class UserCollection extends BaseServiceEntityCollection
             return $this->arrTopEmailProviders;
         }
 
-        /** @var User $user */
         foreach($this as $user) {
 
             $email  = $user->getEmail();
@@ -160,4 +159,7 @@ class UserCollection extends BaseServiceEntityCollection
 
 
     public function createService(?UserEntity $entity = null) : User { return $this->factory->createUser($entity); }
+
+    #[\Override]
+    public function current() : ?User { return parent::current(); }
 }

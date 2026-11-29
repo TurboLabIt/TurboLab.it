@@ -3,10 +3,7 @@ namespace App\Command;
 
 use App\Entity\PhpBB\Forum;
 use App\Repository\PhpBB\ForumRepository;
-use App\Service\Cms\Article;
-use App\Service\Cms\Tag;
 use App\Service\PhpBB\ForumUrlGenerator;
-use App\Service\PhpBB\Topic;
 use App\ServiceCollection\Cms\ArticleCollection;
 use App\ServiceCollection\Cms\TagCollection;
 use App\ServiceCollection\PhpBB\TopicCollection;
@@ -187,7 +184,6 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $currentFileItem    = count($this->arrSections["site"][$lastSiteFileIndex]);
         $currentFileIndex   = $lastSiteFileIndex;
 
-        /** @var Tag $tag */
         foreach($this->tagCollection as $tag) {
 
             if( $currentFileItem === static::URL_LIMIT_PER_FILE ) {
@@ -220,7 +216,6 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
 
         $oNow = new DateTimeImmutable();
 
-       /** @var Article $article */
         foreach($this->articleCollection as $article) {
 
             if( $currentFileItem === static::URL_LIMIT_PER_FILE ) {
@@ -281,11 +276,14 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $countForums = count($arrForums);
         $this->fxOK("$countForums forum(s) loaded");
 
-        /** @var Forum $forum */
         foreach($arrForums as $forum) {
 
+            if( !$forum instanceof Forum ) {
+                continue;
+            }
+
             $oDateTime =
-                DateTimeImmutable::createFromFormat('U', (string)$forum->getLastPostTime())
+                DateTimeImmutable::createFromTimestamp( $forum->getLastPostTime() )
                     ->setTimezone(new DateTimeZone('Europe/Rome'));
 
             $this->arrSections["forum"][0][] = [
@@ -309,7 +307,6 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $currentFileItem    = count($this->arrSections["forum"][0]);
         $currentFileIndex   = 0;
 
-        /** @var Topic $topic */
         foreach($this->topicCollection as $topic) {
 
             if( $currentFileItem === static::URL_LIMIT_PER_FILE ) {

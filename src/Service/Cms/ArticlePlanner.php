@@ -110,7 +110,7 @@ class ArticlePlanner
             return $now > $dayStart ? $now : $dayStart;
         }
 
-        $latest          = reset($upcomingNews);
+        $latest          = array_first($upcomingNews);
         $lastPublishedAt = $latest->getPublishedAt();
 
         // Second news of the day goes at 08:05 (fixed)

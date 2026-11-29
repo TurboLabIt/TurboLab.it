@@ -58,7 +58,7 @@ class Views
 
         $this->addUrls($arrViews);
 
-        return is_array($slug) ? $arrViews : reset($arrViews);
+        return is_array($slug) ? $arrViews : array_first($arrViews);
     }
 
 

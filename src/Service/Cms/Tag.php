@@ -2,7 +2,6 @@
 namespace App\Service\Cms;
 
 use App\Entity\Cms\Tag as TagEntity;
-use App\Entity\Cms\TagBadge;
 use App\Exception\TagNotFoundException;
 use App\Repository\Cms\TagRepository;
 use App\Service\Factory;
@@ -58,6 +57,7 @@ class Tag extends BaseCmsService
 
     use VisitableServiceTrait;
 
+    #[\Override]
     protected ?TagEntity $entity                    = null;
     protected ?ArticleCollection $articlesTagged    = null;
     protected ?Article $firstArticle                = null;
@@ -67,11 +67,10 @@ class Tag extends BaseCmsService
     public function __construct(protected Factory $factory) { $this->clear(); }
 
     //<editor-fold defaultstate="collapsed" desc="*** 🗄️ Database ORM entity ***">
+    #[\Override]
     public function getRepository() : TagRepository
     {
-        /** @var TagRepository $repository */
-        $repository = $this->factory->getEntityManager()->getRepository(TagEntity::class);
-        return $repository;
+        return $this->factory->getEntityManager()->getRepository(TagEntity::class);
     }
 
     public function setEntity(?TagEntity $entity = null) : static
@@ -244,7 +243,6 @@ class Tag extends BaseCmsService
 
         $junctions = $this->entity->getBadges();
 
-        /** @var TagBadge $junction */
         foreach($junctions as $junction) {
 
             $badge  = $junction->getBadge();

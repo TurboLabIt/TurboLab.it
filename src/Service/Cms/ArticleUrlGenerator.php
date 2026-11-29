@@ -57,18 +57,14 @@ class ArticleUrlGenerator extends UrlGenerator
         $arrMatches = [];
         $match = preg_match('/^\/([1-9][0-9]*)$/', $url, $arrMatches);
         if( $match === 1 ) {
-
-            $id = end($arrMatches);
-            return (int)$id;
+            return (int)array_last($arrMatches);
         }
 
         // long URL: https://turbolab.it/turbolab.it-1/come-svolgere-test-automatici-turbolab.it-1939
         $arrMatches = [];
         $match = preg_match('/^\/[^\/]+-[1-9]+[0-9]*\/[^\/]+-([1-9]+[0-9]*)$/', $url, $arrMatches);
         if( $match === 1 ) {
-
-            $id = end($arrMatches);
-            return (int)$id;
+            return (int)array_last($arrMatches);
         }
 
         return null;

@@ -42,7 +42,7 @@ class StopWords
             $value = trim($value);
 
             // skip blank lines and "##" comment lines
-            if( empty($value) || mb_substr($value, 0, 2) === '##' ) {
+            if( empty($value) || str_starts_with($value, '##') ) {
                 continue;
             }
 

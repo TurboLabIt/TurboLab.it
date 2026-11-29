@@ -287,4 +287,11 @@ class ArticleCollection extends BaseArticleCollection
 
         return $this;
     }
+
+
+    #[\Override]
+    public function current() : ?Article { return parent::current(); }
+
+    #[\Override]
+    public function get(mixed $key) : ?Article { return parent::get($key); }
 }

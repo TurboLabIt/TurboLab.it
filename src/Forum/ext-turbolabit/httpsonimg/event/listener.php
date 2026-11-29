@@ -7,44 +7,27 @@
 *
 */
 
-/**
-*/
 namespace turbolabit\httpsonimg\event;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
-/**
-* Event listener class
-*/
 class listener implements EventSubscriberInterface
 {
-	/** @var \phpbb\config\config */
-	protected $config;
+	protected \phpbb\config\config $config;
 
-	/** @var \phpbb\template\twig\twig */
-	protected $template;
+	protected \phpbb\template\twig\twig $template;
 
-	/** @var \phpbb\user */
-	protected $user;
+	protected \phpbb\user $user;
 
-	/** @var string phpBB root path */
-	protected $root_path;
+	protected string $root_path;
 	
-	/** @var array list of HTTPS image hoster */
-	protected $https_image_hoster	= array(
+	protected array $https_image_hoster	= array(
 					'imgur.com',
 					'imageshack.com',
 					'imageshack.us',
 					'tapatalk.imageshack.com'
 	);
 
-	/**
-	* Constructor for listener
-	*
-	* @param \phpbb\config\config $config phpBB config
-	* @param \phpbb\template\twig\twig $template phpBB template
-	* @access public
-	*/
-	public function __construct(\phpbb\config\config $config, \phpbb\template\twig\twig $template, \phpbb\user $user, $root_path)
+	public function __construct(\phpbb\config\config $config, \phpbb\template\twig\twig $template, \phpbb\user $user, string $root_path)
 	{
 		$this->config		= $config;
 		$this->template		= $template;
@@ -52,28 +35,18 @@ class listener implements EventSubscriberInterface
 		$this->root_path	= $root_path;
 	}
 	
-	/**
-	* Assign functions defined in this class to event listeners in the core
-	*
-	* @return array
-	* @static
-	* @access public
-	*/
-	static public function getSubscribedEvents()
+	static public function getSubscribedEvents() : array
 	{
 		return array('core.modify_text_for_display_after'	=> 'replace_img_with_https');
 	}
 	
 	/**
-	* Adds the rel=nofollow attribute to all URLs in the posted messages
-	*
-	* @param $event the event
-	* @access public
+	* Rewrites http:// to https:// in the src of the images hosted by the $https_image_hoster domains
 	*/
-	public function replace_img_with_https($event)
+	public function replace_img_with_https(\phpbb\event\data $event)
 	{
 		$text	= "<wrapper>" . $event["text"]  . "</wrapper>";				//prevent DOCTYPE, HEAD, BODY output
-		$text	= mb_convert_encoding($text, 'HTML-ENTITIES', 'UTF-8');		//preserve UTF-8 char
+		$text	= mb_encode_numericentity($text, [0x80, 0x10FFFF, 0, 0x1FFFFF], 'UTF-8');	//preserve UTF-8 char
 		
 		$dom 	= new \DOMDocument;
 		libxml_use_internal_errors(true);									//prevents warning on partial html
@@ -85,7 +58,7 @@ class listener implements EventSubscriberInterface
 			$src	= $element->getAttribute('src');
 			$src	= trim($src);
 			
-			if ( $src != '' && strpos($src,'https://')===false )
+			if ( $src != '' && !str_contains($src, 'https://') )
 			{
 				$host		= parse_url($src, PHP_URL_HOST);
 				

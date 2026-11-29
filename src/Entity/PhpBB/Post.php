@@ -6,7 +6,7 @@ use App\Repository\PhpBB\PostRepository;
 use Doctrine\ORM\Mapping as ORM;
 
 
-#[ORM\Entity(repositoryClass: PostRepository::class)]
+#[ORM\Entity(repositoryClass: PostRepository::class, readOnly: true)]
 // this entity maps a table from the phpBB database.
 // the mapping is handled by https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Doctrine/TLINamingStrategy.php
 class Post extends BaseEntity

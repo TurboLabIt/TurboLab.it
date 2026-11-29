@@ -56,10 +56,9 @@ class HtmlProcessorForDisplay extends HtmlProcessorBase
 
             foreach($arrThisImgDomOccurrences as $oneImgNode) {
 
-                /** @var ?Image $srvImage */
                 $srvImage = $imageCollection->get($imgId);
 
-                if( empty($srvImage) ) {
+                if( !$srvImage instanceof Image ) {
 
                     // this will display an error, but we want to keep the original image URL
                     $fakeImageEntity    = new ImageEntity()->setId($imgId);

@@ -23,6 +23,7 @@ class Topic extends BaseServiceEntity
     const int ID_NEWSLETTER_COMMENTS    = 2676;
     const int TITLE_MAX_LENGTH_FRONTEND = 120;
 
+    #[\Override]
     protected ?TopicEntity $entity = null;
 
 
@@ -75,11 +76,10 @@ class Topic extends BaseServiceEntity
 
 
     //<editor-fold defaultstate="collapsed" desc="*** 🗄️ Database ORM entity ***">
+    #[\Override]
     public function getRepository() : TopicRepository
     {
-        /** @var TopicRepository $repository */
-        $repository = $this->factory->getEntityManager()->getRepository(TopicEntity::class);
-        return $repository;
+        return $this->factory->getEntityManager()->getRepository(TopicEntity::class);
     }
 
     public function setEntity(?TopicEntity $entity = null) : static

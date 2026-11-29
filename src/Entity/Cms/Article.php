@@ -36,17 +36,17 @@ class Article extends BaseCmsEntity
     #[Assert\Choice(choices: [self::FORMAT_ARTICLE, self::FORMAT_NEWS], message: 'Invalid Article format')]
     protected ?int $format = null;
 
-    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    #[ORM\Column(options: ['default' => false])]
     protected bool $archived = false;
 
-    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    #[ORM\Column(options: ['default' => false])]
     protected bool $excludedFromPeriodicUpdateList = false;
 
     #[ORM\ManyToOne(inversedBy: 'spotlightForArticles')]
     #[ORM\JoinColumn(nullable: true, onDelete: 'SET NULL')]
     protected ?Image $spotlight = null;
 
-    #[ORM\Column(type: Types::BOOLEAN, options: ['default' => false])]
+    #[ORM\Column(options: ['default' => false])]
     protected bool $allowExtendedHtml = false;
 
     #[ORM\OneToMany(targetEntity: ArticleAuthor::class, mappedBy: 'article', cascade: ['persist', 'remove'], orphanRemoval: true)]

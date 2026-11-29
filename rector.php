@@ -13,7 +13,7 @@ use Rector\CodeQuality\Rector\Include_\AbsolutizeRequireAndIncludePathRector;
 use Rector\Config\RectorConfig;
 use Rector\DeadCode\Rector\Block\ReplaceBlockToItsStmtsRector;
 use Rector\DeadCode\Rector\Cast\RecastingRemovalRector;
-use Rector\DeadCode\Rector\Property\RemoveUselessVarTagRector;
+use Rector\Doctrine\Bundle230\Rector\Class_\AddAnnotationToRepositoryRector;
 use Rector\EarlyReturn\Rector\If_\ChangeIfElseValueAssignToEarlyReturnRector;
 use Rector\Php70\Rector\Variable\WrapVariableVariableNameInCurlyBracesRector;
 use Rector\Php73\Rector\FuncCall\StringifyStrNeedlesRector;
@@ -94,14 +94,14 @@ return RectorConfig::configure()
         DeclareStrictTypesTestsRector::class,
         // strips #[\Override] from setUp()/tearDown(), which PHPStan requires (checkMissingOverrideMethodAttribute)
         NoSetupWithParentCallOverrideRector::class,
+        // adds the maker's @extends ServiceEntityRepository<Entity> docblock: generics only PHPStan reads (missingType.generics is off)
+        AddAnnotationToRepositoryRector::class,
         // wrong here
         AbsolutizeRequireAndIncludePathRector::class,           // tests/bootstrap.php resolves its paths from the project root
         DirnameDirConcatStringToDirectStringPathRector::class,
-        EventListenerToEventSubscriberRector::class,            // renames the class but not its file, and services.yaml still names it
+        EventListenerToEventSubscriberRector::class,            // back to EventSubscriberInterface: #[AsEventListener] is the newer way
         // Symfony's UserInterface::getUsername() rename hits the entity's own getUsername() (phpBB's username)
         RenameMethodRector::class => [__DIR__ . '/src/Service/User.php'],
-        // one of a block of aligned inline @var: the block goes as a whole
-        RemoveUselessVarTagRector::class => [__DIR__ . '/tests/Security/ForumIntegrationSstiTest.php'],
     ])
     ->withCache(__DIR__ . '/var/cache/rector')
     ->withPhpSets()

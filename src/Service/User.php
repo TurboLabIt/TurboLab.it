@@ -12,9 +12,9 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 class User extends BaseServiceEntity
 {
-    const string ENTITY_CLASS   = UserEntity::class;
-    const string TLI_CLASS      = UserEntity::TLI_CLASS;
-    const NOT_FOUND_EXCEPTION   = UserNotFoundException::class;
+    const string ENTITY_CLASS           = UserEntity::class;
+    const string TLI_CLASS              = UserEntity::TLI_CLASS;
+    const string NOT_FOUND_EXCEPTION    = UserNotFoundException::class;
 
     const int ID_DEFAULT_ADMIN  = UserEntity::ID_DEFAULT_ADMIN;
 
@@ -28,6 +28,7 @@ class User extends BaseServiceEntity
     const int TRUSTED_AUTHOR_MIN_ARTICLES   = 2;
     const int TRUSTED_AUTHOR_MONTHS         = 6;
 
+    #[\Override]
     protected ?UserEntity $entity           = null;
     protected ?array $arrAdditionalFields   = null;
     protected ?int $articlesNum             = null;
@@ -38,11 +39,10 @@ class User extends BaseServiceEntity
     public function __construct(protected Factory $factory) { $this->clear(); }
 
     //<editor-fold defaultstate="collapsed" desc="*** 🗄️ Database ORM entity ***">
+    #[\Override]
     public function getRepository() : UserRepository
     {
-        /** @var UserRepository $repository */
-        $repository = $this->factory->getEntityManager()->getRepository(UserEntity::class);
-        return $repository;
+        return $this->factory->getEntityManager()->getRepository(UserEntity::class);
     }
 
     public function setEntity(?UserEntity $entity = null) : static
@@ -148,6 +148,18 @@ class User extends BaseServiceEntity
     public function getPostNum() : ?int { return $this->entity->getPostNum(); }
 
     public function getRegistrationDate() : DateTimeImmutable { return $this->entity->getRegistrationDate(); }
+    //</editor-fold>
+
+    //<editor-fold defaultstate="collapsed" desc="*** 👟 Object cache (stored on the entity) ***">
+    public function setCachedData(string $cacheKey, mixed $data) : static
+    {
+        $this->entity->setCachedData($cacheKey, $data);
+        return $this;
+    }
+
+    public function isCachedData(string $cacheKey) : bool { return $this->entity->isCachedData($cacheKey); }
+
+    public function getCachedData(string $cacheKey) : mixed { return $this->entity->getCachedData($cacheKey); }
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="*** 👮 Roles ***">

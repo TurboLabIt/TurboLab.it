@@ -14,6 +14,7 @@ class Post extends BaseServiceEntity
 {
     const string ENTITY_CLASS = PostEntity::class;
 
+    #[\Override]
     protected ?PostEntity $entity = null;
 
 
@@ -30,11 +31,10 @@ class Post extends BaseServiceEntity
 
 
     //<editor-fold defaultstate="collapsed" desc="*** 🗄️ Database ORM entity ***">
+    #[\Override]
     public function getRepository() : PostRepository
     {
-        /** @var PostRepository $repository */
-        $repository = $this->factory->getEntityManager()->getRepository(PostEntity::class);
-        return $repository;
+        return $this->factory->getEntityManager()->getRepository(PostEntity::class);
     }
 
 

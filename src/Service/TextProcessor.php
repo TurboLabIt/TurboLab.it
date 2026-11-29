@@ -199,10 +199,7 @@ class TextProcessor
         $processing = $this->htmlProcessor->replaceUndesiredHtmlEntities($processing, $entityEncodeReplacements);
 
         // no double-spaces — except in <pre>, where whitespace is the indentation
-        $processing = $this->htmlProcessor->applyOutsidePreBlocks(
-            $processing,
-            fn(string $chunk) : string => $this->removeDoubleChars($chunk)
-        );
+        $processing = $this->htmlProcessor->applyOutsidePreBlocks($processing, $this->removeDoubleChars(...));
 
         return trim($processing);
     }
@@ -329,7 +326,7 @@ class TextProcessor
 
         $firstChar = mb_substr($typed, 0, 1, 'UTF-8');
         if( mb_strtoupper($firstChar, 'UTF-8') === $firstChar ) {
-            return mb_strtoupper(mb_substr($fixed, 0, 1, 'UTF-8'), 'UTF-8') . mb_substr($fixed, 1, null, 'UTF-8');
+            return mb_ucfirst($fixed, 'UTF-8');
         }
 
         return $fixed;

@@ -10,5 +10,7 @@ abstract class BaseEntity
 
     public function getTitle() : ?string { return ''; }
 
+    public function getTitleComparable() : string { return ''; }
+
     public function getClass() : string { return static::TLI_CLASS; }
 }

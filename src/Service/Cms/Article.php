@@ -54,6 +54,7 @@ class Article extends BaseCmsService
     use AuthorableTrait, PublishingStatusesTrait, ArticleFormatsTrait, CommentsTopicStatusesTrait, VisitableServiceTrait;
 
     //<editor-fold defaultstate="collapsed" desc="*** 🍹 Class properties ***">
+    #[\Override]
     protected ArticleEntity $entity;
     protected ?array $arrImages             = null;
     protected ?array $arrImagesInUse        = null;
@@ -91,11 +92,10 @@ class Article extends BaseCmsService
 
 
     //<editor-fold defaultstate="collapsed" desc="*** 🗄️ Database ORM entity ***">
+    #[\Override]
     public function getRepository() : ArticleRepository
     {
-        /** @var ArticleRepository $repository */
-        $repository = $this->factory->getEntityManager()->getRepository(ArticleEntity::class);
-        return $repository;
+        return $this->factory->getEntityManager()->getRepository(ArticleEntity::class);
     }
 
     public function setEntity(?ArticleEntity $entity = null) : static
@@ -318,8 +318,7 @@ class Article extends BaseCmsService
 
     public function getTopTag() : ?TagService
     {
-        $arrTags = $this->getTags();
-        return reset($arrTags) ?: null;
+        return array_first( $this->getTags() );
     }
 
 
@@ -433,11 +432,11 @@ class Article extends BaseCmsService
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="*** 🔄 Prev/Next articles ***">
-    public function getPreviousArticle() : ?static { return $this->loadPrevNextArticle("prev"); }
+    public function getPreviousArticle() : ?self { return $this->loadPrevNextArticle("prev"); }
 
-    public function getNextArticle() : ?static { return $this->loadPrevNextArticle("next"); }
+    public function getNextArticle() : ?self { return $this->loadPrevNextArticle("next"); }
 
-    protected function loadPrevNextArticle(string $index) : ?static
+    protected function loadPrevNextArticle(string $index) : ?self
     {
         if( !$this->isPublished() ) {
             return null;
@@ -588,8 +587,11 @@ class Article extends BaseCmsService
 
         $tags = $this->getTags();
 
-        /** @var Tag $tag */
         foreach($tags as $tag) {
+
+            if( !$tag instanceof Tag ) {
+                continue;
+            }
 
             $arrBadges = $tag->getBadges();
             $this->arrBadges = array_merge($this->arrBadges, $arrBadges);

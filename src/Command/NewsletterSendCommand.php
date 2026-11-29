@@ -178,7 +178,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
 
             $this->bashFx->fxError("Some items are FAILING!");
 
-            $arrHeader = array_keys( reset($arrErrorReport));
+            $arrHeader = array_keys( array_first($arrErrorReport) );
             new Table($output)
                 ->setHeaders($arrHeader)
                 ->setRows($arrErrorReport)

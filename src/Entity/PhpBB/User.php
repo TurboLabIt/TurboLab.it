@@ -58,7 +58,7 @@ class User extends BaseEntity implements UserInterface
     #[ORM\Column]
     protected ?string $user_avatar = null;
 
-    #[ORM\Column(type: Types::INTEGER, options: ['unsigned' => true])]
+    #[ORM\Column(options: ['unsigned' => true])]
     protected ?int $user_posts = 0;
 
     #[ORM\Column]
@@ -73,10 +73,10 @@ class User extends BaseEntity implements UserInterface
     #[ORM\Column(type: Types::SMALLINT, options: ['unsigned' => true])]
     protected ?int $user_notify_pm = 1;
 
-    #[ORM\Column(type: Types::INTEGER, options: ['unsigned' => true])]
+    #[ORM\Column(options: ['unsigned' => true])]
     protected ?int $user_type = 0;
 
-    #[ORM\Column(name: "user_regdate", type: Types::INTEGER, options: ['unsigned' => true])]
+    #[ORM\Column(name: "user_regdate", options: ['unsigned' => true])]
     protected ?int $regDate = null;
 
     protected array $arrUserGroups = [];
@@ -252,11 +252,6 @@ class User extends BaseEntity implements UserInterface
     }
 
 
-    /**
-     * A visual identifier that represents this user.
-     *
-     * @see UserInterface
-     */
     #[\Override]
     public function getUserIdentifier() : string { return (string)$this->username; }
 
@@ -274,9 +269,6 @@ class User extends BaseEntity implements UserInterface
     }
 
 
-    /**
-     * @see UserInterface
-     */
     #[\Override]
     public function getRoles() : array
     {

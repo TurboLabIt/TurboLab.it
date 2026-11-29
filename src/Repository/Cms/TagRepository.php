@@ -133,8 +133,11 @@ class TagRepository extends BaseRepository
     {
         $arrTagsWithoutReplaced = [];
 
-        /** @var Tag $tag */
         foreach($arrTags as $id => $tag) {
+
+            if( !$tag instanceof Tag ) {
+                continue;
+            }
 
             $id = (string)$id;
 

@@ -14,7 +14,7 @@ trait CommentsTopicableEntityTrait
 
 
     #[ORM\ManyToOne(inversedBy: 'articles')]
-    #[ORM\JoinColumn('comments_topic_id', 'topic_id')]
+    #[ORM\JoinColumn(name: 'comments_topic_id', referencedColumnName: 'topic_id')]
     protected ?Topic $commentsTopic = null;
 
     #[ORM\Column(type: Types::SMALLINT, options: ["unsigned" => true, "default" => Article::COMMENTS_TOPIC_NEEDS_UPDATE_NO])]

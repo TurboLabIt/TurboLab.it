@@ -67,7 +67,7 @@ class Issue
         if( $this->isProd() && count($bugByUser) >= BugRepository::TIME_LIMIT_BUGS_NUM ) {
 
             $lastIssueDate =
-                end($bugByUser)->getCreatedAt()->modify('+' . BugRepository::TIME_LIMIT_MINUTES . ' minutes');
+                array_last($bugByUser)->getCreatedAt()->modify('+' . BugRepository::TIME_LIMIT_MINUTES . ' minutes');
             throw new TooManyRequestsHttpException(60 * BugRepository::TIME_LIMIT_MINUTES,
                 "Stai aprendo troppe issue (tu, oppure qualcuno con il tuo stesso indirizzo IP)! " .
                 "Per favore, riprova dopo le ore " . $lastIssueDate->format('H:i:s') . ". Grazie!"
@@ -84,10 +84,9 @@ class Issue
             throw new BadRequestHttpException("Bad post ID");
         }
 
-        /** @var PostEntity|false $postEntity */
         $postEntity = $this->entityManager->getRepository(PostEntity::class)->getOneById($postId);
 
-        if( empty($postEntity) ) {
+        if( !$postEntity instanceof PostEntity ) {
             throw new NotFoundHttpException("Post not found");
         }
 

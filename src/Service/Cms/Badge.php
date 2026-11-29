@@ -14,6 +14,7 @@ class Badge extends BaseCmsService
 
     const int ID_AI = 21;
 
+    #[\Override]
     protected BadgeEntity $entity;
 
 
@@ -24,11 +25,10 @@ class Badge extends BaseCmsService
 
 
     //<editor-fold defaultstate="collapsed" desc="*** 🗄️ Database ORM entity ***">
+    #[\Override]
     public function getRepository() : BadgeRepository
     {
-        /** @var BadgeRepository $repository */
-        $repository = $this->factory->getEntityManager()->getRepository(BadgeEntity::class);
-        return $repository;
+        return $this->factory->getEntityManager()->getRepository(BadgeEntity::class);
     }
 
     public function setEntity(?BadgeEntity $entity = null) : static

@@ -21,12 +21,11 @@ class Visit
 
     public function __construct(
         RequestStack $requestStack,
-        protected EntityManagerInterface $em, ParameterBagInterface $parameters,
+        protected EntityManagerInterface $em, protected ParameterBagInterface $parameters,
         protected Factory $factory
     )
     {
         $this->request = $requestStack->getCurrentRequest();
-        $this->parameters = $parameters;
     }
 
 

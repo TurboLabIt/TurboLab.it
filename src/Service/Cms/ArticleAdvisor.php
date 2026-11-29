@@ -28,9 +28,7 @@ class ArticleAdvisor
     public function __construct(protected HtmlProcessorForDisplay $htmlProcessor) {}
 
 
-    /**
-     * @return array[] one item per triggered check: {id, level, title, message, arrMatches[]{excerpt, url}}
-     */
+    /** One item per triggered check: {id, level, title, message, arrMatches[]{excerpt, url}} */
     public function advise(Article $article) : array
     {
         $arrCheckResults = [
@@ -80,9 +78,8 @@ class ArticleAdvisor
 
     /**
      * Locate every occurrence of $needle in the body — in link hrefs as well as in plain text —
-     * returning, for each one, a plain-text excerpt the author can use to find it in the editor.
-     *
-     * @return array[] [ {excerpt: string, url: ?string}, ... ]
+     * returning, for each one, a plain-text excerpt the author can use to find it in the editor:
+     * [ {excerpt: string, url: ?string}, ... ]
      */
     protected function findInBody(string $body, string $needle) : array
     {
@@ -140,7 +137,6 @@ class ArticleAdvisor
     }
 
 
-    /** @return array[] */
     protected function rawMatches(string $body, string $needle) : array
     {
         return array_map(

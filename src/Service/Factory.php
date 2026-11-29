@@ -193,16 +193,13 @@ class Factory
 
     public function createDefaultTag() : TagService
     {
-        if( !empty($this->defaultTag) ) {
-            return $this->defaultTag;
-        }
-
-        $entity =
-            new TagEntity()
-                ->setId(TagService::ID_DEFAULT_TAG)
-                ->setTitle("PC");
-
-        return $this->defaultTag = $this->createTag($entity);
+        return
+            $this->defaultTag ??=
+                $this->createTag(
+                    new TagEntity()
+                        ->setId(TagService::ID_DEFAULT_TAG)
+                        ->setTitle("PC")
+                );
     }
 
 
@@ -225,19 +222,15 @@ class Factory
     //<editor-fold defaultstate="collapsed" desc="*** Image ***">
     public function createDefaultSpotlight() : ImageService
     {
-        if( !empty($this->defaultSpotlight) ) {
-            return $this->defaultSpotlight;
-        }
-
-        $entity =
-            new ImageEntity()
-                ->setId(ImageService::ID_DEFAULT_SPOTLIGHT)
-                ->setFormat(ImageEntity::FORMAT_PNG)
-                ->setWatermarkPosition(ImageEntity::WATERMARK_DISABLED)
-                ->setTitle("T-TurboLab.it");
-
-        $this->defaultSpotlight = $this->createImage($entity);
-        return $this->defaultSpotlight;
+        return
+            $this->defaultSpotlight ??=
+                $this->createImage(
+                    new ImageEntity()
+                        ->setId(ImageService::ID_DEFAULT_SPOTLIGHT)
+                        ->setFormat(ImageEntity::FORMAT_PNG)
+                        ->setWatermarkPosition(ImageEntity::WATERMARK_DISABLED)
+                        ->setTitle("T-TurboLab.it")
+                );
     }
 
 

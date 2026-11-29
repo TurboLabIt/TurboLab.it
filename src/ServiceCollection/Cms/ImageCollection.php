@@ -36,4 +36,8 @@ class ImageCollection extends BaseImageCollection
         $arrEntities = $this->getRepository()->getOrphans();
         return $this->setEntities($arrEntities);
     }
+
+
+    #[\Override]
+    public function get(mixed $key) : ?ImageService { return parent::get($key); }
 }

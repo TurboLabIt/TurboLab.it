@@ -2,7 +2,7 @@
 /**
  * @link https://github.com/TurboLabIt/TurboLab.it/tree/main/docs/comments.md
  *
- * https://turbolab.it/ajax/login/
+ * https://turbolab.it/ajax/commenti/{id}
  *
  * 400: generic client error
  * 500: server error
@@ -146,7 +146,7 @@ while( $arrPost = $db->sql_fetchrow($result) ) {
         empty( $arrPost['tli_rank']['rank_image'] )
             ? '' : '<img src="/forum/images/ranks/' . $arrPost['tli_rank']['rank_image'] . '" class="">';
 
-    $postDateTime = DateTime::createFromFormat('U', $arrPost['post_time']);
+    $postDateTime = DateTimeImmutable::createFromTimestamp( (int)$arrPost['post_time'] );
     $arrPost['tli_date'] = new App\Twig\TliRuntime()->friendlyDate($postDateTime);
 
     $arrPost["tli_text"] =

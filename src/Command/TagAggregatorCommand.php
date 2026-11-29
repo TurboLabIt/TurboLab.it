@@ -77,10 +77,6 @@ class TagAggregatorCommand extends AbstractBaseCommand
     }
 
 
-    /**
-     * @param $id
-     * @param $tag Tag
-     */
     #[\Override]
     protected function iteratorSkipCondition(mixed $id, mixed $tag) : bool
     {
