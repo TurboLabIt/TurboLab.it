@@ -2,13 +2,10 @@
 namespace App\Tests\Editor;
 
 use App\Controller\Editor\FileEditController;
-use App\Entity\Cms\ArticleAuthor;
 use App\Entity\Cms\File as FileEntity;
 use App\Entity\PhpBB\User as UserEntity;
-use App\Service\Cms\Article;
 use App\Service\User;
 use App\Tests\BaseT;
-use SortDirection;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -18,28 +15,31 @@ use Symfony\Component\HttpFoundation\Response;
  * (docs/downloadable-files.md, Permessi). A co-author of the article who didn't create the Download only detaches
  * it: the Download stays on TurboLab.it, orphaned, listed in /scarica/da-controllare.
  *
- * The fixture Download is authored by the Tester, and hangs only on an article System authors. Neither is an editor.
+ * The fixture Download is authored by the Tester, and hangs only on an article of the test's own
+ * (BaseT::createFixtureArticle()), which System authors. Neither is an editor.
  */
 class FileDeletePermissionTest extends BaseT
 {
     private const string FIXTURE_TITLE_PREFIX = 'tli-test-file-delete-permission-';
 
-    private ?int $fileId = null;
+    // what tearDown() removes, whatever the test got to: the Download by the title the test gave it, then the article
+    private ?string $fileTitle  = null;
+    private ?int $articleId     = null;
 
 
     public function testACoAuthorWhoDidNotCreateItOnlyDetachesIt() : void
     {
         static::loginAsSystem();
-        $articleId      = $this->articleTheSystemAuthors();
-        $this->fileId   = $this->createFileByTheTester($articleId);
+        $articleId  = $this->createArticle();
+        $fileId     = $this->createFileByTheTester($articleId);
 
         static::loginAsSystem();
-        $response = $this->callDetachFromArticle($this->fileId, $articleId);
+        $response = $this->callDetachFromArticle($fileId, $articleId);
 
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), $response->getContent());
 
         static::loginAsSystem();
-        $entity = static::getEntityManager()->find(FileEntity::class, $this->fileId);
+        $entity = static::getEntityManager()->find(FileEntity::class, $fileId);
         $this->assertNotNull($entity, "Someone who didn't create the Download must not delete it");
 
         $file = static::getFactory()->createFile()->setEntity($entity);
@@ -50,14 +50,14 @@ class FileDeletePermissionTest extends BaseT
     public function testAnEditorDeletesIt() : void
     {
         static::loginAsSystem();
-        $articleId      = $this->articleTheSystemAuthors();
-        $this->fileId   = $this->createFileByTheTester($articleId);
+        $articleId  = $this->createArticle();
+        $fileId     = $this->createFileByTheTester($articleId);
 
         $this->loginAsEditor();
-        $response = $this->callDetachFromArticle($this->fileId, $articleId);
+        $response = $this->callDetachFromArticle($fileId, $articleId);
 
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), $response->getContent());
-        $this->assertNull( static::getEntityManager()->find(FileEntity::class, $this->fileId),
+        $this->assertNull( static::getEntityManager()->find(FileEntity::class, $fileId),
             "The staff may delete anyone's Download from its last article");
     }
 
@@ -65,55 +65,46 @@ class FileDeletePermissionTest extends BaseT
     #[\Override]
     protected function tearDown() : void
     {
-        if( !empty($this->fileId) ) {
+        if( $this->fileTitle !== null ) {
 
             static::loginAsSystem();
-            $em     = static::getEntityManager();
-            $entity = $em->find(FileEntity::class, $this->fileId);
+            $em = static::getEntityManager();
 
-            if( $entity !== null ) {
+            // an editor's detach may have deleted it already
+            foreach( $em->getRepository(FileEntity::class)->findBy(['title' => $this->fileTitle]) as $entity ) {
                 $em->remove($entity);
-                $em->flush();
             }
+
+            $em->flush();
         }
 
-        $this->fileId = null;
+        if( $this->articleId !== null ) {
+            static::deleteFixtureArticle($this->articleId);
+        }
+
+        $this->fileTitle = $this->articleId = null;
         parent::tearDown();
     }
 
 
     //<editor-fold defaultstate="collapsed" desc="*** 🧰 fixtures ***">
-    private function articleTheSystemAuthors() : int
+    private function createArticle() : int
     {
-        $articleId =
-            static::getEntityManager()->createQueryBuilder()
-                ->select('a.id')->from(ArticleAuthor::class, 'aa')
-                ->join('aa.article', 'a')
-                ->where('aa.user = :userId')->setParameter('userId', User::ID_SYSTEM)
-                ->andWhere('a.id != :qualityTestId')->setParameter('qualityTestId', Article::ID_QUALITY_TEST)
-                ->orderBy('a.publishingStatus', SortDirection::Ascending)->addOrderBy('a.id', SortDirection::Ascending)
-                ->setMaxResults(1)
-                ->getQuery()->getOneOrNullResult()['id'] ?? null;
-
-        if( empty($articleId) ) {
-            $this->markTestSkipped("The System user authors no article: nothing to attach a file to");
-        }
-
-        return (int)$articleId;
+        return $this->articleId = static::createFixtureArticle( uniqid(self::FIXTURE_TITLE_PREFIX) );
     }
 
 
     /** An external Download (nothing on disk) the Tester created, used only by $articleId */
     private function createFileByTheTester(int $articleId) : int
     {
-        $factory = static::getFactory();
-        $tester  = $factory->createUser()->load(User::ID_TESTER);
+        $factory            = static::getFactory();
+        $tester             = $factory->createUser()->load(User::ID_TESTER);
+        $this->fileTitle    = uniqid(self::FIXTURE_TITLE_PREFIX);
 
         $file =
             $factory->createFileEditor()
                 ->createFromUrl(
-                    'https://example.com/' . uniqid(self::FIXTURE_TITLE_PREFIX) . '.zip',
-                    uniqid(self::FIXTURE_TITLE_PREFIX), 'zip'
+                    'https://example.com/' . uniqid(self::FIXTURE_TITLE_PREFIX) . '.zip', $this->fileTitle, 'zip'
                 )
                 ->addAuthor($tester);
 

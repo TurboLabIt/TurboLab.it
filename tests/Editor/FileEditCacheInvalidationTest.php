@@ -2,12 +2,9 @@
 namespace App\Tests\Editor;
 
 use App\Controller\Editor\FileEditController;
-use App\Entity\Cms\ArticleAuthor;
 use App\Entity\Cms\File as FileEntity;
-use App\Service\Cms\Article;
-use App\Service\User;
 use App\Tests\BaseT;
-use SortDirection;
+use Doctrine\DBAL\ArrayParameterType;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -23,32 +20,38 @@ use Symfony\Contracts\Cache\TagAwareCacheInterface;
  *
  * isCachable() is false in the test env, so nothing gets cached over HTTP here: each test plants a probe item
  * tagged like the article page, calls the endpoint and checks that the probe is gone.
+ *
+ * Each test attaches its Downloads to articles of its own (BaseT::createFixtureArticle()). They used to hang on the
+ * first draft System authors, which FileDeletePermissionTest used too: ParaTest runs the two classes at the same time,
+ * and an endpoint here rendered the article's Downloads while the other class deleted its own ("Entity of type
+ * 'App\Entity\Cms\File' for IDs id(…) was not found").
  */
 class FileEditCacheInvalidationTest extends BaseT
 {
     private const string FIXTURE_TITLE_PREFIX = 'tli-test-file-cache-';
 
-    private array $arrFileIds = [];
+    // what tearDown() removes, whatever the test got to: the Downloads by the titles the test gave them (an endpoint
+    // that fails after saving one answers with no ID), the test's articles, an upload left in the temporary folder
+    private array $arrFileTitles    = [];
+    private array $arrArticleIds    = [];
+    private array $arrTmpFiles      = [];
 
 
     public function testUploadClearsTheArticlePage() : void
     {
-        static::loginAsSystem();
-        [$articleId] = $this->articlesTheSystemAuthors(1);
+        [$articleId] = $this->createArticles(1);
         $probe = $this->cacheProbe($articleId);
 
-        $tmpPath = tempnam(sys_get_temp_dir(), 'tli_test_file_cache_');
+        $tmpPath = $this->arrTmpFiles[] = tempnam(sys_get_temp_dir(), 'tli_test_file_cache_');
         file_put_contents($tmpPath, uniqid(self::FIXTURE_TITLE_PREFIX) . "\n");
 
         $response = $this->callEndpoint(
             Request::create('/ajax/editor/files/upload-from-modal', 'POST',
-                ['title' => uniqid(self::FIXTURE_TITLE_PREFIX)], [],
+                ['title' => $this->fixtureTitle()], [],
                 ['files' => [new UploadedFile($tmpPath, 'fixture.txt', null, null, true)]]
             ),
             fn(FileEditController $controller) => $controller->uploadFromModal($articleId)
         );
-
-        $this->arrFileIds[] = json_decode($response->getContent(), true)['id'] ?? null;
 
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), $response->getContent());
         $this->assertCacheProbeCleared($probe, "Uploading a file must clear the page of the article it's attached to");
@@ -57,20 +60,17 @@ class FileEditCacheInvalidationTest extends BaseT
 
     public function testCreateFromUrlClearsTheArticlePage() : void
     {
-        static::loginAsSystem();
-        [$articleId] = $this->articlesTheSystemAuthors(1);
+        [$articleId] = $this->createArticles(1);
         $probe = $this->cacheProbe($articleId);
 
         $response = $this->callEndpoint(
             Request::create('/ajax/editor/files/create-from-url', 'POST', [
                 'url'       => 'https://example.com/' . uniqid(self::FIXTURE_TITLE_PREFIX) . '.zip',
-                'title'     => uniqid(self::FIXTURE_TITLE_PREFIX),
+                'title'     => $this->fixtureTitle(),
                 'format'    => 'zip'
             ]),
             fn(FileEditController $controller) => $controller->createFromUrl($articleId)
         );
-
-        $this->arrFileIds[] = json_decode($response->getContent(), true)['id'] ?? null;
 
         $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), $response->getContent());
         $this->assertCacheProbeCleared($probe, "Creating a file from a URL must clear the page of the article it's attached to");
@@ -79,14 +79,13 @@ class FileEditCacheInvalidationTest extends BaseT
 
     public function testUpdateClearsEveryArticlePageShowingTheFile() : void
     {
-        static::loginAsSystem();
-        $articleIds = $this->articlesTheSystemAuthors(2);
+        $articleIds = $this->createArticles(2);
         $fileId     = $this->createFileFixture($articleIds);
         $probes     = array_map($this->cacheProbe(...), $articleIds);
 
         $response = $this->callEndpoint(
             Request::create("/ajax/editor/file/update/$fileId/{$articleIds[0]}", 'POST', [
-                'title'         => uniqid(self::FIXTURE_TITLE_PREFIX),
+                'title'         => $this->fixtureTitle(),
                 'format'        => 'zip',
                 'remote-url'    => 'https://example.com/' . uniqid(self::FIXTURE_TITLE_PREFIX) . '.zip'
             ]),
@@ -104,8 +103,7 @@ class FileEditCacheInvalidationTest extends BaseT
 
     public function testDetachClearsTheArticlePage() : void
     {
-        static::loginAsSystem();
-        $articleIds = $this->articlesTheSystemAuthors(2);
+        $articleIds = $this->createArticles(2);
         $fileId     = $this->createFileFixture($articleIds);
         $probe      = $this->cacheProbe($articleIds[0]);
 
@@ -121,8 +119,7 @@ class FileEditCacheInvalidationTest extends BaseT
 
     public function testDeleteClearsTheArticlePage() : void
     {
-        static::loginAsSystem();
-        [$articleId] = $this->articlesTheSystemAuthors(1);
+        [$articleId] = $this->createArticles(1);
         $fileId     = $this->createFileFixture([$articleId]);
         $probe      = $this->cacheProbe($articleId);
 
@@ -139,36 +136,46 @@ class FileEditCacheInvalidationTest extends BaseT
     #[\Override]
     protected function tearDown() : void
     {
-        foreach($this->arrFileIds as $fileId) {
+        // the Downloads first, then the articles they hang on
+        foreach($this->findFixtureFileIds() as $fileId) {
             $this->deleteFileFixture($fileId);
         }
 
-        $this->arrFileIds = [];
+        foreach($this->arrArticleIds as $articleId) {
+            static::deleteFixtureArticle($articleId);
+        }
+
+        foreach($this->arrTmpFiles as $tmpFile) {
+            if( is_file($tmpFile) ) {
+                unlink($tmpFile);
+            }
+        }
+
+        $this->arrFileTitles = $this->arrArticleIds = $this->arrTmpFiles = [];
         parent::tearDown();
     }
 
 
     //<editor-fold defaultstate="collapsed" desc="*** 🧰 fixtures ***">
 
-    /** Articles the System user authors, drafts first: nobody crawls them while a fixture hangs on them */
-    private function articlesTheSystemAuthors(int $num) : array
+    /**
+     * $num articles of the test's own, which System authors. The kernel is rebooted afterwards, logged in as System, so
+     * the endpoint loads them from the DB as a real request would
+     */
+    private function createArticles(int $num) : array
     {
-        $arrIds =
-            static::getEntityManager()->createQueryBuilder()
-                ->select('a.id')->from(ArticleAuthor::class, 'aa')
-                ->join('aa.article', 'a')
-                ->where('aa.user = :userId')->setParameter('userId', User::ID_SYSTEM)
-                ->andWhere('a.id != :qualityTestId')->setParameter('qualityTestId', Article::ID_QUALITY_TEST)
-                ->orderBy('a.publishingStatus', SortDirection::Ascending)->addOrderBy('a.id', SortDirection::Ascending)
-                ->setMaxResults($num)
-                ->getQuery()->getSingleColumnResult();
-
-        if( count($arrIds) < $num ) {
-            $this->markTestSkipped("The System user authors less than $num article(s): nothing to attach a file to");
+        $arrIds = [];
+        for($i = 0; $i < $num; $i++) {
+            $arrIds[] = $this->arrArticleIds[] = static::createFixtureArticle( uniqid(self::FIXTURE_TITLE_PREFIX) );
         }
 
-        return array_map(intval(...), $arrIds);
+        static::loginAsSystem();
+        return $arrIds;
     }
+
+
+    /** a title for a Download, recorded before the Download exists: tearDown() finds it by that */
+    private function fixtureTitle() : string { return $this->arrFileTitles[] = uniqid(self::FIXTURE_TITLE_PREFIX); }
 
 
     /**
@@ -184,8 +191,7 @@ class FileEditCacheInvalidationTest extends BaseT
         $file =
             $factory->createFileEditor()
                 ->createFromUrl(
-                    'https://example.com/' . uniqid(self::FIXTURE_TITLE_PREFIX) . '.zip',
-                    uniqid(self::FIXTURE_TITLE_PREFIX), 'zip'
+                    'https://example.com/' . uniqid(self::FIXTURE_TITLE_PREFIX) . '.zip', $this->fixtureTitle(), 'zip'
                 )
                 ->addAuthor($author);
 
@@ -194,11 +200,28 @@ class FileEditCacheInvalidationTest extends BaseT
         }
 
         static::getEntityManager()->flush();
-
-        $this->arrFileIds[] = $fileId = $file->getId();
+        $fileId = $file->getId();
 
         static::loginAsSystem();
         return $fileId;
+    }
+
+
+    /** the Downloads that carry a title the test gave: in a kernel of its own, whatever state the test left its own in */
+    private function findFixtureFileIds() : array
+    {
+        if( empty($this->arrFileTitles) ) {
+            return [];
+        }
+
+        static::loginAsSystem();
+
+        $arrIds =
+            static::getEntityManager()->getConnection()->fetchFirstColumn(
+                'SELECT id FROM file WHERE title IN (?)', [$this->arrFileTitles], [ArrayParameterType::STRING]
+            );
+
+        return array_map(intval(...), $arrIds);
     }
 
 
@@ -247,13 +270,8 @@ class FileEditCacheInvalidationTest extends BaseT
     }
 
 
-    private function deleteFileFixture(?int $fileId) : void
+    private function deleteFileFixture(int $fileId) : void
     {
-        if( empty($fileId) ) {
-            return;
-        }
-
-        static::ensureKernelShutdown();
         static::loginAsSystem();
 
         $em     = static::getEntityManager();

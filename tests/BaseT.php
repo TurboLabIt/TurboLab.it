@@ -1,6 +1,9 @@
 <?php
 namespace App\Tests;
 
+use App\Entity\Cms\Article as ArticleEntity;
+use App\Enum\ArticleFormat;
+use App\Enum\PublishingStatus;
 use App\Service\Cms\Article;
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\ArticleUrlGenerator;
@@ -147,6 +150,39 @@ abstract class BaseT extends WebTestCase
     protected static function getFile(int $fileId = File::ID_LOGO) : File
     {
         return static::getFactory()->createFile()->load($fileId);
+    }
+    //</editor-fold>
+
+
+    //<editor-fold defaultstate="collapsed" desc="*** 🧰 Fixtures ***">
+    /**
+     * A new article that System authors, for one test to hang its fixtures on (Downloads, images...): the test deletes
+     * it in its tearDown(), with deleteFixtureArticle(). Blocked (KO), unlike a draft: no listing shows it but System's
+     * own, the search index skips it, and no other test takes it for "the latest draft" (AuthorTest does). An article
+     * two test classes share makes them fail at random in the suite: ParaTest runs them at the same time, and one
+     * loads the other's fixtures while they are being deleted
+     */
+    protected static function createFixtureArticle(string $title) : int
+    {
+        return
+            static::getFactory()->createArticleEditor()
+                ->setTitle($title)
+                ->setFormat(ArticleFormat::ARTICLE)
+                ->setPublishingStatus(PublishingStatus::KO)
+                ->addAuthor( static::getUser(User::ID_SYSTEM) )
+                ->save()->getId();
+    }
+
+
+    /** an article of createFixtureArticle(), with its junctions, if it's still there; in a kernel of its own */
+    protected static function deleteFixtureArticle(int $articleId) : void
+    {
+        static::loginAsSystem();
+
+        $entity = static::getEntityManager()->find(ArticleEntity::class, $articleId);
+        if( $entity !== null ) {
+            static::getFactory()->createArticleEditor($entity)->delete();
+        }
     }
     //</editor-fold>
 
