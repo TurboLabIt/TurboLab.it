@@ -7,9 +7,12 @@ use App\Service\YouTubeChannelApi;
 use App\ServiceCollection\Cms\ArticleCollection;
 use DateTimeImmutable;
 use Exception;
+use stdClass;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Attribute\Option;
+use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\Filesystem\Filesystem;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 use Doctrine\ORM\EntityManagerInterface;
 use TurboLabIt\MessengersBundle\BaseMessenger;
@@ -31,11 +34,11 @@ use function Symfony\Component\Clock\now;
 class ShareOnSocialCommand extends AbstractBaseCommand
 {
     const int QUIET_HOURS_END       =  8;
-    // Keep the interval synced with the cron https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/prod/cron
-    // Keep the interval one minute higher than CACHE_MINUTES https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/YouTubeChannelApi.php
+    // the articles' window (and the videos', on a run with no record of them yet): keep it synced with the cron
+    // https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/prod/cron
     const int EXEC_INTERVAL         = 15;
-    const string CLI_OPT_CRON       = 'cron';
     const string CLI_OPT_SERVICES   = 'service';
+    const string STATE_VIDEOS_SHARED_UNTIL = 'videosSharedUntil';
 
     #[\Override]
     protected bool $allowDryRunOpt  = true;
@@ -44,13 +47,17 @@ class ShareOnSocialCommand extends AbstractBaseCommand
 
     protected DateTimeImmutable $oNow;
     protected array $arrYouTubeVideos = [];
+    protected array $arrServiceFilter = [];
+    protected DateTimeImmutable $videosSharedUntil;
 
 
     public function __construct(
         protected EntityManagerInterface $em, #[\Override] protected ParameterBagInterface $parameters,
         protected ArticleCollection $articleCollection, protected YouTubeChannelApi $YouTubeChannel,
         protected TelegramMessenger $telegram, protected FacebookPageMessenger $facebook,
-        protected TwitterMessenger $twitter, protected LinkedInPageMessenger $linkedIn
+        protected TwitterMessenger $twitter, protected LinkedInPageMessenger $linkedIn,
+        // in var/, which a deploy keeps: the cache, the YouTube list included, is emptied at each one
+        #[Autowire('%kernel.project_dir%/var/share-on-social.json')] protected string $stateFilePath
     )
     {
         parent::__construct();
@@ -59,10 +66,10 @@ class ShareOnSocialCommand extends AbstractBaseCommand
 
 
     public function __invoke(
-        #[Option('Set if the command was started by a cron job', self::CLI_OPT_CRON)] bool $isCron = false,
         #[Option('Limit to these services', self::CLI_OPT_SERVICES)] array $arrServices = []
     ) : int
     {
+        $this->arrServiceFilter = $arrServices;
         $isQuietHours   = $this->isQuietHours();
         $cliArticleId   = $this->getCliId();
 
@@ -102,13 +109,13 @@ class ShareOnSocialCommand extends AbstractBaseCommand
 
             $this->fxWarning("There are neither articles nor videos to share");
 
-            if( $this->isProd() || $isCron ) {
+            if( $this->isProd() ) {
                 return $this->endWithSuccess();
             }
 
             $this->fxWarning(
                 "The execution should stop due to no-articles and no-videos. " .
-                "Ignoring in non-prod and non-cron. Loading some random articles and videos..."
+                "Ignoring in non-prod. Loading some random articles and videos..."
             );
 
             $this->articleCollection
@@ -132,6 +139,10 @@ class ShareOnSocialCommand extends AbstractBaseCommand
         }
 
         foreach($this->arrYouTubeVideos as $video) {
+
+            // recorded before sharing: a run that dies halfway must not share it again on the next one
+            $this->recordVideoShared($video->publishedAt);
+
             $this->shareOnAll([
                 "title"     => $video->title,
                 "url"       => $video->url,
@@ -204,27 +215,94 @@ class ShareOnSocialCommand extends AbstractBaseCommand
     }
 
 
+    /**
+     * The list is the one in the cache, shared with the homepage: up to YouTubeChannelApi::CACHE_MINUTES old, longer at
+     * night or when the API fails. A window of time before the run would leave out a video the list didn't have yet,
+     * once a later list has it: the run shares every video published after the newest one it has already shared
+     */
     protected function loadVideos() : static
     {
         $this->fxTitle('Loading videos from YouTube....');
-        $arrVideos = $this->YouTubeChannel->getLatestVideos();
+        $this->videosSharedUntil = $this->loadVideosSharedUntil();
 
-        $maxMinutes = $this->getMaxEligibleMinutesAgo();
+        try {
+            $arrVideos = $this->YouTubeChannel->getLatestVideos();
 
-        $this->fxInfo("Filtering out older videos...");
-        foreach($arrVideos as $key => $video) {
+        } catch(Exception $ex) {
 
-            // 2024-10-03 22:03:44.000000
-            if( $video->publishedAt->modify("+$maxMinutes minutes") > $this->oNow ) {
-                continue;
-            }
-
-            unset($arrVideos[$key]);
+            // the articles go out anyway: these videos stay newer than the record, the next run shares them
+            $this->fxWarning("YouTube didn't answer: " . $ex->getMessage());
+            return $this;
         }
+
+        $this->fxInfo("Filtering out the videos published up to " . $this->videosSharedUntil->format('Y-m-d H:i:s') . "...");
+        $arrVideos = array_filter($arrVideos, fn(stdClass $video) => $video->publishedAt > $this->videosSharedUntil);
+        usort($arrVideos, fn(stdClass $video1, stdClass $video2) => $video1->publishedAt <=> $video2->publishedAt);
 
         $this->arrYouTubeVideos = $arrVideos;
 
         return $this->fxOK("##" . count($arrVideos) . "## new videos(s) detected");
+    }
+
+
+    protected function loadVideosSharedUntil() : DateTimeImmutable
+    {
+        $txtSharedUntil = $this->readState()[static::STATE_VIDEOS_SHARED_UNTIL] ?? null;
+        $sharedUntil    = is_string($txtSharedUntil) ? DateTimeImmutable::createFromFormat(DATE_ATOM, $txtSharedUntil) : false;
+
+        // a date to come can only be a mistake (a clock, a test): it would hold back every video until then
+        if( $sharedUntil !== false && $sharedUntil <= $this->oNow ) {
+            return $sharedUntil;
+        }
+
+        // no record yet (the first run, or the file is gone): the window the runs before this one took
+        $this->fxWarning("No record of the videos already shared in ##" . $this->stateFilePath . "##");
+        $maxMinutes     = $this->getMaxEligibleMinutesAgo();
+        $sharedUntil    = $this->oNow->modify("-$maxMinutes minutes");
+        $this->saveVideosSharedUntil($sharedUntil);
+
+        return $sharedUntil;
+    }
+
+
+    protected function recordVideoShared(DateTimeImmutable $publishedAt) : static
+    {
+        // the random video of a run with nothing new (off production) is an old one: the record never goes back
+        if( $publishedAt <= $this->videosSharedUntil ) {
+            return $this;
+        }
+
+        $this->videosSharedUntil = $publishedAt;
+        return $this->saveVideosSharedUntil($publishedAt);
+    }
+
+
+    protected function saveVideosSharedUntil(DateTimeImmutable $sharedUntil) : static
+    {
+        // a run limited to some services leaves the videos to the next one, which shares them on all
+        if( $this->isDryRun(true) || !empty($this->arrServiceFilter) ) {
+            return $this;
+        }
+
+        $arrState = $this->readState();
+        $arrState[static::STATE_VIDEOS_SHARED_UNTIL] = $sharedUntil->format(DATE_ATOM);
+
+        // it throws when the file can't be written: a run that can't record a video must not share it, or the next
+        // runs would share it again. Written aside and renamed, so a crash never leaves half a file
+        new Filesystem()->dumpFile($this->stateFilePath, json_encode($arrState, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
+
+        return $this;
+    }
+
+
+    protected function readState() : array
+    {
+        if( !is_readable($this->stateFilePath) ) {
+            return [];
+        }
+
+        $arrState = json_decode((string)file_get_contents($this->stateFilePath), true);
+        return is_array($arrState) ? $arrState : [];
     }
 
 

@@ -26,6 +26,7 @@ use function Symfony\Component\Clock\now;
  */
 class YouTubeChannelApi
 {
+    // every refresh is a search (see above). ShareOnSocial doesn't need a short life: it records the videos it has shared
     const int CACHE_MINUTES     = 17;
     const string API_ENDPOINT   = "https://youtube.googleapis.com/youtube/v3/";
 
