@@ -2,6 +2,8 @@
 namespace App\Tests\ZZ_Commands;
 
 use App\Command\ShareOnSocialCommand;
+use App\Enum\ArticleFormat;
+use App\Enum\PublishingStatus;
 use App\Service\YouTubeChannelApi;
 use App\Tests\BaseT;
 use DateTimeImmutable;
@@ -41,10 +43,16 @@ use function Symfony\Component\Clock\now;
  * the window of the run whose fresh list had it, and was never shared (found reading the code, 2026-11-29). Each
  * scenario below lost the video that way.
  *
+ * The articles had a window of their own until 2026-11-29: the 15 minutes before the run, from midnight for the first
+ * run of the day. An article out after the 23:45 run or during a run that failed was never shared, and on the two
+ * mornings the clock changes the first run was an hour off. Each article case below fails on that window.
+ *
  * Nothing here reaches a network: the YouTube API answers from a MockHttpClient with the channel as it is at the
  * clock's time, through the real cache code on an array cache that follows the clock, and the four messengers are
  * stubs that write down what they were given. Unless a test says otherwise, the runs are built as in production (no
- * random items when nothing is new), on a clock set in 2041, where dev0's data has no article
+ * random items when nothing is new), on a clock set in 2041, where dev0's data has no article. The articles of a test
+ * are rows in a transaction rolled back after it, seen by this connection only (the planner's tests, in 2036, would
+ * find them scheduled)
  */
 class ShareOnSocialTest extends BaseT
 {
@@ -61,8 +69,11 @@ class ShareOnSocialTest extends BaseT
     private bool $apiIsDown = false;
     private int $apiCalls = 0;
     private array $posted = [];
-    // what LinkedIn, the last service, throws instead of posting
+    // what LinkedIn, the last service, throws instead of posting: on every post, or on the article with this marker only
     private ?\Throwable $linkedInFailure = null;
+    private ?string $linkedInFailsOn = null;
+    // the marker in the title of each article published by the test (so in every post of it) => its ID
+    private array $articleIds = [];
 
 
     #[\Override]
@@ -198,6 +209,8 @@ class ShareOnSocialTest extends BaseT
 
     public function testADryRunRecordsNothing() : void
     {
+        $article = $this->publishArticle('2041-06-12 12:05');
+
         $this->play([
             ['2041-06-12 12:00', 'run'],
             ['2041-06-12 12:05', 'publish'],
@@ -207,11 +220,14 @@ class ShareOnSocialTest extends BaseT
         ]);
 
         $this->assertSame(['2041-06-12 12:45'], $this->sharedAt(self::NEW_VIDEO_URL));
+        $this->assertSame(['2041-06-12 12:45'], $this->sharedAt($article));
     }
 
 
     public function testARunLimitedToSomeServicesLeavesTheVideoToTheNextRun() : void
     {
+        $article = $this->publishArticle('2041-06-12 12:05');
+
         $this->play([
             ['2041-06-12 12:00', 'run'],
             ['2041-06-12 12:05', 'publish'],
@@ -220,10 +236,13 @@ class ShareOnSocialTest extends BaseT
             ['2041-06-12 13:00', 'run'],
         ]);
 
-        $this->assertSame(['2041-06-12 12:30', '2041-06-12 12:45'], $this->sharedAt(self::NEW_VIDEO_URL));
+        foreach([self::NEW_VIDEO_URL, $article] as $item) {
 
-        $facebookPosts = array_filter($this->posted, fn(array $post) => $post['service'] == 'facebook' && str_contains($post['text'], self::NEW_VIDEO_URL));
-        $this->assertSame(['2041-06-12 12:45'], array_column($facebookPosts, 'at'));
+            $this->assertSame(['2041-06-12 12:30', '2041-06-12 12:45'], $this->sharedAt($item));
+
+            $facebookPosts = array_filter($this->posted, fn(array $post) => $post['service'] == 'facebook' && str_contains($post['text'], $item));
+            $this->assertSame(['2041-06-12 12:45'], array_column($facebookPosts, 'at'));
+        }
     }
 
 
@@ -257,13 +276,37 @@ class ShareOnSocialTest extends BaseT
     }
 
 
-    public function testARunThatCannotRecordSharesNothing() : void
+    public static function unwritableRecordProvider() : array
     {
-        // a file where the record's folder should be
-        $blocker = $this->workDir . DIRECTORY_SEPARATOR . 'blocker';
-        touch($blocker);
-        $this->stateFilePath = $blocker . DIRECTORY_SEPARATOR . 'share-on-social.json';
+        return [
+            // a file where the record's folder should be: not even read
+            'no folder for the record'          => [false],
+            // the records of both, read, in a folder that can't take the new file (it's written aside and renamed)
+            'a record that can\'t be replaced'  => [true],
+        ];
+    }
 
+
+    #[DataProvider('unwritableRecordProvider')]
+    public function testARunThatCannotRecordSharesNothing(bool $recordIsReadable) : void
+    {
+        if($recordIsReadable) {
+
+            new Filesystem()->dumpFile($this->stateFilePath, json_encode([
+                ShareOnSocialCommand::STATE_ARTICLES_SHARED_UNTIL   => ['publishedAt' => '2041-06-12T12:15:00+02:00', 'id' => 0],
+                ShareOnSocialCommand::STATE_VIDEOS_SHARED_UNTIL     => '2041-06-12T12:15:00+02:00'
+            ], JSON_THROW_ON_ERROR));
+
+            chmod( dirname($this->stateFilePath), 0555 );
+
+        } else {
+
+            $blocker = $this->workDir . DIRECTORY_SEPARATOR . 'blocker';
+            touch($blocker);
+            $this->stateFilePath = $blocker . DIRECTORY_SEPARATOR . 'share-on-social.json';
+        }
+
+        $this->publishArticle('2041-06-12 12:25');
         $this->channel[self::NEW_VIDEO_ID] = new DateTimeImmutable('2041-06-12 12:25:00');
         static::mockTime( new DateTimeImmutable('2041-06-12 12:30') );
 
@@ -335,9 +378,221 @@ class ShareOnSocialTest extends BaseT
 
         // the channel's only video, an old one: recorded, it would make the runs share again what came after it
         $this->assertSame(['2041-06-12 12:00'], $this->sharedAt('https://www.youtube.com/watch?v=tliOldVideo'));
-        $arrState = json_decode((string)file_get_contents($this->stateFilePath), true);
+        $arrState = $this->readState();
         $this->assertSame('2041-06-12T11:45:00+02:00', $arrState[ShareOnSocialCommand::STATE_VIDEOS_SHARED_UNTIL],
             "The record of the first run (15 minutes back) mustn't go back to the random video");
+
+        // the same for the random articles, old ones (a published article still to come could be one, on dev0)
+        $this->assertSame(['publishedAt' => '2041-06-12T11:45:00+02:00', 'id' => 0], $arrState[ShareOnSocialCommand::STATE_ARTICLES_SHARED_UNTIL],
+            "The record of the first run (15 minutes back) mustn't move to a random article");
+    }
+
+
+    /** [the articles, by key: their publication time; the runs; by key, when each must be shared: once, or never] */
+    public static function articleScenarioProvider() : iterable
+    {
+        yield 'a regular run' => [
+            ['article' => '2041-06-12 12:05'],
+            ['2041-06-12 12:00', '2041-06-12 12:15', '2041-06-12 12:30'],
+            ['article' => ['2041-06-12 12:15']]
+        ];
+
+        // the window was half-open, [12:00, 12:15): an article out on the quarter-hour went to the run after
+        yield 'out at the time of the run' => [
+            ['article' => '2041-06-12 12:15'],
+            ['2041-06-12 12:00', '2041-06-12 12:15', '2041-06-12 12:30'],
+            ['article' => ['2041-06-12 12:15']]
+        ];
+
+        yield 'scheduled after a run' => [
+            ['article' => '2041-06-12 12:20'],
+            ['2041-06-12 12:00', '2041-06-12 12:15', '2041-06-12 12:30', '2041-06-12 12:45'],
+            ['article' => ['2041-06-12 12:30']]
+        ];
+
+        // the run of 12:15 failed, or the cron didn't start it: the window of 12:30 began at 12:15
+        yield 'a run failed' => [
+            ['article' => '2041-06-12 12:05'],
+            ['2041-06-12 12:00', '2041-06-12 12:30', '2041-06-12 12:45'],
+            ['article' => ['2041-06-12 12:30']]
+        ];
+
+        // the last run of the day took up to 23:45, the first of the next one began at midnight
+        yield 'published after the last run of the day' => [
+            ['evening' => '2041-06-12 23:40', 'gap' => '2041-06-12 23:50', 'night' => '2041-06-13 06:30'],
+            ['2041-06-12 23:30', '2041-06-12 23:45', '2041-06-13 08:00', '2041-06-13 08:15'],
+            ['evening' => ['2041-06-12 23:45'], 'gap' => ['2041-06-13 08:00'], 'night' => ['2041-06-13 08:00']]
+        ];
+
+        // 2041-03-31 has no 02:00-03:00: the 8 hours on the clock since midnight are 7, and the window began at 01:00
+        yield 'the morning the clock goes forward' => [
+            ['first-hour' => '2041-03-31 00:30', 'gap' => '2041-03-30 23:50', 'night' => '2041-03-31 06:30'],
+            ['2041-03-30 23:30', '2041-03-30 23:45', '2041-03-31 08:00', '2041-03-31 08:15'],
+            ['first-hour' => ['2041-03-31 08:00'], 'gap' => ['2041-03-31 08:00'], 'night' => ['2041-03-31 08:00']]
+        ];
+
+        // 2041-10-27 has 02:00-03:00 twice: the 8 hours on the clock since midnight are 9, and the window began at 23:00.
+        // The article out at 23:50 is 9 hours and 10 minutes back on the timeline from 08:00: within the reach of a run
+        yield 'the morning the clock goes back' => [
+            ['evening' => '2041-10-26 23:05', 'last-run' => '2041-10-26 23:40', 'gap' => '2041-10-26 23:50', 'night' => '2041-10-27 06:30'],
+            ['2041-10-26 23:00', '2041-10-26 23:15', '2041-10-26 23:30', '2041-10-26 23:45', '2041-10-27 08:00', '2041-10-27 08:15'],
+            [
+                'evening' => ['2041-10-26 23:15'], 'last-run' => ['2041-10-26 23:45'],
+                'gap' => ['2041-10-27 08:00'], 'night' => ['2041-10-27 08:00']
+            ]
+        ];
+    }
+
+
+    #[DataProvider('articleScenarioProvider')]
+    public function testAnArticleIsSharedOnceByTheFirstRunAfterItIsOut(array $articles, array $runs, array $expectedSharedAt) : void
+    {
+        $markers = array_map($this->publishArticle(...), $articles);
+
+        foreach($runs as $time) {
+
+            static::mockTime( new DateTimeImmutable($time) );
+            $this->runShareOnSocial();
+        }
+
+        foreach($expectedSharedAt as $key => $times) {
+            $this->assertSame($times, $this->sharedAt($markers[$key]), "The article '$key', out at " . $articles[$key]);
+        }
+    }
+
+
+    public function testTheFirstRunWithoutARecordOfTheArticlesTakesTheLastIntervalOnly() : void
+    {
+        // what the runs before this record existed have already shared: [12:00, 12:15) was the last window
+        $sharedBefore   = $this->publishArticle('2041-06-12 12:05');
+        $new            = $this->publishArticle('2041-06-12 12:20');
+        // out while the run of 12:45 fails: the first run's record has to bring it
+        $late           = $this->publishArticle('2041-06-12 12:40');
+
+        // the file as the runs with a record of the videos only leave it
+        new Filesystem()->dumpFile($this->stateFilePath,
+            json_encode([ShareOnSocialCommand::STATE_VIDEOS_SHARED_UNTIL => '2041-06-12T12:15:00+02:00'], JSON_THROW_ON_ERROR)
+        );
+
+        static::mockTime( new DateTimeImmutable('2041-06-12 12:30') );
+        $this->runShareOnSocial();
+
+        $this->assertSame([], $this->sharedAt($sharedBefore));
+        $this->assertSame(['2041-06-12 12:30'], $this->sharedAt($new));
+        $this->assertSame(
+            ['publishedAt' => '2041-06-12T12:20:00+02:00', 'id' => $this->articleIds[$new]],
+            $this->readState()[ShareOnSocialCommand::STATE_ARTICLES_SHARED_UNTIL]
+        );
+        $this->assertSame('2041-06-12T12:15:00+02:00', $this->readState()[ShareOnSocialCommand::STATE_VIDEOS_SHARED_UNTIL]);
+
+        static::mockTime( new DateTimeImmutable('2041-06-12 13:00') );
+        $this->runShareOnSocial();
+
+        $this->assertSame(['2041-06-12 13:00'], $this->sharedAt($late));
+        $this->assertSame(['2041-06-12 12:30'], $this->sharedAt($new));
+    }
+
+
+    public function testTheFirstRunOfTheDayWithoutARecordTakesTheArticlesSinceMidnight() : void
+    {
+        // shared by the last run of the day before, as any article out before 23:45
+        $sharedBefore   = $this->publishArticle('2041-06-12 23:40');
+        $night          = $this->publishArticle('2041-06-13 00:10');
+
+        static::mockTime( new DateTimeImmutable('2041-06-13 08:00') );
+        $this->runShareOnSocial();
+
+        $this->assertSame([], $this->sharedAt($sharedBefore));
+        $this->assertSame(['2041-06-13 08:00'], $this->sharedAt($night));
+    }
+
+
+    /** [the publication times of the two articles, the first inserted first (a lower ID); the article the run dies on] */
+    public static function crashProvider() : array
+    {
+        return [
+            'two articles, the run dies on the first'                   => [['2041-06-12 12:03', '2041-06-12 12:07'], 0],
+            'two articles out at the same time, it dies on the first'   => [['2041-06-12 12:05', '2041-06-12 12:05'], 0],
+            'two articles out at the same time, it dies on the second'  => [['2041-06-12 12:05', '2041-06-12 12:05'], 1],
+        ];
+    }
+
+
+    /**
+     * A record of the time alone, with two articles out at the same time and a run that dies on the first: the next run
+     * would lose the second (taking the articles out after the record) or share the first again (from the record on)
+     */
+    #[DataProvider('crashProvider')]
+    public function testARunThatDiesBetweenTwoArticlesLeavesTheSecondToTheNextRun(array $publishedAt, int $diesOn) : void
+    {
+        $markers = array_map($this->publishArticle(...), $publishedAt);
+        $this->assertLessThan($this->articleIds[$markers[1]], $this->articleIds[$markers[0]], "Fixture: the IDs aren't in order");
+
+        static::mockTime( new DateTimeImmutable('2041-06-12 12:00') );
+        $this->runShareOnSocial();
+
+        // each service catches its own exceptions: an Error stops the whole run, after Telegram, Facebook and X
+        $this->linkedInFailure  = new \Error("Test: the run dies while sharing");
+        $this->linkedInFailsOn  = $markers[$diesOn];
+        static::mockTime( new DateTimeImmutable('2041-06-12 12:15') );
+
+        try {
+            $this->runShareOnSocial();
+            $this->fail("The run should have died on LinkedIn");
+
+        } catch(\Error $ex) {
+            $this->assertSame("Test: the run dies while sharing", $ex->getMessage());
+        }
+
+        $this->linkedInFailure = $this->linkedInFailsOn = null;
+        foreach(['2041-06-12 12:30', '2041-06-12 12:45'] as $time) {
+
+            static::mockTime( new DateTimeImmutable($time) );
+            $this->runShareOnSocial();
+        }
+
+        $this->assertSame(['2041-06-12 12:15'], $this->sharedAt($markers[$diesOn]),
+            "An article is recorded before it's shared: on Telegram once, never twice");
+
+        $other = 1 - $diesOn;
+        $this->assertSame([$other < $diesOn ? '2041-06-12 12:15' : '2041-06-12 12:30'], $this->sharedAt($markers[$other]),
+            "The other article goes out once: with the run that died if it came first, with the next run if it came after");
+    }
+
+
+    public function testARecordWithAnotherOffsetIsReadAsTheSameInstant() : void
+    {
+        $before = $this->publishArticle('2041-06-12 12:03');
+        $after  = $this->publishArticle('2041-06-12 12:07');
+
+        // 12:05 in Rome (UTC+2 in June), as another clock would write it: publishedAt holds Rome's wall clock
+        new Filesystem()->dumpFile($this->stateFilePath, json_encode([
+            ShareOnSocialCommand::STATE_ARTICLES_SHARED_UNTIL => ['publishedAt' => '2041-06-12T10:05:00+00:00', 'id' => 0]
+        ], JSON_THROW_ON_ERROR));
+
+        static::mockTime( new DateTimeImmutable('2041-06-12 12:15') );
+        $this->runShareOnSocial();
+
+        $this->assertSame([], $this->sharedAt($before));
+        $this->assertSame(['2041-06-12 12:15'], $this->sharedAt($after));
+    }
+
+
+    public function testARunReachesBackTwelveHoursAtMost() : void
+    {
+        // the cron is down from the run of 2041-06-12 12:00 to the one of 2041-06-14 12:00 (an old file restored is the
+        // same: a record far back)
+        $old    = $this->publishArticle('2041-06-13 23:50');
+        $recent = $this->publishArticle('2041-06-14 00:10');
+
+        static::mockTime( new DateTimeImmutable('2041-06-12 12:00') );
+        $this->runShareOnSocial();
+
+        static::mockTime( new DateTimeImmutable('2041-06-14 12:00') );
+        $this->runShareOnSocial();
+
+        $this->assertSame([], $this->sharedAt($old), "An article out more than 12 hours ago is stale for the channels");
+        $this->assertSame(['2041-06-14 12:00'], $this->sharedAt($recent), "...one out since, never shared, goes out");
     }
 
 
@@ -380,11 +635,47 @@ class ShareOnSocialTest extends BaseT
     }
 
 
-    /** the times (Y-m-d H:i) at which the URL was posted on Telegram */
+    /** the times (Y-m-d H:i) at which the URL (or an article's marker, in its title and URL) was posted on Telegram */
     private function sharedAt(string $url) : array
     {
         $posts = array_filter($this->posted, fn(array $post) => $post['service'] == 'telegram' && str_contains($post['text'], $url));
         return array_column($posts, 'at');
+    }
+
+
+    /**
+     * A published article out at $publishedAt (scheduled, while the clock is before it), with a marker in its title: a
+     * row in the transaction tearDown() rolls back, so no other connection ever sees it. Written straight to the table:
+     * an ArticleEditor would also index it in Meilisearch, which the rollback doesn't reach
+     */
+    private function publishArticle(string $publishedAt) : string
+    {
+        $connection = static::getEntityManager()->getConnection();
+
+        if( !$connection->isTransactionActive() ) {
+            $connection->beginTransaction();
+        }
+
+        $marker = 'tlisostest' . bin2hex( random_bytes(6) );
+        $time   = new DateTimeImmutable($publishedAt)->format('Y-m-d H:i:s');
+
+        $connection->insert('article', [
+            'title'             => "ShareOnSocialTest $marker",
+            'format'            => ArticleFormat::NEWS->value,
+            'publishing_status' => PublishingStatus::PUBLISHED->value,
+            'published_at'      => $time,
+            'created_at'        => $time,
+            'updated_at'        => $time
+        ]);
+
+        $this->articleIds[$marker] = (int)$connection->lastInsertId();
+        return $marker;
+    }
+
+
+    private function readState() : array
+    {
+        return json_decode((string)file_get_contents($this->stateFilePath), true, 512, JSON_THROW_ON_ERROR);
     }
 
 
@@ -429,7 +720,7 @@ class ShareOnSocialTest extends BaseT
         $linkedIn = $this->createStub(LinkedInPageMessenger::class);
         $linkedIn->method('sendUrl')->willReturnCallback(function(string $title, string $url) use($fxPost) {
 
-            if( !empty($this->linkedInFailure) ) {
+            if( !empty($this->linkedInFailure) && ( empty($this->linkedInFailsOn) || str_contains($title, $this->linkedInFailsOn) ) ) {
                 throw $this->linkedInFailure;
             }
 
@@ -494,8 +785,16 @@ class ShareOnSocialTest extends BaseT
     #[\Override]
     protected function tearDown() : void
     {
+        $connection = static::getEntityManager()->getConnection();
+
+        while( $connection->isTransactionActive() ) {
+            $connection->rollBack();
+        }
+
+        // the record's folder a test made read-only
+        chmod($this->workDir . DIRECTORY_SEPARATOR . 'var', 0755);
         new Filesystem()->remove($this->workDir);
-        $this->channel = $this->posted = [];
+        $this->channel = $this->posted = $this->articleIds = [];
         parent::tearDown();
     }
 }

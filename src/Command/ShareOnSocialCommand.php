@@ -2,9 +2,11 @@
 namespace App\Command;
 
 use App\Enum\ImageSize;
+use App\Service\Cms\Article;
 use App\Service\HtmlProcessorBase;
 use App\Service\YouTubeChannelApi;
 use App\ServiceCollection\Cms\ArticleCollection;
+use DateInterval;
 use DateTimeImmutable;
 use Exception;
 use stdClass;
@@ -34,11 +36,18 @@ use function Symfony\Component\Clock\now;
 class ShareOnSocialCommand extends AbstractBaseCommand
 {
     const int QUIET_HOURS_END       =  8;
-    // the articles' window (and the videos', on a run with no record of them yet): keep it synced with the cron
+    // the window of a run with no record yet, of the articles or of the videos (the first one after the deploy, or a
+    // lost file): what the runs took before the records. Keep it synced with the cron
     // https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/prod/cron
     const int EXEC_INTERVAL         = 15;
+    // how far back a run reaches for the articles, whatever the record says (a cron down for a day, an old file
+    // restored): the channels get no stale articles, and a stale record re-shares half a day at most. The longest wait
+    // between two runs is the night, from the 23:45 run to the 08:00 one: 8h15m, 9h15m when the clock goes back in
+    // October. 12 hours cover that, and the last 11 runs of the evening failing too
+    const int ARTICLES_MAX_HOURS_AGO = 12;
     const string CLI_OPT_SERVICES   = 'service';
-    const string STATE_VIDEOS_SHARED_UNTIL = 'videosSharedUntil';
+    const string STATE_ARTICLES_SHARED_UNTIL    = 'articlesSharedUntil';
+    const string STATE_VIDEOS_SHARED_UNTIL      = 'videosSharedUntil';
 
     #[\Override]
     protected bool $allowDryRunOpt  = true;
@@ -48,6 +57,10 @@ class ShareOnSocialCommand extends AbstractBaseCommand
     protected DateTimeImmutable $oNow;
     protected array $arrYouTubeVideos = [];
     protected array $arrServiceFilter = [];
+    // the newest article handled: its publication time, and its ID, which tells apart the articles out at the same
+    // time. Null on a run that doesn't follow the record (an article given with --id)
+    protected ?DateTimeImmutable $articlesSharedUntil = null;
+    protected int $articlesSharedUntilId = 0;
     protected DateTimeImmutable $videosSharedUntil;
 
 
@@ -128,6 +141,10 @@ class ShareOnSocialCommand extends AbstractBaseCommand
         }
 
         foreach($this->articleCollection as $article) {
+
+            // recorded before sharing, as the videos: a run that dies halfway must not share it again on the next one
+            $this->recordArticleShared($article);
+
             $this->shareOnAll([
                 "title"     => $article->getTitle(),
                 "url"       => $article->getUrl(),
@@ -175,43 +192,122 @@ class ShareOnSocialCommand extends AbstractBaseCommand
     }
 
 
+    /**
+     * A window of time before the run lost the articles of a failed run and those out after the 23:45 one, and on the
+     * two mornings the clock changes it was an hour off: the run shares every article out after the newest one it has
+     * already shared, ARTICLES_MAX_HOURS_AGO back at most
+     */
     protected function loadArticles() : static
     {
         $this->fxTitle('Loading articles....');
+        $this->loadArticlesSharedUntil();
 
-        $maxMinutes = $this->getMaxEligibleMinutesAgo();
+        // on the timeline, not on the clock's face: on the morning the clock goes back, 12 hours on its face are 13
+        $oldest = $this->oNow->sub( new DateInterval('PT' . static::ARTICLES_MAX_HOURS_AGO . 'H') );
 
-        $this->fxInfo("Loading articles published in the last $maxMinutes minutes...");
-        $this->articleCollection->loadLatestForSocialSharing($maxMinutes);
+        if( $this->articlesSharedUntil < $oldest ) {
+
+            $this->fxWarning(
+                "The newest article shared is older than " . static::ARTICLES_MAX_HOURS_AGO . " hours: " .
+                "the articles published before " . $oldest->format('Y-m-d H:i:s') . " won't be shared"
+            );
+
+            $this->articlesSharedUntil      = $oldest;
+            $this->articlesSharedUntilId    = 0;
+        }
+
+        $this->fxInfo(
+            "Loading the articles published after " . $this->articlesSharedUntil->format('Y-m-d H:i:s') .
+            " (after ID ##" . $this->articlesSharedUntilId . "## at that time) up to now..."
+        );
+
+        $this->articleCollection->loadLatestForSocialSharing($this->articlesSharedUntil, $this->articlesSharedUntilId, $this->oNow);
 
         return $this->fxOK("##" . $this->articleCollection->count() . "## article(s) loaded");
     }
 
 
-    protected function getMaxEligibleMinutesAgo() : int
+    protected function loadArticlesSharedUntil() : static
     {
-        // on the very first execution after quiet hours => select all since the start of quiet hours
-        $currentHour    = $this->oNow->format('G');
-        $currentMin     = $this->oNow->format('i');
+        $arrRecord      = $this->readState()[static::STATE_ARTICLES_SHARED_UNTIL] ?? null;
+        $txtSharedUntil = is_array($arrRecord) ? ($arrRecord['publishedAt'] ?? null) : null;
+        $sharedUntilId  = is_array($arrRecord) ? ($arrRecord['id'] ?? null) : null;
+        $sharedUntil    = is_string($txtSharedUntil) ? DateTimeImmutable::createFromFormat(DATE_ATOM, $txtSharedUntil) : false;
 
-        if( $currentHour == static::QUIET_HOURS_END && $currentMin < static::EXEC_INTERVAL ) {
+        // a date to come can only be a mistake (a clock, a test): it would hold back every article until then
+        if( $sharedUntil !== false && is_int($sharedUntilId) && $sharedUntil <= $this->oNow ) {
+
+            $this->articlesSharedUntil      = $sharedUntil;
+            $this->articlesSharedUntilId    = $sharedUntilId;
+            return $this;
+        }
+
+        // no record yet (the first run, or the file is gone): the window the runs before this one took, so that what they
+        // have already shared doesn't go out again
+        $this->fxWarning("No record of the articles already shared in ##" . $this->stateFilePath . "##");
+        return $this->saveArticlesSharedUntil($this->getWindowStart(), 0);
+    }
+
+
+    protected function recordArticleShared(Article $article) : static
+    {
+        $publishedAt = $article->getPublishedAt();
+
+        // only an article that the run's query could return moves the record: never one given with --id (no record), nor
+        // the random ones of a run with nothing new (off production), old or still to come
+        if(
+            empty($this->articlesSharedUntil) || empty($publishedAt) || $publishedAt > $this->oNow ||
+            $publishedAt < $this->articlesSharedUntil ||
+            ( $publishedAt == $this->articlesSharedUntil && $article->getId() <= $this->articlesSharedUntilId )
+        ) {
+            return $this;
+        }
+
+        return $this->saveArticlesSharedUntil($publishedAt, $article->getId());
+    }
+
+
+    protected function saveArticlesSharedUntil(DateTimeImmutable $sharedUntil, int $sharedUntilId) : static
+    {
+        $this->articlesSharedUntil      = $sharedUntil;
+        $this->articlesSharedUntilId    = $sharedUntilId;
+
+        return
+            $this->saveState(static::STATE_ARTICLES_SHARED_UNTIL, [
+                'publishedAt'   => $sharedUntil->format(DATE_ATOM),
+                'id'            => $sharedUntilId
+            ]);
+    }
+
+
+    /**
+     * Where the window of a run started, before the records: at the run's minute less EXEC_INTERVAL, at midnight for
+     * the first run of the day. Midnight is taken as such, not as minutes back from the run: on the two mornings the
+     * clock changes, the 8 hours on its face are 7 or 9
+     */
+    protected function getWindowStart() : DateTimeImmutable
+    {
+        $currentHour    = (int)$this->oNow->format('G');
+        $currentMin     = (int)$this->oNow->format('i');
+
+        // on the very first execution after quiet hours => select all since the start of quiet hours
+        if( $currentHour === static::QUIET_HOURS_END && $currentMin < static::EXEC_INTERVAL ) {
 
             $this->fxInfo("🌅 This is the very first execution of the day");
-
-            $oLastMidnight  = now('midnight');
-            $maxMinutes = ( $this->oNow->format('U') - $oLastMidnight->format('U') ) / 60;
-            $maxMinutes = ceil($maxMinutes);
+            $windowStart = $this->oNow->modify('today midnight');
 
         } else {
 
             $this->fxInfo("This is a regular intra-day execution");
-            $maxMinutes = static::EXEC_INTERVAL;
+            $windowStart =
+                $this->oNow
+                    ->setTime($currentHour, $currentMin)
+                    ->sub( new DateInterval('PT' . static::EXEC_INTERVAL . 'M') );
         }
 
-        $maxEligibleTime = now("-$maxMinutes minutes")->format('Y-m-d H:i:s');
-        $this->fxInfo("⏱ Max eligible: $maxMinutes minutes ago ($maxEligibleTime)");
+        $this->fxInfo("⏱ Window start: " . $windowStart->format('Y-m-d H:i:s'));
 
-        return $maxMinutes;
+        return $windowStart;
     }
 
 
@@ -257,8 +353,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
 
         // no record yet (the first run, or the file is gone): the window the runs before this one took
         $this->fxWarning("No record of the videos already shared in ##" . $this->stateFilePath . "##");
-        $maxMinutes     = $this->getMaxEligibleMinutesAgo();
-        $sharedUntil    = $this->oNow->modify("-$maxMinutes minutes");
+        $sharedUntil = $this->getWindowStart();
         $this->saveVideosSharedUntil($sharedUntil);
 
         return $sharedUntil;
@@ -279,16 +374,22 @@ class ShareOnSocialCommand extends AbstractBaseCommand
 
     protected function saveVideosSharedUntil(DateTimeImmutable $sharedUntil) : static
     {
-        // a run limited to some services leaves the videos to the next one, which shares them on all
+        return $this->saveState(static::STATE_VIDEOS_SHARED_UNTIL, $sharedUntil->format(DATE_ATOM));
+    }
+
+
+    protected function saveState(string $key, string|array $value) : static
+    {
+        // a run limited to some services leaves its articles and videos to the next one, which shares them on all
         if( $this->isDryRun(true) || !empty($this->arrServiceFilter) ) {
             return $this;
         }
 
         $arrState = $this->readState();
-        $arrState[static::STATE_VIDEOS_SHARED_UNTIL] = $sharedUntil->format(DATE_ATOM);
+        $arrState[$key] = $value;
 
-        // it throws when the file can't be written: a run that can't record a video must not share it, or the next
-        // runs would share it again. Written aside and renamed, so a crash never leaves half a file
+        // it throws when the file can't be written: a run that can't record an article or a video must not share it, or
+        // the next runs would share it again. Written aside and renamed, so a crash never leaves half a file
         new Filesystem()->dumpFile($this->stateFilePath, json_encode($arrState, JSON_PRETTY_PRINT | JSON_THROW_ON_ERROR));
 
         return $this;

@@ -446,28 +446,26 @@ class ArticleRepository extends BaseRepository
     }
 
 
-    public function findLatestForSocialSharing(int $maxPublishedMinutes) : array
+    /**
+     * The published articles out by $until that come after the newest one already shared, ($sharedUntil, $sharedUntilId):
+     * published later, or at the same time with a greater ID. In the order they are shared, so that the ID tells apart the
+     * articles out at the same time. See https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/social-network-sharing.md
+     */
+    public function findLatestForSocialSharing(DateTimeImmutable $sharedUntil, int $sharedUntilId, DateTimeImmutable $until) : array
     {
-        $lowLimit   = now()->modify('-' . $maxPublishedMinutes . " minutes");
-        // reset the time to zero seconds
-        $lowHour    = (int)$lowLimit->format('G');
-        $lowMinute  = (int)$lowLimit->format('i');
-        $lowLimit   = $lowLimit->setTime($lowHour, $lowMinute);
-
-        $highLimit  = now();
-        // reset the time to zero seconds
-        $highHour   = (int)$highLimit->format('G');
-        $highMinute = (int)$highLimit->format('i');
-        $highLimit  = $highLimit->setTime($highHour, $highMinute);
+        // publishedAt is a DATETIME, the wall clock of the default time zone: a bound in another one (a record read back
+        // with its own offset) is moved there first, or Doctrine would write the bound's own wall clock
+        $timeZone = new \DateTimeZone( date_default_timezone_get() );
 
         return
             $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
-                //  # must be: GreaterOrEqualThan and LessThan - see https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/social-network-sharing.md
-                ->andWhere('t.publishedAt >= :lowLimit')
-                    ->setParameter('lowLimit', $lowLimit)
-                ->andWhere('t.publishedAt < :highLimit')
-                    ->setParameter('highLimit', $highLimit)
+                ->andWhere('(t.publishedAt > :sharedUntil OR (t.publishedAt = :sharedUntil AND t.id > :sharedUntilId))')
+                    ->setParameter('sharedUntil', $sharedUntil->setTimezone($timeZone))
+                    ->setParameter('sharedUntilId', $sharedUntilId)
+                ->andWhere('t.publishedAt <= :until')
+                    ->setParameter('until', $until->setTimezone($timeZone))
                 ->orderBy('t.publishedAt', SortDirection::Ascending)
+                ->addOrderBy('t.id', SortDirection::Ascending)
                 ->getQuery()
                 ->getResult();
     }

@@ -52,36 +52,37 @@ Il cron lo lancia senza parametri: credenziali ed endpoint vengono letti dal `.e
 
 Fuori da prod, se non c'è nulla di nuovo, il comando condivide 2 articoli e 1 video a caso (sui canali di test), per vedere com'è un post; in prod mai. L'opzione `--cron`, che lo impediva quando anche staging lo lanciava dal cron, non esiste più: una riga di cron vecchia fallisce con `The "--cron" option does not exist.`
 
-Il comando viene eseguito automaticamente tramite [prod/cron](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/prod/cron). 🛑 È fondamentale assicurarsi che l'intervallo di esecuzione configurato nel cron sia lo stesso valorizzato nella costante [ShareOnSocialCommand::EXEC_INTERVAL](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ShareOnSocialCommand.php): è la finestra degli articoli, che altrimenti saltano o escono due volte (i video no: [vedi sotto](#video-di-youtube-condivisi-dal-primo-run-che-li-vede---varshare-on-socialjson)).
+Il comando viene eseguito automaticamente tramite [prod/cron](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/prod/cron), ogni 15 minuti dalle 08:00 alle 23:45. Articoli e video non usano una finestra di tempo: ogni run condivide ciò che è uscito dopo l'ultimo articolo e l'ultimo video condivisi, registrati in `var/share-on-social.json` ([vedi sotto](#articoli-condivisi-dal-primo-run-dopo-luscita---varshare-on-socialjson)). La costante [ShareOnSocialCommand::EXEC_INTERVAL](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ShareOnSocialCommand.php) resta la finestra di un run senza record (il primo dopo il deploy, o dopo la perdita del file): 🛑 deve restare uguale all'intervallo del cron, altrimenti quel run salta o ricondivide qualcosa.
 
-ShareOnSocialCommand ha una logica interna per rispettare un "orario del silenzio" (*quiet hours*) e prevenire l'invio dei messaggi di notte. L'orario del silenzio **inizia a mezzanotte** (00:00:00) e finisce alle ore [ShareOnSocialCommand::QUIET_HOURS_END](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ShareOnSocialCommand.php).
-
-- se si tratta della prima esecuzione della mattina, al termine dell'orario del silenzio ➡ condivide tutti gli articoli pubblicati dall'inizio dell'orario del silenzio sino a ora
-- se si tratta di una regolare esecuzione periodica ➡ invia gli articoli pubblicati su TLI negli ultimi [ShareOnSocialCommand::EXEC_INTERVAL](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ShareOnSocialCommand.php) minuti.
+ShareOnSocialCommand ha una logica interna per rispettare un "orario del silenzio" (*quiet hours*) e prevenire l'invio dei messaggi di notte. L'orario del silenzio **inizia a mezzanotte** (00:00:00) e finisce alle ore [ShareOnSocialCommand::QUIET_HOURS_END](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ShareOnSocialCommand.php): in prod un run in quelle ore non condivide nulla, e il primo run della mattina condivide tutto ciò che è uscito dopo l'ultimo articolo condiviso, di solito dal run delle 23:45 della sera prima.
 
 
-## Articoli: valutazione dei casi-limite
+## Articoli: condivisi dal primo run dopo l'uscita - var/share-on-social.json
 
-L'idoneità di un articolo è valutata su un intervallo **semi-aperto**, con i secondi azzerati: `publishedAt >= lowLimit AND publishedAt < highLimit` (vedi [`ArticleRepository::findLatestForSocialSharing`](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Repository/Cms/ArticleRepository.php)), dove:
+Un run ricorda in `var/share-on-social.json` (`articlesSharedUntil`) l'ultimo articolo condiviso, con la sua data di pubblicazione (`publishedAt`) e il suo `id`, e condivide ogni articolo pubblicato uscito dopo, dal più vecchio. La condizione, in [`ArticleRepository::findLatestForSocialSharing`](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Repository/Cms/ArticleRepository.php), è `(publishedAt > record OR (publishedAt = record AND id > id del record)) AND publishedAt <= ora del run`, in ordine di `publishedAt` e `id`.
 
-- `highLimit` = orario del run;
-- `lowLimit` = `highLimit` − `EXEC_INTERVAL` (15 min). **Eccezione**: nel primo run del giorno (`08:00`) `lowLimit` = mezzanotte, per recuperare tutto ciò che è stato pubblicato durante le quiet hours.
+- l'`id` distingue gli articoli usciti nello stesso istante (nei dati di prod 4 coppie di articoli hanno la stessa `published_at`, tre a mezzanotte): con la sola data, un run che muore fra i due perderebbe il secondo (`>`) o ricondividerebbe il primo (`>=`);
+- ogni articolo è registrato **prima** di essere condiviso, come i video: un run che si interrompe a metà non lo ricondivide (al più manca sui servizi che non ha raggiunto); se il file non si può scrivere, il run si ferma prima di condividere;
+- un run arriva al più a 12 ore prima (`ARTICLES_MAX_HOURS_AGO`), qualunque cosa dica il file (il cron fermo per un giorno, un file vecchio ripristinato): l'attesa più lunga fra due run è la notte, dal run delle 23:45 a quello delle 08:00, 8 ore e 15 minuti, 9 e 15 nella notte in cui l'ora torna indietro. 12 ore la coprono anche se falliscono gli ultimi 11 run della sera, e un file vecchio ricondivide al più mezza giornata di articoli. Le 12 ore si contano sul tempo, non sul quadrante (`sub()`, non `modify()`);
+- senza `articlesSharedUntil` (il primo run dopo il deploy, o il file cancellato) vale la finestra dei run di prima: dagli ultimi `EXEC_INTERVAL` minuti, contati dal minuto del run, o da mezzanotte per il primo run della mattina. Così ciò che quei run hanno già condiviso non esce di nuovo;
+- `--dry-run` e `--service` non lo aggiornano, come per i video; `--id` non lo legge e non lo aggiorna; gli articoli a caso di un run senza novità fuori da prod non lo spostano (possono essere vecchi, o ancora da uscire);
+- `published_at` è un `DATETIME`, cioè l'ora del quadrante di Roma: il record, salvato con il suo offset (`2041-06-12T12:05:00+02:00`), è riportato nel fuso del sito prima della query.
 
-Escludere `highLimit` (`<`) evita che due run consecutivi condividano lo stesso articolo. Esiti nei casi-limite, con gli attuali `EXEC_INTERVAL` = 15 min e quiet hours `00:00`–`08:00` (`QUIET_HOURS_END` = 8):
+Esiti, con `EXEC_INTERVAL` = 15 min e quiet hours `00:00`–`08:00` (`QUIET_HOURS_END` = 8):
 
 | Articolo pubblicato alle | Condiviso dal run | Note |
 |---|---|---|
-| `12:07:30` | `12:15` | caso normale: rientra in `[12:00:00, 12:15:00)` |
-| `12:00:00` (sul quarto d'ora) | `12:15` | `highLimit` è escluso → l'orario esatto va sempre al run *successivo* |
-| `12:14:59` | `12:15` | ultimo istante della finestra |
-| `12:15:00` (sul quarto d'ora) | `12:30` | come sopra: lo scatto esatto slitta al run successivo |
-| `00:00:00` (mezzanotte) | `08:00` (primo run) | incluso: il primo run copre `[00:00:00, 08:00:00)` |
-| `07:59:59` (quiet hours) | `08:00` (primo run) | tutto il pubblicato durante le quiet hours è recuperato dal primo run |
-| `08:00:00` (fine quiet hours) | `08:15` | escluso dal primo run (`< 08:00:00`), preso dal run delle `08:15` |
-| `23:44:59` | `23:45` (ultimo run) | ultimo istante coperto dall'ultimo run del giorno |
-| da `23:45:00` a `23:59:59` | 🛑 **nessuno** | l'ultimo run (`23:45`) arriva solo a `23:44:59`; il primo run del giorno dopo riparte da `00:00:00` |
+| `12:07:30` | `12:15` | caso normale |
+| `12:15:00` (sul quarto d'ora) | `12:15` | è uscito: `publishedAt <= ora del run` |
+| `12:20:00` (programmato) | `12:30` | il run delle `12:15` non lo vede ancora |
+| `12:05:00`, e il run delle `12:15` fallisce | `12:30` | il record è fermo all'ultimo articolo condiviso |
+| da `23:45:00` a `23:59:59` | `08:00` (primo run) | il primo run riparte dall'ultimo articolo condiviso, non da mezzanotte |
+| `07:59:59` (quiet hours) | `08:00` (primo run) | |
+| `00:30` dell'ultima domenica di marzo (l'ora va avanti) | `08:00` (primo run) | |
+| `23:05` del sabato prima dell'ultima domenica di ottobre (l'ora torna indietro) | `23:15`, una volta sola | |
+| più di 12 ore prima del run | 🛑 **nessuno** | il run non arriva così indietro |
 
-🛑 **Buco di copertura noto**: un articolo pubblicato negli ultimi 15 minuti prima di mezzanotte (`23:45:00`–`23:59:59`) non viene mai condiviso. Da rivedere se si modifica l'orario dei run o delle quiet hours. Lo stesso vale per un run che fallisce: i suoi 15 minuti di articoli non li recupera nessuno. I video non hanno nessuno dei due buchi.
+⚠️ Fino al 2026-11 gli articoli avevano una finestra di tempo: `[lowLimit, highLimit)` con i secondi azzerati, dove `highLimit` era l'ora del run e `lowLimit` 15 minuti prima, o mezzanotte per il primo run della mattina. Lasciava tre buchi. Un articolo pubblicato dalle `23:45:00` alle `23:59:59` non veniva mai condiviso: l'ultimo run arrivava a `23:44:59`, il primo del giorno dopo ripartiva da mezzanotte. I 15 minuti di un run fallito non li recuperava nessuno. Nelle due mattine del cambio d'ora il primo run sbagliava di un'ora: i minuti da mezzanotte (420 a marzo, 540 a ottobre) venivano tolti con `modify('-N minutes')`, che conta sul quadrante, così a marzo la finestra partiva dalle 01:00 (00:00–01:00 mai condiviso) e a ottobre dalle 23:00 del giorno prima (gli articoli delle 23:00–23:45 condivisi due volte). I casi sono riprodotti in [tests/ZZ_Commands/ShareOnSocialTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/ShareOnSocialTest.php).
 
 
 ## Video di YouTube: condivisi dal primo run che li vede - var/share-on-social.json
@@ -90,11 +91,11 @@ La lista dei video arriva da [YouTubeChannelApi::getLatestVideos()](https://gith
 
 Un run legge quindi una lista che può essere vecchia, e per i video non usa una finestra di tempo: ricorda in `var/share-on-social.json` (`videosSharedUntil`) la data di pubblicazione dell'ultimo video condiviso, e condivide ogni video della lista pubblicato dopo, dal più vecchio. Un video che la lista in cache non ha ancora esce col primo run la cui lista lo contiene: in ritardo (al più tardi alla scadenza della lista: dopo 17 minuti, alle 09:00 dopo una lista della notte, dopo 170 minuti e comunque quando l'API torna), ma non si perde, nemmeno se pubblicato dopo l'ultimo run della sera.
 
-⚠️ Con la finestra di 15 minuti degli articoli, usata per i video fino al 2026-11, quel video era perso: quando una lista nuova lo mostrava, la finestra del run era già passata oltre. Succedeva anche senza visite, perché la lista di un run (17 minuti) è ancora quella del run successivo (15 minuti dopo), e nessuna durata della cache lo evita, perché una visita alla homepage la riempie in qualsiasi momento. I casi sono riprodotti, con l'orologio e l'API simulati, in [tests/ZZ_Commands/ShareOnSocialTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/ShareOnSocialTest.php).
+⚠️ Con la finestra di 15 minuti, usata per i video fino al 2026-11 come per gli articoli, quel video era perso: quando una lista nuova lo mostrava, la finestra del run era già passata oltre. Succedeva anche senza visite, perché la lista di un run (17 minuti) è ancora quella del run successivo (15 minuti dopo), e nessuna durata della cache lo evita, perché una visita alla homepage la riempie in qualsiasi momento. I casi sono riprodotti, con l'orologio e l'API simulati, in [tests/ZZ_Commands/ShareOnSocialTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/ShareOnSocialTest.php).
 
 - ogni video è registrato **prima** di essere condiviso: un run che si interrompe a metà non lo ricondivide (al più manca sui servizi che non ha raggiunto);
 - se il file non si può scrivere, il run si ferma prima di condividere: altrimenti ogni run successivo condividerebbe di nuovo lo stesso video;
-- senza il file (il primo run, o il file cancellato) vale la finestra degli articoli, così ciò che i run precedenti hanno già condiviso non esce di nuovo;
+- senza `videosSharedUntil` (il primo run, o il file cancellato) vale la finestra dei run di prima, la stessa degli articoli senza record, così ciò che i run precedenti hanno già condiviso non esce di nuovo;
 - `--dry-run` e `--service` non lo aggiornano: il video resta al run successivo, che lo condivide su tutti i servizi (anche, di nuovo, su quelli scelti a mano);
 - se YouTube non risponde, e non c'è una risposta salvata, il run condivide comunque gli articoli: i video aspettano il run successivo;
 - il file sta in `var/`, che il deploy conserva; la cache, lista compresa, viene invece svuotata a ogni deploy.

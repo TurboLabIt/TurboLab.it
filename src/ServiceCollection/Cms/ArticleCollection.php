@@ -106,9 +106,10 @@ class ArticleCollection extends BaseArticleCollection
     }
 
 
-    public function loadLatestForSocialSharing(int $maxPublishedMinutes) : static
+    // the articles out by $until that come after the newest one shared: published later, or at the same time with a greater ID
+    public function loadLatestForSocialSharing(DateTimeImmutable $sharedUntil, int $sharedUntilId, DateTimeImmutable $until) : static
     {
-        $arrArticles = $this->getRepository()->findLatestForSocialSharing($maxPublishedMinutes);
+        $arrArticles = $this->getRepository()->findLatestForSocialSharing($sharedUntil, $sharedUntilId, $until);
         return $this->setEntities($arrArticles);
     }
 
