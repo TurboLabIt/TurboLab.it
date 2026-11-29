@@ -9,7 +9,7 @@ use Symfony\Component\Console\Attribute\AsCommand;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 
 
-#[AsCommand(name: 'TagAggregator', description: 'Aggregate and replace tags')]
+#[AsCommand(name: 'TagAggregator', description: 'Replace the synonym tags listed in BAD_TAGS with their main tag')]
 class TagAggregatorCommand extends AbstractBaseCommand
 {
     const array BAD_TAGS = [

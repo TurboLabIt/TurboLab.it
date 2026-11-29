@@ -16,7 +16,7 @@ use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
 
 
-#[AsCommand(name: 'FilesNotFound', description: 'Check files availability')]
+#[AsCommand(name: 'FilesNotFound', description: 'List the files missing on disk or in the database')]
 class FilesNotFoundCommand extends AbstractBaseCommand
 {
     protected string $filesUploadDir                = '';

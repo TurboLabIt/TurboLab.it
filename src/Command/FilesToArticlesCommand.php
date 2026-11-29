@@ -21,7 +21,7 @@ use TurboLabIt\BaseCommand\Service\ProjectDir;
 
 #[AsCommand(
     name: 'FilesToArticles',
-    description: 'Attach (via ArticleFile junction) each file to the article(s) using it, remove unused junctions'
+    description: 'Attach each Download to the articles linking it, list unlinked attachments'
 )]
 class FilesToArticlesCommand extends AbstractBaseCommand
 {

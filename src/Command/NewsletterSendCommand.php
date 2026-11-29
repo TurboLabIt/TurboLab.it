@@ -48,7 +48,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
 
     public function __invoke(
         OutputInterface $output,
-        #[Option(name: self::CLI_OPT_REAL_RECIPIENTS)] bool $realRecipients = false,
+        #[Option('Send to every subscriber instead of the test recipients', self::CLI_OPT_REAL_RECIPIENTS)] bool $realRecipients = false,
         #[Option('Change the DSN to smtp://localhost', self::CLI_OPT_USE_LOCAL_SMTP)] bool $useLocalSmtp = false
     ) : int
     {

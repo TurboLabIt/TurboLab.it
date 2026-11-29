@@ -11,7 +11,7 @@ use Symfony\Component\Console\Output\OutputInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 
 
-#[AsCommand(name: 'FilesHasher')]
+#[AsCommand(name: 'FilesHasher', description: 'Update each Download\'s MD5 hash from its file or URL')]
 class FilesHasherCommand extends AbstractBaseCommand
 {
     #[\Override]

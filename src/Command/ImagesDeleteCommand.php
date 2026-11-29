@@ -14,7 +14,7 @@ use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 /**
  * 📚 https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/images-articles.md
  */
-#[AsCommand(name: 'ImagesDelete')]
+#[AsCommand(name: 'ImagesDelete', description: 'Date the new orphan images, delete the orphans past their deletion date')]
 class ImagesDeleteCommand extends AbstractBaseCommand
 {
     #[\Override]

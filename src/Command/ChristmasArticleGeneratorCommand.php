@@ -25,7 +25,7 @@ use Twig\Environment;
 use function Symfony\Component\Clock\now;
 
 
-#[AsCommand(name: 'ChristmasArticleGenerator', description: 'Generate and send the weekly newsletter')]
+#[AsCommand(name: 'ChristmasArticleGenerator', description: 'Create or update the Christmas article with this year\'s stats')]
 class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
 {
     const string ARTICLE_TITLE = "Auguri di buone feste da TLI";

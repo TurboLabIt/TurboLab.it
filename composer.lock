@@ -8753,12 +8753,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/TurboLabIt/php-symfony-basecommand.git",
-                "reference": "b08707998559318ac6c88ee67186cec7549b44e6"
+                "reference": "39c11636f215cd7aa8613cd31da897136e2a13a7"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-basecommand/zipball/b08707998559318ac6c88ee67186cec7549b44e6",
-                "reference": "b08707998559318ac6c88ee67186cec7549b44e6",
+                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-basecommand/zipball/39c11636f215cd7aa8613cd31da897136e2a13a7",
+                "reference": "39c11636f215cd7aa8613cd31da897136e2a13a7",
                 "shasum": ""
             },
             "require": {
@@ -8796,8 +8796,8 @@
                 "issues": "https://github.com/TurboLabIt/php-symfony-basecommand/issues",
                 "source": "https://github.com/TurboLabIt/php-symfony-basecommand/tree/main"
             },
-            "time": "2026-11-29T10:15:19+00:00",
-            "published-time": "2026-11-29T10:15:24+00:00"
+            "time": "2026-11-29T11:31:26+00:00",
+            "published-time": "2026-11-29T11:31:32+00:00"
         },
         {
             "name": "turbolabit/php-symfony-messenger",
