@@ -4,7 +4,6 @@ namespace App\Tests\Editor;
 use App\Entity\Cms\ArticleTag;
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\Tag;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -43,7 +42,7 @@ class TagReplacementTest extends BaseT
     {
         $this->getReplacedTag();
 
-        $tags = static::getService(Factory::class)->createTagCollection()->loadBySearchTagOrCreate($term);
+        $tags = static::getFactory()->createTagCollection()->loadBySearchTagOrCreate($term);
 
         $arrOfferedIds = [];
         foreach($tags as $tag) {
@@ -100,7 +99,7 @@ class TagReplacementTest extends BaseT
 
     protected function getReplacedTag() : Tag
     {
-        $tag = static::getService(Factory::class)->createTag()->loadByTitle(static::REPLACED_TAG_TITLE);
+        $tag = static::getFactory()->createTag()->loadByTitle(static::REPLACED_TAG_TITLE);
 
         $this->assertSame(
             Tag::ID_UNINSTALL, $tag->getReplacement()?->getId(),

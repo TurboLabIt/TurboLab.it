@@ -3,7 +3,6 @@ namespace App\Tests\Security;
 
 use App\Entity\Cms\File as FileEntity;
 use App\Service\Cms\Article;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
@@ -173,7 +172,7 @@ class FileDownloadHardeningTest extends BaseT
     private function createLocalFileFixture(string $format, string $bytes) : int
     {
         static::loginAsSystem();
-        $factory = static::getService(Factory::class);
+        $factory = static::getFactory();
 
         $tmpPath = tempnam(sys_get_temp_dir(), 'tli_sec_dl_');
         file_put_contents($tmpPath, $bytes);
@@ -213,7 +212,7 @@ class FileDownloadHardeningTest extends BaseT
             return;
         }
 
-        $filePath = static::getService(Factory::class)->createFile()->setEntity($entity)->getOriginalFilePath();
+        $filePath = static::getFactory()->createFile()->setEntity($entity)->getOriginalFilePath();
         if( !empty($filePath) && is_file($filePath) ) {
             @unlink($filePath);
         }

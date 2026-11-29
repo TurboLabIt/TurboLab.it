@@ -2,7 +2,6 @@
 namespace App\Tests\Editor;
 
 use App\Service\Cms\File;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -107,7 +106,7 @@ class FileUrlEquivalenceTest extends BaseT
 
     public function testExistingDownloadFoundByEquivalentUrl() : void
     {
-        $factory = static::getService(Factory::class);
+        $factory = static::getFactory();
 
         $external =
             array_find(

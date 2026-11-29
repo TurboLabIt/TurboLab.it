@@ -5,7 +5,6 @@ use App\Entity\Cms\Image as ImageEntity;
 use App\Service\Cms\Image;
 use App\Service\Cms\ImageEditor;
 use App\Service\Cms\ImageFrames;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use App\Tests\ImageFixtures;
 use Imagick;
@@ -125,21 +124,25 @@ class ImageAnimatedBuildTest extends BaseT
         $image = $this->upload($gif, 'animazione.gif');
 
         // another animated build is running
-        $globalLock = static::getService(Factory::class)->getLockFactory()->createLock(Image::LOCK_ANIMATED_BUILD);
+        $globalLock = static::getFactory()->getLockFactory()->createLock(Image::LOCK_ANIMATED_BUILD);
         $this->assertTrue( $globalLock->acquire() );
         new ReflectionProperty(Image::class, 'animatedBuildWaitSeconds')->setValue(null, 1);
 
         try {
             Image::setBuildFormat(ImageEntity::FORMAT_WEBP);
 
+            // fail() can't go inside the try: PHPUnit's AssertionFailedError is a RuntimeException too
+            $exGaveUp = null;
             try {
                 $image->build(Image::SIZE_REG);
-                $this->fail('The animated build should give up while another one is running');
 
             } catch(RuntimeException $ex) {
-                $this->assertStringContainsString('Another animated image is being built', $ex->getMessage());
-                $this->assertFalse($image->tryPreBuilt(Image::SIZE_REG), 'Nothing must be cached by a build that gave up');
+                $exGaveUp = $ex;
             }
+
+            $this->assertInstanceOf(RuntimeException::class, $exGaveUp, 'The animated build should give up while another one is running');
+            $this->assertStringContainsString('Another animated image is being built', $exGaveUp->getMessage());
+            $this->assertFalse($image->tryPreBuilt(Image::SIZE_REG), 'Nothing must be cached by a build that gave up');
 
             // the animation is built once the other build is done
             $globalLock->release();
@@ -245,7 +248,7 @@ class ImageAnimatedBuildTest extends BaseT
         file_put_contents($path, $bytes);
 
         return
-            static::getService(Factory::class)->createImageEditor()
+            static::getFactory()->createImageEditor()
                 ->createFromUploadedFile( new UploadedFile($path, $fileName, null, null, true /* test mode */) );
     }
 

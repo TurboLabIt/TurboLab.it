@@ -2,7 +2,6 @@
 namespace App\Tests\Security;
 
 use App\Service\Cms\ArticleEditor;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use DOMDocument;
 use DOMXPath;
@@ -50,7 +49,7 @@ class ArticleBodyAltRegexXssTest extends BaseT
     protected static function buildEditor() : ArticleEditor
     {
         static::loginAsSystem();
-        return static::getService(Factory::class)->createArticleEditor();
+        return static::getFactory()->createArticleEditor();
     }
 
 

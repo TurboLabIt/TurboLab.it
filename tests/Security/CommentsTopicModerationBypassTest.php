@@ -4,7 +4,6 @@ namespace App\Tests\Security;
 use App\Entity\PhpBB\User as UserEntity;
 use App\Service\Cms\Article;
 use App\Service\Cms\ArticleEditor;
-use App\Service\Factory;
 use App\Service\PhpBB\Topic;
 use App\Service\User;
 use App\Tests\BaseT;
@@ -143,7 +142,7 @@ class CommentsTopicModerationBypassTest extends BaseT
     //<editor-fold defaultstate="collapsed" desc="*** 🧰 fixtures ***">
     private function buildArticle(array $arrAuthorIds, int $publishingStatus) : ArticleEditor
     {
-        $factory = static::getService(Factory::class);
+        $factory = static::getFactory();
 
         $article =
             $factory->createArticleEditor()
@@ -176,7 +175,7 @@ class CommentsTopicModerationBypassTest extends BaseT
 
     private function loadUser(int $userId) : User
     {
-        return static::getService(Factory::class)->createUser()->load($userId);
+        return static::getFactory()->createUser()->load($userId);
     }
 
 

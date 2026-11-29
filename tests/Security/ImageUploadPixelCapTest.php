@@ -3,7 +3,6 @@ namespace App\Tests\Security;
 
 use App\Service\Cms\Image;
 use App\Service\Cms\ImageEditor;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use ReflectionMethod;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -48,10 +47,19 @@ class ImageUploadPixelCapTest extends BaseT
     }
 
 
+    // tempnam() creates the file it names, and the fixture goes to that name + extension: tearDown() removes both
+    private function tmpPath(string $extension) : string
+    {
+        $tmpName = tempnam(sys_get_temp_dir(), 'tli_imgcap_');
+        $path    = "$tmpName.$extension";
+        array_push($this->tmpFiles, $tmpName, $path);
+        return $path;
+    }
+
+
     private function makePng(int $width, int $height) : string
     {
-        $path = tempnam(sys_get_temp_dir(), 'tli_imgcap_') . '.png';
-        $this->tmpFiles[] = $path;
+        $path = $this->tmpPath('png');
 
         $image = imagecreatetruecolor($width, $height);
         imagepng($image, $path);
@@ -62,8 +70,7 @@ class ImageUploadPixelCapTest extends BaseT
 
     private function makeGif(int $width, int $height) : string
     {
-        $path = tempnam(sys_get_temp_dir(), 'tli_imgcap_') . '.gif';
-        $this->tmpFiles[] = $path;
+        $path = $this->tmpPath('gif');
 
         $image = imagecreate($width, $height);
         imagecolorallocate($image, 0, 0, 0);
@@ -79,7 +86,7 @@ class ImageUploadPixelCapTest extends BaseT
         $file = new UploadedFile($path, basename($path), $asGif ? 'image/gif' : 'image/png', null, true /* test mode */);
 
         // real upload entry point; the guard throws before anything is persisted or moved
-        static::getService(Factory::class)->createImageEditor()->createFromUploadedFile($file);
+        static::getFactory()->createImageEditor()->createFromUploadedFile($file);
     }
 
 
@@ -122,8 +129,7 @@ class ImageUploadPixelCapTest extends BaseT
             "\x02\x01\x2C\x00" .                                                                // LZW data: clear code + end of information
             "\x3B";
 
-        $path = tempnam(sys_get_temp_dir(), 'tli_imgcap_') . '.gif';
-        $this->tmpFiles[] = $path;
+        $path = $this->tmpPath('gif');
         file_put_contents($path, $gif);
 
         // the upload guard only sees the 10x10 screen...
@@ -131,7 +137,7 @@ class ImageUploadPixelCapTest extends BaseT
         $this->assertSame([10, 10], [$width, $height]);
 
         $assertWithinPixelCap = new ReflectionMethod(ImageEditor::class, 'assertWithinPixelCap');
-        $editor = static::getService(Factory::class)->createImageEditor();
+        $editor = static::getFactory()->createImageEditor();
         $this->assertSame($editor, $assertWithinPixelCap->invoke($editor, $path));
 
         // ...so the frame must be refused by GD (imagecreatefromstring() is what Imagine runs in build()),
@@ -143,7 +149,7 @@ class ImageUploadPixelCapTest extends BaseT
     public function testGuardAcceptsImagesUpToTheCap() : void
     {
         $assertWithinPixelCap = new ReflectionMethod(ImageEditor::class, 'assertWithinPixelCap');
-        $editor = static::getService(Factory::class)->createImageEditor();
+        $editor = static::getFactory()->createImageEditor();
 
         // within-cap and exactly-at-cap must pass (assertWithinPixelCap returns $this on success)
         foreach ([[100, 100], [Image::RESOLUTION_MAX, 1], [1, Image::RESOLUTION_MAX]] as [$width, $height]) {

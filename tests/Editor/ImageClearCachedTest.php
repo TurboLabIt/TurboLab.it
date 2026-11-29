@@ -4,7 +4,6 @@ namespace App\Tests\Editor;
 use App\Entity\Cms\Image as ImageEntity;
 use App\Service\Cms\Image;
 use App\Service\Cms\ImageEditor;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use ReflectionMethod;
 use ReflectionProperty;
@@ -102,12 +101,14 @@ class ImageClearCachedTest extends BaseT
 
     private function uploadAndBuildEveryFormat() : ImageEditor
     {
-        $path = tempnam(sys_get_temp_dir(), 'tli_imgcache_') . '.png';
-        $this->tmpFiles[] = $path;
+        // tempnam() creates the file it names, and the fixture goes to that name + extension: tearDown() removes both
+        $tmpName = tempnam(sys_get_temp_dir(), 'tli_imgcache_');
+        $path    = "$tmpName.png";
+        array_push($this->tmpFiles, $tmpName, $path);
         imagepng(imagecreatetruecolor(400, 400), $path);
 
         $file   = new UploadedFile($path, 'cache-test.png', 'image/png', null, true /* test mode */);
-        $image  = static::getService(Factory::class)->createImageEditor()->createFromUploadedFile($file);
+        $image  = static::getFactory()->createImageEditor()->createFromUploadedFile($file);
 
         foreach(ImageEntity::getFormats() as $format) {
 

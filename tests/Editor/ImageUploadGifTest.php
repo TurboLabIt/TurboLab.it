@@ -4,7 +4,6 @@ namespace App\Tests\Editor;
 use App\Entity\Cms\Image as ImageEntity;
 use App\Exception\InvalidEnumException;
 use App\Service\Cms\Image;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use App\Tests\ImageFixtures;
 use ReflectionProperty;
@@ -97,7 +96,7 @@ class ImageUploadGifTest extends BaseT
         Image::setBuildFormat(ImageEntity::FORMAT_PNG);
 
         $file   = new UploadedFile($path, $fileName, 'image/gif', null, true /* test mode */);
-        $image  = static::getService(Factory::class)->createImageEditor()->createFromUploadedFile($file);
+        $image  = static::getFactory()->createImageEditor()->createFromUploadedFile($file);
 
         try {
             $this->assertSame(ImageEntity::FORMAT_GIF, $image->getFormat());
@@ -135,10 +134,12 @@ class ImageUploadGifTest extends BaseT
     }
 
 
+    // tempnam() creates the file it names, and the fixture goes to that name + extension: tearDown() removes both
     private function tmpPath() : string
     {
-        $path = tempnam(sys_get_temp_dir(), 'tli_gif_') . '.gif';
-        $this->tmpFiles[] = $path;
+        $tmpName = tempnam(sys_get_temp_dir(), 'tli_gif_');
+        $path    = "$tmpName.gif";
+        array_push($this->tmpFiles, $tmpName, $path);
         return $path;
     }
 }

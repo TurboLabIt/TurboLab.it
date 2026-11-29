@@ -6,7 +6,6 @@ use App\Entity\Cms\ArticleAuthor;
 use App\Entity\Cms\File as FileEntity;
 use App\Entity\PhpBB\User as UserEntity;
 use App\Service\Cms\Article;
-use App\Service\Factory;
 use App\Service\User;
 use App\Tests\BaseT;
 use SortDirection;
@@ -43,7 +42,7 @@ class FileDeletePermissionTest extends BaseT
         $entity = static::getEntityManager()->find(FileEntity::class, $this->fileId);
         $this->assertNotNull($entity, "Someone who didn't create the Download must not delete it");
 
-        $file = static::getService(Factory::class)->createFile()->setEntity($entity);
+        $file = static::getFactory()->createFile()->setEntity($entity);
         $this->assertArrayNotHasKey($articleId, $file->getArticles(), "It must still be detached from the article");
     }
 
@@ -107,7 +106,7 @@ class FileDeletePermissionTest extends BaseT
     /** An external Download (nothing on disk) the Tester created, used only by $articleId */
     private function createFileByTheTester(int $articleId) : int
     {
-        $factory = static::getService(Factory::class);
+        $factory = static::getFactory();
         $tester  = $factory->createUser()->load(User::ID_TESTER);
 
         $file =

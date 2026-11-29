@@ -3,7 +3,6 @@ namespace App\Tests\Editor;
 
 use App\Entity\Cms\File as FileEntity;
 use App\Exception\FileLogicException;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -48,7 +47,7 @@ class FileTraversalSecurityTest extends BaseT
     {
         static::loginAsSystem();
 
-        $fileEditor = static::getService(Factory::class)->createFileEditor();
+        $fileEditor = static::getFactory()->createFileEditor();
         $fileEditor->setFormat($format);
 
         $this->assertSame(
@@ -76,7 +75,7 @@ class FileTraversalSecurityTest extends BaseT
     {
         static::loginAsSystem();
 
-        $fileEditor = static::getService(Factory::class)->createFileEditor();
+        $fileEditor = static::getFactory()->createFileEditor();
 
         $this->expectException(BadRequestHttpException::class);
         $fileEditor->setFormat($format);

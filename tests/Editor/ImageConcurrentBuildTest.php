@@ -4,7 +4,6 @@ namespace App\Tests\Editor;
 use App\Entity\Cms\Image as ImageEntity;
 use App\Service\Cms\Image;
 use App\Service\Cms\ImageEditor;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use Imagick;
 use ReflectionMethod;
@@ -120,7 +119,7 @@ class ImageConcurrentBuildTest extends BaseT
         file_put_contents($this->tmpFile, $imagick->getImageBlob());
 
         return
-            static::getService(Factory::class)->createImageEditor()
+            static::getFactory()->createImageEditor()
                 ->createFromUploadedFile( new UploadedFile($this->tmpFile, 'build-concorrente.png', null, null, true /* test mode */) );
     }
 }

@@ -9,7 +9,6 @@ use App\Entity\Cms\File as FileEntity;
 use App\Entity\PhpBB\User as UserEntity;
 use App\Service\Cms\Article;
 use App\Service\Cms\File;
-use App\Service\Factory;
 use App\Service\User;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -151,7 +150,7 @@ class FileDownloadPublicationGateTest extends BaseT
     /** Anonymous: visibility is the only key. */
     public function testAnonymousCannotViewAnInvisibleFile() : void
     {
-        $sentinel = static::getService(Factory::class)->createFileSentinel();
+        $sentinel = static::getFactory()->createFileSentinel();
 
         $this->assertFalse($sentinel->canView( $this->buildDetachedFile([Article::PUBLISHING_STATUS_DRAFT]) ),
             "An anonymous visitor must not get past the gate on a draft's attachment");
@@ -170,7 +169,7 @@ class FileDownloadPublicationGateTest extends BaseT
     {
         static::loginAsSystem();
 
-        $factory    = static::getService(Factory::class);
+        $factory    = static::getFactory();
         $currentUser= $factory->getCurrentUser();
 
         $this->assertNotNull($currentUser, "The fixture user must be logged in for this assertion to mean anything");
@@ -190,7 +189,7 @@ class FileDownloadPublicationGateTest extends BaseT
     {
         static::loginAsSystem();
 
-        $factory = static::getService(Factory::class);
+        $factory = static::getFactory();
         $file    = $this->buildDetachedFile([Article::PUBLISHING_STATUS_DRAFT], authorOfArticles: false);
 
         $this->assertFalse($factory->createFileSentinel($file)->canView(),
@@ -264,7 +263,7 @@ class FileDownloadPublicationGateTest extends BaseT
      */
     private function buildDetachedFile(array $articleStatuses, bool $authorOfArticles = false) : File
     {
-        $factory    = static::getService(Factory::class);
+        $factory    = static::getFactory();
         $fileEntity = new FileEntity()->setId(PHP_INT_MAX)->setTitle('detached fixture');
 
         $userEntity =
@@ -309,7 +308,7 @@ class FileDownloadPublicationGateTest extends BaseT
     /** Any article the logged-in fixture user authors, so the article-level gate is satisfied on its own merit. */
     private function anArticleTheCurrentUserAuthors() : int
     {
-        $userId = static::getService(Factory::class)->getCurrentUser()?->getId();
+        $userId = static::getFactory()->getCurrentUser()?->getId();
         $this->assertNotEmpty($userId, "The fixture user must be logged in");
 
         $articleId =
@@ -338,7 +337,7 @@ class FileDownloadPublicationGateTest extends BaseT
         $uploaded = new UploadedFile($tmpPath, 'fixture.txt', null, null, true);
 
         $editor =
-            static::getService(Factory::class)->createFileEditor()
+            static::getFactory()->createFileEditor()
                 ->createFromUploadedFile($uploaded, self::FIXTURE_TITLE_PREFIX . uniqid());
 
         return $editor->getId();
@@ -361,7 +360,7 @@ class FileDownloadPublicationGateTest extends BaseT
             return;
         }
 
-        $filePath = static::getService(Factory::class)->createFile()->setEntity($entity)->getOriginalFilePath();
+        $filePath = static::getFactory()->createFile()->setEntity($entity)->getOriginalFilePath();
         if( !empty($filePath) && is_file($filePath) ) {
             @unlink($filePath);
         }

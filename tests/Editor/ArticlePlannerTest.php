@@ -3,7 +3,6 @@ namespace App\Tests\Editor;
 
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\ArticlePlanner;
-use App\Service\Factory;
 use App\Service\User;
 use App\Tests\BaseT;
 use DateTimeImmutable;
@@ -237,14 +236,14 @@ class ArticlePlannerTest extends BaseT
             );
 
         foreach($arrIds as $id) {
-            static::getService(Factory::class)->createArticleEditor()->load( (int)$id )->delete();
+            static::getFactory()->createArticleEditor()->load( (int)$id )->delete();
         }
     }
 
 
     private function createArticle(int $format) : ArticleEditor
     {
-        $factory = static::getService(Factory::class);
+        $factory = static::getFactory();
 
         return
             $this->arrArticles[] =

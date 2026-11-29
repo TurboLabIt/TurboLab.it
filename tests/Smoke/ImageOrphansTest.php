@@ -54,7 +54,7 @@ class ImageOrphansTest extends BaseT
         $arrExpectedTiles = [];
         foreach(self::FIXTURE_IMAGE_IDS as $imageId) {
 
-            $image      = static::getService(Factory::class)->createImage()->load($imageId);
+            $image      = static::getFactory()->createImage()->load($imageId);
             $arrAuthors = $image->getAuthors();
             $authors    = implode(', ', array_map(fn(User $author) => $author->getUsername(), $arrAuthors));
 
@@ -174,7 +174,7 @@ class ImageOrphansTest extends BaseT
     {
         static::loginAsSystem();
 
-        $orphans = new class(static::getService(Factory::class), $arrImageIds, $arrOrphanedAt) extends ImageCollection {
+        $orphans = new class(static::getFactory(), $arrImageIds, $arrOrphanedAt) extends ImageCollection {
 
             public function __construct(
                 Factory $factory, private readonly array $arrImageIds, private readonly array $arrOrphanedAt

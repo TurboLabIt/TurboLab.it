@@ -1,7 +1,6 @@
 <?php
 namespace App\Tests\Editor;
 
-use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -105,7 +104,7 @@ class FineTypographyNormalizationTest extends BaseT
         $input  = 'a &#8208; b &#8209; c &#x2013; d &#8212; e &#8722; f &#180; g &#8217; h &#65287; i &#8220; j &#8221; k &#8222; l &#8243; m';
         $output = "a - b - c - d - e - f ' g ' h ' i \" j \" k \" l \" m";
 
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
         $editor
             ->setTitle("Typo probe $input")
             ->setBody("<p>$input</p>");
@@ -123,7 +122,7 @@ class FineTypographyNormalizationTest extends BaseT
     {
         $probe = bin2hex(random_bytes(4));
 
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
         $editor
             ->setTitle("Typo probe $probe 5\u{00A0}GHz e 6&nbsp;GHz e 7 \u{00A0} GHz")
             ->setBody("<p>5\u{00A0}GHz e 6&nbsp;GHz e 7 \u{00A0} GHz</p>");
@@ -351,7 +350,7 @@ class FineTypographyNormalizationTest extends BaseT
      */
     public function testTheExtractedAbstractGetsTheSameNormalization() : void
     {
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
         $editor
             ->setTitle('Typo probe ' . bin2hex(random_bytes(4)))
             ->setBody("<p>E&#8217; un test – un pò strano, perche’ serve</p>");
@@ -368,7 +367,7 @@ class FineTypographyNormalizationTest extends BaseT
     {
         $probe = bin2hex(random_bytes(4));
 
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
         $editor
             ->setTitle("Typo probe $probe ha detto «così sia» e ‹poi› basta")
             ->setBody('<p>Ha detto «così sia» e ‹poi› basta</p>');
@@ -383,7 +382,7 @@ class FineTypographyNormalizationTest extends BaseT
     {
         $probe = bin2hex(random_bytes(4));
 
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
         $editor
             ->setTitle("Typo probe $probe eseguire `ls -la` da terminale")
             ->setBody('<p>Eseguire `ls -la` da terminale</p>');

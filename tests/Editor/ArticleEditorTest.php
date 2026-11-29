@@ -5,7 +5,6 @@ use App\Entity\Cms\ArticleBadge;
 use App\Entity\Cms\ArticleFile;
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\Badge;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -15,7 +14,7 @@ class ArticleEditorTest extends BaseT
     protected static function buildEditor() : ArticleEditor
     {
         static::loginAsSystem();
-        return static::getService(Factory::class)->createArticleEditor();
+        return static::getFactory()->createArticleEditor();
     }
 
 
@@ -259,7 +258,7 @@ class ArticleEditorTest extends BaseT
         $editor = static::getArticleEditor();
         $author = static::getUser();
         $file   = static::getFile()->getEntity();
-        $badge  = static::getService(Factory::class)->createBadge()->load(Badge::ID_AI)->getEntity();
+        $badge  = static::getFactory()->createBadge()->load(Badge::ID_AI)->getEntity();
 
         $fileIds = fn() =>
             array_map(fn(ArticleFile $junction) => $junction->getFile()->getId(), $editor->getEntity()->getFiles()->toArray());

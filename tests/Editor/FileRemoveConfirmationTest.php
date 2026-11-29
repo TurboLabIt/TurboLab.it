@@ -8,7 +8,6 @@ use App\Entity\Cms\FileAuthor;
 use App\Entity\Cms\File as FileEntity;
 use App\Entity\PhpBB\User as UserEntity;
 use App\Service\Cms\Article;
-use App\Service\Factory;
 use App\Service\User;
 use App\Tests\BaseT;
 
@@ -112,7 +111,7 @@ class FileRemoveConfirmationTest extends BaseT
         // both sides share the junction to the current article, as when Doctrine loads it
         $current->addFile( $file->getArticles()->first() );
 
-        $factory = static::getService(Factory::class);
+        $factory = static::getFactory();
 
         return static::getTwig()->render('article/files.html.twig', [
             'Article'           => $factory->createArticle($current),
@@ -142,7 +141,7 @@ class FileRemoveConfirmationTest extends BaseT
 
     private function createArticle(ArticleEntity $entity) : Article
     {
-        return static::getService(Factory::class)->createArticle($entity);
+        return static::getFactory()->createArticle($entity);
     }
 
     //</editor-fold>

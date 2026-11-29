@@ -5,7 +5,6 @@ use App\Controller\Editor\FileEditController;
 use App\Entity\Cms\ArticleAuthor;
 use App\Entity\Cms\File as FileEntity;
 use App\Service\Cms\Article;
-use App\Service\Factory;
 use App\Service\User;
 use App\Tests\BaseT;
 use SortDirection;
@@ -179,7 +178,7 @@ class FileEditCacheInvalidationTest extends BaseT
      */
     private function createFileFixture(array $articleIds) : int
     {
-        $factory    = static::getService(Factory::class);
+        $factory    = static::getFactory();
         $author     = $factory->getCurrentUserAsAuthor();
 
         $file =
@@ -207,7 +206,7 @@ class FileEditCacheInvalidationTest extends BaseT
     private function cacheProbe(int $articleId) : string
     {
         $key = uniqid('tli-test-file-cache-probe-');
-        $tag = static::getService(Factory::class)->createArticle()->load($articleId)->getCacheKey();
+        $tag = static::getFactory()->createArticle()->load($articleId)->getCacheKey();
 
         static::getService(TagAwareCacheInterface::class)->get($key, function(ItemInterface $item) use($tag) {
             $item->tag([$tag]);
@@ -264,7 +263,7 @@ class FileEditCacheInvalidationTest extends BaseT
             return;
         }
 
-        $filePath = static::getService(Factory::class)->createFile()->setEntity($entity)->getOriginalFilePath();
+        $filePath = static::getFactory()->createFile()->setEntity($entity)->getOriginalFilePath();
         if( !empty($filePath) && is_file($filePath) ) {
             @unlink($filePath);
         }

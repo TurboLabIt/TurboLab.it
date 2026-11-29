@@ -1,7 +1,6 @@
 <?php
 namespace App\Tests\Security;
 
-use App\Service\Factory;
 use App\Tests\BaseT;
 
 
@@ -93,7 +92,7 @@ class ArticleBodyExtendedHtmlTest extends BaseT
      */
     public function testTheExtendedAllowlistDoesNotLeakThroughTheCachedPurifier() : void
     {
-        $editor = static::getService(Factory::class)->createArticleEditor();
+        $editor = static::getFactory()->createArticleEditor();
         $editor->setTitle('Extended HTML cache probe ' . bin2hex(random_bytes(4)));
 
         // warm the "extended" purifier first...

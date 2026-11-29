@@ -2,7 +2,6 @@
 namespace App\Tests\Editor;
 
 use App\Entity\Cms\Image as ImageEntity;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -56,7 +55,7 @@ class ImageTitleTest extends BaseT
     public function testTitleDropsOnlyTheFileExtension(string $storedTitle, string $expectedTitle) : void
     {
         $image =
-            static::getService(Factory::class)
+            static::getFactory()
                 ->createImage( new ImageEntity()->setTitle($storedTitle) );
 
         $this->assertSame($expectedTitle, $image->getTitle());
@@ -65,7 +64,7 @@ class ImageTitleTest extends BaseT
 
     public function testSlugIsBuiltFromTheWholeTitle() : void
     {
-        $factory = static::getService(Factory::class);
+        $factory = static::getFactory();
 
         foreach(['iPhone' => 'iphone', 'screenshot-wifi.png' => 'screenshot-wifi'] as $storedTitle => $expectedSlug) {
 

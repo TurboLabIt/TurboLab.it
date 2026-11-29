@@ -47,8 +47,9 @@ class LinkedInOAuthStateTest extends BaseT
         try {
             $messenger->verifyAndConsumeOAuthState($state);
             $this->fail("Expected the OAuth callback to be rejected: $why");
-        } catch (LinkedInException) {
-            $this->addToAssertionCount(1);
+        } catch(LinkedInException $ex) {
+            $this->assertStringContainsString('OAuth state', $ex->getMessage(), "Rejected, but not by the state check: $why");
+            $this->assertFileDoesNotExist($this->stateFilePath($messenger), "A rejected state must be consumed too: $why");
         }
     }
 
@@ -74,7 +75,7 @@ class LinkedInOAuthStateTest extends BaseT
         $state = $this->generateStoredState($messenger);
 
         $messenger->verifyAndConsumeOAuthState($state); // must not throw
-        $this->addToAssertionCount(1);
+        $this->assertFileDoesNotExist($this->stateFilePath($messenger), 'A verified state must be consumed at once (single-use)');
 
         // single-use: the state was consumed, so a replay must be rejected
         $this->assertStateRejected($messenger, $state, 'replayed (single-use) state');

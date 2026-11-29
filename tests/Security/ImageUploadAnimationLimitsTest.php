@@ -4,7 +4,6 @@ namespace App\Tests\Security;
 use App\Service\Cms\Image;
 use App\Service\Cms\ImageEditor;
 use App\Service\Cms\ImageFrames;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use App\Tests\ImageFixtures;
 use DOMDocument;
@@ -98,7 +97,7 @@ class ImageUploadAnimationLimitsTest extends BaseT
         $this->expectException(UnprocessableEntityHttpException::class);
         // ...and for the expected reason, not by an earlier check
         $this->expectExceptionMessageIsOrContains($reason);
-        static::getService(Factory::class)->createImageEditor()->createFromUploadedFile($file);
+        static::getFactory()->createImageEditor()->createFromUploadedFile($file);
     }
 
 
@@ -147,7 +146,7 @@ class ImageUploadAnimationLimitsTest extends BaseT
     private function assertWithinAnimationLimits(string $bytes, string $format) : ImageEditor
     {
         $frames = ImageFrames::read($this->writeTmp($bytes), $format, Image::ANIMATED_FRAMES_MAX + 1);
-        $editor = static::getService(Factory::class)->createImageEditor();
+        $editor = static::getFactory()->createImageEditor();
         return new ReflectionMethod(ImageEditor::class, 'assertWithinAnimationLimits')->invoke($editor, $frames);
     }
 

@@ -4,7 +4,6 @@ namespace App\Tests\Editor;
 use App\Controller\Editor\FileEditController;
 use App\Entity\Cms\File as FileEntity;
 use App\Service\Cms\FileEditor;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
@@ -221,7 +220,7 @@ class FileReplaceTest extends BaseT
     private function createLocalFile(string $contentPrefix, string $extension) : FileEditor
     {
         $file =
-            static::getService(Factory::class)->createFileEditor()
+            static::getFactory()->createFileEditor()
                 ->createFromUploadedFile(
                     $this->uploadedFile( uniqid($contentPrefix . '-'), $extension ), uniqid(self::FIXTURE_TITLE_PREFIX)
                 );
@@ -233,7 +232,7 @@ class FileReplaceTest extends BaseT
     private function createExternalFile() : FileEditor
     {
         $file =
-            static::getService(Factory::class)->createFileEditor()
+            static::getFactory()->createFileEditor()
                 ->createFromUrl(
                     'https://example.com/' . uniqid(self::FIXTURE_TITLE_PREFIX) . '.zip',
                     uniqid(self::FIXTURE_TITLE_PREFIX), 'zip'
@@ -247,7 +246,7 @@ class FileReplaceTest extends BaseT
     private function ageFixture(FileEditor $file) : FileEditor
     {
         // its author may edit and replace it (FileSentinel)
-        $file->addAuthor( static::getService(Factory::class)->getCurrentUserAsAuthor() );
+        $file->addAuthor( static::getFactory()->getCurrentUserAsAuthor() );
         static::getEntityManager()->flush();
 
         $this->arrFileIds[] = $fileId = $file->getId();
@@ -274,7 +273,7 @@ class FileReplaceTest extends BaseT
     private function reload(int $fileId) : FileEditor
     {
         static::getEntityManager()->clear();
-        return static::getService(Factory::class)->createFileEditor()->load($fileId);
+        return static::getFactory()->createFileEditor()->load($fileId);
     }
 
 

@@ -1,7 +1,6 @@
 <?php
 namespace App\Tests\Editor;
 
-use App\Service\Factory;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -96,7 +95,7 @@ class HeadingNormalizationTest extends BaseT
 
             foreach(['strong', 'em'] as $noise) {
 
-                $editor = static::getService(Factory::class)->createArticleEditor();
+                $editor = static::getFactory()->createArticleEditor();
                 $editor
                     ->setTitle('Heading formatting probe ' . bin2hex(random_bytes(4)))
                     ->allowExtendedHtml(true)
@@ -109,7 +108,7 @@ class HeadingNormalizationTest extends BaseT
                 );
             }
 
-            $editor = static::getService(Factory::class)->createArticleEditor();
+            $editor = static::getFactory()->createArticleEditor();
             $editor
                 ->setTitle('Heading formatting probe ' . bin2hex(random_bytes(4)))
                 ->allowExtendedHtml(true)

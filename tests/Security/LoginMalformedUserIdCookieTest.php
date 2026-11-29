@@ -2,7 +2,6 @@
 namespace App\Tests\Security;
 
 use App\Security\phpBBCookiesAuthenticator;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use Symfony\Component\BrowserKit\Cookie;
 
@@ -28,7 +27,7 @@ class LoginMalformedUserIdCookieTest extends BaseT
 {
     private function statusForUserCookie(string $u) : int
     {
-        static::getService(Factory::class); // boots + configures the shared client
+        static::getFactory(); // boots + configures the shared client
         static::$client->catchExceptions(true);
 
         $base = phpBBCookiesAuthenticator::COOKIE_BASENAME_PHPBB;

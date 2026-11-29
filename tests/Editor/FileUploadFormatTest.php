@@ -3,7 +3,6 @@ namespace App\Tests\Editor;
 
 use App\Entity\Cms\File as FileEntity;
 use App\Service\Cms\FileEditor;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -23,6 +22,9 @@ use Symfony\Component\HttpKernel\Exception\UnprocessableEntityHttpException;
 class FileUploadFormatTest extends BaseT
 {
     private const string FIXTURE_TITLE_PREFIX = 'tli-test-file-upload-format-';
+
+    // an accepted upload is moved away, a refused one stays where uploadedFile() wrote it: tearDown() removes them
+    private array $tmpFiles = [];
 
 
     public static function formatProvider() : array
@@ -48,7 +50,7 @@ class FileUploadFormatTest extends BaseT
         static::loginAsSystem();
 
         $file =
-            static::getService(Factory::class)->createFileEditor()
+            static::getFactory()->createFileEditor()
                 ->createFromUploadedFile(
                     $this->uploadedFile($content, $clientName), uniqid(self::FIXTURE_TITLE_PREFIX)
                 );
@@ -89,7 +91,7 @@ class FileUploadFormatTest extends BaseT
         $hash   = md5_file( $upload->getPathname() );
 
         try {
-            static::getService(Factory::class)->createFileEditor()
+            static::getFactory()->createFileEditor()
                 ->createFromUploadedFile($upload, uniqid(self::FIXTURE_TITLE_PREFIX));
 
             $this->fail("A file without extension must be refused: «{$clientName}»");
@@ -114,7 +116,7 @@ class FileUploadFormatTest extends BaseT
 
         // renamed as suggested, the same file goes in
         $renamed =
-            static::getService(Factory::class)->createFileEditor()
+            static::getFactory()->createFileEditor()
                 ->createFromUploadedFile(
                     new UploadedFile($upload->getPathname(), $suggestedName, null, null, true),
                     uniqid(self::FIXTURE_TITLE_PREFIX)
@@ -134,7 +136,7 @@ class FileUploadFormatTest extends BaseT
         static::loginAsSystem();
 
         $file =
-            static::getService(Factory::class)->createFileEditor()
+            static::getFactory()->createFileEditor()
                 ->createFromUploadedFile( $this->uploadedFile('txt', 'readme.txt'), uniqid(self::FIXTURE_TITLE_PREFIX) );
 
         $fileId = $file->getId();
@@ -166,7 +168,7 @@ class FileUploadFormatTest extends BaseT
         static::loginAsSystem();
 
         $file =
-            static::getService(Factory::class)->createFileEditor()
+            static::getFactory()->createFileEditor()
                 ->createFromUrl(
                     'https://example.com/' . uniqid(self::FIXTURE_TITLE_PREFIX) . '.diagcab',
                     uniqid(self::FIXTURE_TITLE_PREFIX), 'cab'
@@ -214,6 +216,11 @@ class FileUploadFormatTest extends BaseT
             $this->reload( (int)$fileId )->delete();
         }
 
+        foreach($this->tmpFiles as $file) {
+            @unlink($file);
+        }
+        $this->tmpFiles = [];
+
         parent::tearDown();
     }
 
@@ -240,6 +247,7 @@ class FileUploadFormatTest extends BaseT
 
         $tmpPath = tempnam(sys_get_temp_dir(), 'tli_test_file_upload_format_');
         file_put_contents($tmpPath, $bytes);
+        $this->tmpFiles[] = $tmpPath;
         return new UploadedFile($tmpPath, $clientName, null, null, true);
     }
 
@@ -261,7 +269,7 @@ class FileUploadFormatTest extends BaseT
     private function reload(int $fileId) : FileEditor
     {
         static::getEntityManager()->clear();
-        return static::getService(Factory::class)->createFileEditor()->load($fileId);
+        return static::getFactory()->createFileEditor()->load($fileId);
     }
     //</editor-fold>
 }

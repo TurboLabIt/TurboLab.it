@@ -3,7 +3,6 @@ namespace App\Tests\Smoke;
 
 use App\Service\Cms\Article;
 use App\Service\Cms\Paginator;
-use App\Service\Factory;
 use App\Service\User;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -60,9 +59,8 @@ class AuthorTest extends BaseT
     #[DataProvider('authorsToTestThoroughlyProvider')]
     public function testSpecialAuthors(int $id, string $authorName, string $avatarUrl) : void
     {
-        $author     = static::getUser($id);
-        $url        = $author->getUrl();
-        $authorName = $author->getFullName();
+        $author = static::getUser($id);
+        $url    = $author->getUrl();
 
         $crawler = $this->fetchDomNode($url);
 
@@ -151,7 +149,7 @@ class AuthorTest extends BaseT
         $this->assertGreaterThan($author->getArticlesPublishedNum(false), $author->getArticlesNum(false));
 
         // the draft must actually be listed: drafts have no publishedAt => they sort last => search backwards
-        $factory        = static::getService(Factory::class);
+        $factory        = static::getFactory();
         $itemsPerPage   = static::getService(Paginator::class)->getItemsPerPageNum();
         $totalPages     = max(1, (int)ceil($countAll / $itemsPerPage));
 

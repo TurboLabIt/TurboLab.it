@@ -230,7 +230,7 @@ class FileNeedFixingTest extends BaseT
 
         static::loginAsSystem();
 
-        $orphans = new class(static::getService(Factory::class), $arrFoundSomething['File orfani']) extends FileCollection {
+        $orphans = new class(static::getFactory(), $arrFoundSomething['File orfani']) extends FileCollection {
 
             public function __construct(Factory $factory, private readonly bool $foundSomething)
             {

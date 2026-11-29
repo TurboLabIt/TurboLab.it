@@ -5,10 +5,11 @@ use App\Command\ForumIntegrationBuilderCommand;
 use App\Entity\Bug;
 use App\Entity\PhpBB\Forum;
 use App\Service\Cms\Article;
-use App\Service\Factory;
 use App\Service\Issue;
 use App\Service\User;
 use App\Tests\BaseT;
+use Doctrine\DBAL\ArrayParameterType;
+use Doctrine\DBAL\Connection;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 use Symfony\Component\HttpClient\HttpClient;
@@ -43,9 +44,6 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  */
 class IssueTest extends BaseT
 {
-    private static ?\PDO $pdo = null;
-    private static string $cmsDb   = '';
-    private static string $forumDb = '';
     private static bool $forumFilesBuilt = false;
 
     private const string EVENT_FILES_DIR =
@@ -307,7 +305,7 @@ class IssueTest extends BaseT
 
     protected static function issueService() : Issue { return static::getService(Issue::class); }
 
-    protected static function currentAuthor() : User { return static::getService(Factory::class)->getCurrentUserAsAuthor(); }
+    protected static function currentAuthor() : User { return static::getFactory()->getCurrentUserAsAuthor(); }
 
 
     protected function newIssueUrl() : string
@@ -348,31 +346,12 @@ class IssueTest extends BaseT
     //</editor-fold>
 
 
-    //<editor-fold defaultstate="collapsed" desc="*** 🧰 Helpers: DB (kernel-independent) ***">
+    //<editor-fold defaultstate="collapsed" desc="*** 🧰 Helpers: DB ***">
 
-    protected static function db() : \PDO
-    {
-        if( self::$pdo instanceof \PDO ) {
-            return self::$pdo;
-        }
+    // the current kernel's connection, asked for on every call: loginAsSystem() and bootAnonymousClient() boot a new kernel mid-test
+    protected static function db() : Connection { return static::getEntityManager()->getConnection(); }
 
-        $url = parse_url($_ENV['DATABASE_URL'] ?? getenv('DATABASE_URL') ?: '');
-        $dsn = sprintf('mysql:host=%s;port=%d;charset=utf8mb4', $url['host'] ?? '127.0.0.1', $url['port'] ?? 3306);
-
-        self::$pdo = new \PDO($dsn, rawurldecode($url['user'] ?? ''), rawurldecode($url['pass'] ?? ''), [
-            \PDO::ATTR_ERRMODE            => \PDO::ERRMODE_EXCEPTION,
-            \PDO::ATTR_DEFAULT_FETCH_MODE => \PDO::FETCH_ASSOC,
-        ]);
-
-        self::$cmsDb   = ltrim($url['path'] ?? '', '/');
-        self::$forumDb = $_ENV['APP_FORUM_DB_NAME'] ?? getenv('APP_FORUM_DB_NAME') ?: 'turbolab_it_forum';
-
-        return self::$pdo;
-    }
-
-
-    protected static function cms() : string   { static::db(); return self::$cmsDb; }
-    protected static function forum() : string { static::db(); return self::$forumDb; }
+    protected static function forum() : string { return $_ENV['APP_FORUM_DB_NAME']; }
 
 
     /**
@@ -393,10 +372,7 @@ class IssueTest extends BaseT
                AND p.post_id <> t.topic_first_post_id
              ORDER BY p.post_id ASC LIMIT 1";
 
-        $stmt = static::db()->prepare($sql);
-        $stmt->execute([$topicId]);
-
-        return (int)$stmt->fetchColumn();
+        return (int)static::db()->fetchOne($sql, [$topicId]);
     }
 
 
@@ -404,35 +380,28 @@ class IssueTest extends BaseT
     protected static function findNonAllowedForumPostId() : int
     {
         $forum    = static::forum();
-        $excluded = implode(',', array_map(intval(...), array_merge([Forum::ID_TLI, Forum::ID_COMMENTS], Forum::ID_OFFLIMIT)));
+        $excluded = array_merge([Forum::ID_TLI, Forum::ID_COMMENTS], Forum::ID_OFFLIMIT);
         $sql =
             "SELECT post_id
              FROM `$forum`.phpbb_posts
-             WHERE forum_id NOT IN ($excluded) AND post_visibility = 1 AND post_delete_time = 0
+             WHERE forum_id NOT IN (?) AND post_visibility = 1 AND post_delete_time = 0
              ORDER BY post_id ASC LIMIT 1";
 
-        return (int)static::db()->query($sql)->fetchColumn();
+        return (int)static::db()->fetchOne($sql, [$excluded], [ArrayParameterType::INTEGER]);
     }
 
 
     /** The comments topic (forum ID_COMMENTS) attached to the quality-test article. */
     protected static function qualityTestCommentsTopicId() : int
     {
-        $cms  = static::cms();
-        $stmt = static::db()->prepare("SELECT comments_topic_id FROM `$cms`.article WHERE id = ?");
-        $stmt->execute([Article::ID_QUALITY_TEST]);
-
-        return (int)$stmt->fetchColumn();
+        return (int)static::db()->fetchOne("SELECT comments_topic_id FROM article WHERE id = ?", [Article::ID_QUALITY_TEST]);
     }
 
 
     protected static function fetchForumPost(int $postId) : array
     {
         $forum = static::forum();
-        $stmt  = static::db()->prepare("SELECT * FROM `$forum`.phpbb_posts WHERE post_id = ?");
-        $stmt->execute([$postId]);
-
-        return $stmt->fetch() ?: [];
+        return static::db()->fetchAssociative("SELECT * FROM `$forum`.phpbb_posts WHERE post_id = ?", [$postId]) ?: [];
     }
 
 
@@ -450,52 +419,40 @@ class IssueTest extends BaseT
         $columns = array_filter(array_keys($row), fn($col) => $col !== 'post_id');
         $setSql  = implode(', ', array_map(fn($col) => "`$col` = :$col", $columns));
 
-        $stmt = static::db()->prepare("UPDATE `$forum`.phpbb_posts SET $setSql WHERE post_id = :post_id");
-        foreach($row as $col => $value) {
-            $stmt->bindValue(":$col", $value);
-        }
-        $stmt->execute();
+        static::db()->executeStatement("UPDATE `$forum`.phpbb_posts SET $setSql WHERE post_id = :post_id", $row);
     }
 
 
     protected static function clearSystemGuideVisits() : void
     {
-        $cms  = static::cms();
-        $stmt = static::db()->prepare("DELETE FROM `$cms`.visit WHERE user_id = ? AND article_id = ?");
-        $stmt->execute([User::ID_SYSTEM, Article::ID_ISSUE_REPORT]);
+        static::db()->delete('visit', ['user_id' => User::ID_SYSTEM, 'article_id' => Article::ID_ISSUE_REPORT]);
     }
 
 
     protected static function addSystemGuideVisit() : void
     {
         static::clearSystemGuideVisits();
-        $cms  = static::cms();
-        $stmt = static::db()->prepare(
-            "INSERT INTO `$cms`.visit (article_id, user_id, ip_address, created_at, updated_at)
-             VALUES (?, ?, ?, NOW(), NOW())"
+        static::db()->executeStatement(
+            "INSERT INTO visit (article_id, user_id, ip_address, created_at, updated_at)
+             VALUES (?, ?, ?, NOW(), NOW())",
+            [Article::ID_ISSUE_REPORT, User::ID_SYSTEM, '127.0.0.1']
         );
-        $stmt->execute([Article::ID_ISSUE_REPORT, User::ID_SYSTEM, '127.0.0.1']);
     }
 
 
     /** Only ever touches the rows this test creates (the "00-test" mock issues for the System user). */
     protected static function clearSystemTestBugs() : void
     {
-        $cms  = static::cms();
-        $stmt = static::db()->prepare("DELETE FROM `$cms`.bug WHERE user_id = ? AND remote_id = '00-test'");
-        $stmt->execute([User::ID_SYSTEM]);
+        static::db()->delete('bug', ['user_id' => User::ID_SYSTEM, 'remote_id' => '00-test']);
     }
 
 
     protected static function fetchLatestSystemTestBug() : ?array
     {
-        $cms  = static::cms();
-        $stmt = static::db()->prepare(
-            "SELECT * FROM `$cms`.bug WHERE user_id = ? AND remote_id = '00-test' ORDER BY id DESC LIMIT 1"
-        );
-        $stmt->execute([User::ID_SYSTEM]);
-
-        return $stmt->fetch() ?: null;
+        return
+            static::db()->fetchAssociative(
+                "SELECT * FROM bug WHERE user_id = ? AND remote_id = '00-test' ORDER BY id DESC LIMIT 1", [User::ID_SYSTEM]
+            ) ?: null;
     }
     //</editor-fold>
 }

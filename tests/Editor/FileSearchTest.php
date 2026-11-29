@@ -3,7 +3,6 @@ namespace App\Tests\Editor;
 
 use App\Entity\Cms\File as FileEntity;
 use App\Service\Cms\FileEditor;
-use App\Service\Factory;
 use App\Tests\BaseT;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 
@@ -78,7 +77,7 @@ class FileSearchTest extends BaseT
             $this->assertSame( $fileId, array_key_first($results), "«{$term}» must find the Download, first" );
         }
 
-        $matches = static::getService(Factory::class)->createFileCollection()->loadByEquivalentUrl( $file->getUrl() );
+        $matches = static::getFactory()->createFileCollection()->loadByEquivalentUrl( $file->getUrl() );
         $this->assertSame( [$fileId], array_map(fn($match) => $match->getId(), iterator_to_array($matches, false) ),
             "Its address pasted in the modal must be that Download («Usa questo»), not a new external one" );
     }
@@ -91,7 +90,7 @@ class FileSearchTest extends BaseT
         $missingUrl = str_replace("/scarica/{$file->getId()}", '/scarica/' . PHP_INT_MAX, $ownUrl);
 
         $this->assertRefused(
-            fn() => static::getService(Factory::class)->createFileEditor()
+            fn() => static::getFactory()->createFileEditor()
                 ->createFromUrl($missingUrl, uniqid(self::FIXTURE_TITLE_PREFIX), 'zip'),
             "A Download's address must not become a new external Download"
         );
@@ -105,7 +104,7 @@ class FileSearchTest extends BaseT
 
     public function testMagnetAndEd2kAreNotDownloadAddresses() : void
     {
-        $generator = static::getService(Factory::class)->getFileUrlGenerator();
+        $generator = static::getFactory()->getFileUrlGenerator();
 
         $this->assertNull( $generator->extractIdFromUrl('magnet:?xt=urn:btih:c7f67b2aa427fb27d8869750d1e12b6858aaaf61') );
         $this->assertNull( $generator->extractIdFromUrl('ed2k://|file|ubuntu.iso|2785017856|C82633642AF72E8426A954F613794846|/') );
@@ -137,7 +136,7 @@ class FileSearchTest extends BaseT
     {
         static::loginAsSystem();
 
-        $file = static::getService(Factory::class)->createFileEditor()->createFromUrl($url, $title, 'zip');
+        $file = static::getFactory()->createFileEditor()->createFromUrl($url, $title, 'zip');
         $this->fileId = $file->getId();
 
         return $this->reload($this->fileId);
@@ -157,7 +156,7 @@ class FileSearchTest extends BaseT
     private function search(string $term) : array
     {
         $arrIds = [];
-        foreach( static::getService(Factory::class)->createFileCollection()->loadSerp($term) as $file ) {
+        foreach( static::getFactory()->createFileCollection()->loadSerp($term) as $file ) {
             $arrIds[ $file->getId() ] = $file->getId();
         }
 
@@ -168,7 +167,7 @@ class FileSearchTest extends BaseT
     private function reload(int $fileId) : FileEditor
     {
         static::getEntityManager()->clear();
-        return static::getService(Factory::class)->createFileEditor()->load($fileId);
+        return static::getFactory()->createFileEditor()->load($fileId);
     }
     //</editor-fold>
 }
