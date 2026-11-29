@@ -104,7 +104,8 @@ class ImageClearCachedTest extends BaseT
         // tempnam() creates the file it names, and the fixture goes to that name + extension: tearDown() removes both
         $tmpName = tempnam(sys_get_temp_dir(), 'tli_imgcache_');
         $path    = "$tmpName.png";
-        array_push($this->tmpFiles, $tmpName, $path);
+        $this->tmpFiles[] = $tmpName;
+        $this->tmpFiles[] = $path;
         imagepng(imagecreatetruecolor(400, 400), $path);
 
         $file   = new UploadedFile($path, 'cache-test.png', 'image/png', null, true /* test mode */);

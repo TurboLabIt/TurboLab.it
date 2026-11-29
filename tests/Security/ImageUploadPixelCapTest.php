@@ -52,7 +52,8 @@ class ImageUploadPixelCapTest extends BaseT
     {
         $tmpName = tempnam(sys_get_temp_dir(), 'tli_imgcap_');
         $path    = "$tmpName.$extension";
-        array_push($this->tmpFiles, $tmpName, $path);
+        $this->tmpFiles[] = $tmpName;
+        $this->tmpFiles[] = $path;
         return $path;
     }
 

@@ -139,7 +139,8 @@ class ImageUploadGifTest extends BaseT
     {
         $tmpName = tempnam(sys_get_temp_dir(), 'tli_gif_');
         $path    = "$tmpName.gif";
-        array_push($this->tmpFiles, $tmpName, $path);
+        $this->tmpFiles[] = $tmpName;
+        $this->tmpFiles[] = $path;
         return $path;
     }
 }
