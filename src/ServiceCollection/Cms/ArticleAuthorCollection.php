@@ -1,8 +1,8 @@
 <?php
 namespace App\ServiceCollection\Cms;
 
-use App\Entity\Cms\Article as ArticleEntity;
 use App\Entity\PhpBB\User as UserEntity;
+use App\Enum\PublishingStatus;
 use App\Service\User as UserService;
 
 
@@ -18,7 +18,7 @@ class ArticleAuthorCollection extends BaseArticleCollection
     }
 
 
-    public function countByArticleStatus(?int $publishingStatus = null) : int
+    public function countByArticleStatus(?PublishingStatus $publishingStatus = null) : int
     {
         $userEntity = $this->author->getEntity();
         return $this->getRepository()->countByAuthor($userEntity, $publishingStatus);
@@ -61,7 +61,7 @@ class ArticleAuthorCollection extends BaseArticleCollection
     public function loadAll(?int $page = 1) : static
     {
         $userEntity = $this->author->getEntity();
-        $paginator = $this->getRepository()->findByAuthor($userEntity, $page, ArticleEntity::PUBLISHING_STATUSES) ?? [];
+        $paginator = $this->getRepository()->findByAuthor($userEntity, $page, PublishingStatus::cases()) ?? [];
         return $this->setEntities($paginator);
     }
 

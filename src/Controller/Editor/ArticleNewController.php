@@ -1,6 +1,7 @@
 <?php
 namespace App\Controller\Editor;
 
+use App\Enum\ArticleFormat;
 use App\Service\Cms\Article;
 use App\Service\Cms\Badge;
 use App\Service\Cms\Tag;
@@ -62,8 +63,8 @@ class ArticleNewController extends ArticleEditBaseController
             //
             'titleFieldName'                => static::TITLE_FIELD_NAME,
             'formatFieldName'               => static::FORMAT_FIELD_NAME,
-            'formatArticle'                 => Article::FORMAT_ARTICLE,
-            'formatNews'                    => Article::FORMAT_NEWS,
+            'formatArticle'                 => ArticleFormat::ARTICLE->value,
+            'formatNews'                    => ArticleFormat::NEWS->value,
             'formatActionSponsor'           => Article::FORMAT_ACTION_SPONSOR,
             'csrfTokenFieldName'            => static::CSRF_TOKEN_PARAM_NAME,
             'csrfToken'                     => $this->csrfTokenManager->getToken(static::CSRF_TOKEN_ID)->getValue(),
@@ -100,7 +101,7 @@ class ArticleNewController extends ArticleEditBaseController
             $newArticleFormat == Article::FORMAT_ACTION_SPONSOR
         ) {
 
-            $newArticleFormat = Article::FORMAT_NEWS;
+            $newArticleFormat = ArticleFormat::NEWS;
             $newArticleAuthor = $this->factory->createUser()->load(User::ID_SYSTEM);
 
             $this->articleEditor->allowExtendedHtml();
@@ -116,6 +117,8 @@ class ArticleNewController extends ArticleEditBaseController
         } else {
 
             $newArticleAuthor = $this->sentinel->getCurrentUserAsAuthor();
+            // anyone else's 22 is refused here, as any value that is no format (security-audit #42)
+            $newArticleFormat = ArticleFormat::fromInput($newArticleFormat);
         }
 
 

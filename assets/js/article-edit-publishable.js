@@ -4,7 +4,7 @@ import ArticleMeta from "./article-edit-meta";
 import ArticleAdvise from "./article-edit-advise";
 
 
-// (admin) Bloccato/rimosso — mirrors PublishingStatusesTrait::PUBLISHING_STATUS_KO
+// (admin) Bloccato/rimosso — mirrors App\Enum\PublishingStatus::KO
 const PUBLISHING_STATUS_KO = 7;
 
 

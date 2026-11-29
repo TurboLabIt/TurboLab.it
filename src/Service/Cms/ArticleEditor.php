@@ -11,6 +11,9 @@ use App\Entity\Cms\Image as ImageEntity;
 use App\Entity\Cms\File as FileEntity;
 use App\Entity\Cms\Badge as BadgeEntity;
 use App\Entity\PhpBB\Forum;
+use App\Enum\ArticleFormat;
+use App\Enum\CommentsTopicNeedsUpdate;
+use App\Enum\PublishingStatus;
 use App\Exception\TopicHasRepliesException;
 use App\Service\Factory;
 use App\Service\PhpBB\Topic;
@@ -105,7 +108,7 @@ class ArticleEditor extends Article
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="*** ℹ️ Attributes ***">
-    public function setFormat(int $format) : static
+    public function setFormat(ArticleFormat $format) : static
     {
         $this->entity->setFormat($format);
         return $this;
@@ -140,14 +143,14 @@ class ArticleEditor extends Article
     }
 
 
-    public function setPublishingStatus(int $status) : static
+    public function setPublishingStatus(PublishingStatus $status) : static
     {
         $this->entity->setPublishingStatus($status);
         return $this;
     }
 
 
-    public function setCommentsTopicNeedsUpdate(int $status) : static
+    public function setCommentsTopicNeedsUpdate(CommentsTopicNeedsUpdate $status) : static
     {
         $this->entity->setCommentsTopicNeedsUpdate($status);
         return $this;
@@ -473,8 +476,8 @@ class ArticleEditor extends Article
     //<editor-fold defaultstate="collapsed" desc="*** 💾 Save ***">
     public function save(bool $persist = true) : static
     {
-        if( $this->entity->getCommentsTopicNeedsUpdate() != static::COMMENTS_TOPIC_NEEDS_UPDATE_NEVER ) {
-            $this->entity->setCommentsTopicNeedsUpdate(static::COMMENTS_TOPIC_NEEDS_UPDATE_YES);
+        if( $this->entity->getCommentsTopicNeedsUpdate() !== CommentsTopicNeedsUpdate::NEVER ) {
+            $this->entity->setCommentsTopicNeedsUpdate(CommentsTopicNeedsUpdate::YES);
         }
 
         $title = $this->getTitle();

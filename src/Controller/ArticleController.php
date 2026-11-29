@@ -1,6 +1,7 @@
 <?php
 namespace App\Controller;
 
+use App\Enum\ArticleFormat;
 use App\Service\Cms\Article;
 use App\Service\Cms\Image;
 use Symfony\Component\HttpFoundation\Response;
@@ -63,8 +64,8 @@ class ArticleController extends BaseController
 
             $idAuthorGuideInsert =
                 match( $article->getFormat() ) {
-                    Article::FORMAT_ARTICLE => Article::ID_AUTHOR_GUIDE_ARTICLE_INSERT,
-                    Article::FORMAT_NEWS    => Article::ID_AUTHOR_GUIDE_NEWS_INSERT,
+                    ArticleFormat::ARTICLE  => Article::ID_AUTHOR_GUIDE_ARTICLE_INSERT,
+                    ArticleFormat::NEWS     => Article::ID_AUTHOR_GUIDE_NEWS_INSERT,
                     default                 => null
                 };
 
@@ -92,8 +93,8 @@ class ArticleController extends BaseController
                 'FrontendHelper'        => $this->frontendHelper,
                 'CurrentUser'           => $this->getCurrentUser(),
                 'ArticleFormats'        => [
-                    Article::FORMAT_ARTICLE => 'Articolo, guida, recensione',
-                    Article::FORMAT_NEWS    => 'Notizia, segnalazione'
+                    ArticleFormat::ARTICLE->value   => 'Articolo, guida, recensione',
+                    ArticleFormat::NEWS->value      => 'Notizia, segnalazione'
                 ],
                 'Article'               => $article,
                 'AuthorGuideInsert'     => $authorGuideInsert,

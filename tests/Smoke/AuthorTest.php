@@ -1,7 +1,7 @@
 <?php
 namespace App\Tests\Smoke;
 
-use App\Service\Cms\Article;
+use App\Enum\PublishingStatus;
 use App\Service\Cms\Paginator;
 use App\Service\User;
 use App\Tests\BaseT;
@@ -133,7 +133,7 @@ class AuthorTest extends BaseT
 
         $author = array_first( $draftArticle->getAuthors() );
 
-        $this->assertSame(Article::PUBLISHING_STATUS_DRAFT, $draftArticle->getPublishingStatus());
+        $this->assertSame(PublishingStatus::DRAFT, $draftArticle->getPublishingStatus());
 
         $countAll       = $author->getArticles()->countTotalBeforePagination();
         $countPublished = $author->getArticlesPublished()->countTotalBeforePagination();

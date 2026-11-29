@@ -7,6 +7,7 @@ use App\Entity\Cms\ArticleFile;
 use App\Entity\Cms\FileAuthor;
 use App\Entity\Cms\File as FileEntity;
 use App\Entity\PhpBB\User as UserEntity;
+use App\Enum\PublishingStatus;
 use App\Service\Cms\Article;
 use App\Service\User;
 use App\Tests\BaseT;
@@ -27,9 +28,9 @@ class FileRemoveConfirmationTest extends BaseT
     {
         static::loginAsSystem();
 
-        $published  = $this->buildArticle(PHP_INT_MAX - 2, 'Altro articolo "pubblicato" & co.', Article::PUBLISHING_STATUS_PUBLISHED);
-        $draft      = $this->buildArticle(PHP_INT_MAX - 3, 'Bozza di un altro autore', Article::PUBLISHING_STATUS_DRAFT);
-        $blocked    = $this->buildArticle(PHP_INT_MAX - 4, 'Articolo bloccato di un altro autore', Article::PUBLISHING_STATUS_KO);
+        $published  = $this->buildArticle(PHP_INT_MAX - 2, 'Altro articolo "pubblicato" & co.', PublishingStatus::PUBLISHED);
+        $draft      = $this->buildArticle(PHP_INT_MAX - 3, 'Bozza di un altro autore', PublishingStatus::DRAFT);
+        $blocked    = $this->buildArticle(PHP_INT_MAX - 4, 'Articolo bloccato di un altro autore', PublishingStatus::KO);
 
         $html = $this->renderDownloadableFiles([$published, $draft, $blocked]);
 
@@ -89,7 +90,7 @@ class FileRemoveConfirmationTest extends BaseT
      */
     private function renderDownloadableFiles(array $otherArticles, bool $fileAuthoredBySystem = true) : string
     {
-        $current = $this->buildArticle(PHP_INT_MAX - 1, 'Articolo corrente', Article::PUBLISHING_STATUS_DRAFT, true);
+        $current = $this->buildArticle(PHP_INT_MAX - 1, 'Articolo corrente', PublishingStatus::DRAFT, true);
 
         $file =
             new FileEntity()
@@ -121,7 +122,7 @@ class FileRemoveConfirmationTest extends BaseT
     }
 
 
-    private function buildArticle(int $id, string $title, int $publishingStatus, bool $authoredBySystem = false) : ArticleEntity
+    private function buildArticle(int $id, string $title, PublishingStatus $publishingStatus, bool $authoredBySystem = false) : ArticleEntity
     {
         $article =
             new ArticleEntity()

@@ -1,12 +1,13 @@
 <?php
 namespace App\Entity\Cms;
 
+use App\Enum\ArticleFormat;
+use App\Enum\PublishingStatus;
 use App\Repository\Cms\ArticleRepository;
 use App\Service\Cms\Tag as TagService;
 use App\Service\Newsletter;
 use App\Trait\AbstractableEntityTrait;
 use App\Trait\AdsableEntityTrait;
-use App\Trait\ArticleFormatsTrait;
 use App\Trait\BodyableEntityTrait;
 use App\Trait\CommentsTopicableEntityTrait;
 use App\Trait\PublishableEntityTrait;
@@ -18,7 +19,6 @@ use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use SortDirection;
 use Symfony\Component\Serializer\Attribute\Groups;
-use Symfony\Component\Validator\Constraints as Assert;
 
 
 #[ORM\Entity(repositoryClass: ArticleRepository::class)]
@@ -28,13 +28,12 @@ class Article extends BaseCmsEntity
     const string TLI_CLASS = 'article';
 
     use
-        AbstractableEntityTrait, AdsableEntityTrait, ArticleFormatsTrait,
+        AbstractableEntityTrait, AdsableEntityTrait,
         BodyableEntityTrait, PublishableEntityTrait, TitleableEntityTrait,
         ViewableEntityTrait, CommentsTopicableEntityTrait;
 
-    #[ORM\Column(type: Types::SMALLINT, options: ['unsigned' => true])]
-    #[Assert\Choice(choices: [self::FORMAT_ARTICLE, self::FORMAT_NEWS], message: 'Invalid Article format')]
-    protected ?int $format = null;
+    #[ORM\Column(type: Types::SMALLINT, enumType: ArticleFormat::class, options: ['unsigned' => true])]
+    protected ?ArticleFormat $format = null;
 
     #[ORM\Column(options: ['default' => false])]
     protected bool $archived = false;
@@ -82,7 +81,7 @@ class Article extends BaseCmsEntity
 
 
     #[Groups(['searchable'])]
-    public function getFormat() : ?int { return $this->format; }
+    public function getFormat() : ?ArticleFormat { return $this->format; }
 
 
     #[Groups(['searchable'])]
@@ -103,9 +102,8 @@ class Article extends BaseCmsEntity
     }
 
 
-    public function setFormat(int $format) : static
+    public function setFormat(ArticleFormat $format) : static
     {
-        static::validateFormat($format);
         $this->format = $format;
         return $this;
     }
@@ -153,7 +151,7 @@ class Article extends BaseCmsEntity
     public function isIndexable() : bool
     {
         if(
-            !in_array($this->getPublishingStatus(), static::PUBLISHING_STATUSES_INDEXABLE) ||
+            !in_array($this->getPublishingStatus(), PublishingStatus::INDEXABLE, true) ||
             $this->isNewsletter()
         ) {
             return false;
@@ -164,7 +162,7 @@ class Article extends BaseCmsEntity
 
             if(
                 $junction->getTag()->getId() == TagService::ID_SPONSOR &&
-                $this->getFormat() == static::FORMAT_NEWS
+                $this->getFormat() === ArticleFormat::NEWS
             ) {
                 return false;
             }

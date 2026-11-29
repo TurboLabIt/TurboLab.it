@@ -2,7 +2,7 @@
 namespace App\Tests\Security;
 
 use App\Entity\PhpBB\User as UserEntity;
-use App\Service\Cms\Article;
+use App\Enum\PublishingStatus;
 use App\Service\Cms\ArticleEditor;
 use App\Service\PhpBB\Topic;
 use App\Service\User;
@@ -32,7 +32,7 @@ class CommentsTopicModerationBypassTest extends BaseT
     public function testANewUsersArticleInReviewGetsNoTopic() : void
     {
         $this->assertNotTrusted(User::ID_TESTER);
-        $article = $this->buildArticle([User::ID_TESTER], Article::PUBLISHING_STATUS_READY_FOR_REVIEW);
+        $article = $this->buildArticle([User::ID_TESTER], PublishingStatus::READY_FOR_REVIEW);
 
         $this->assertNull( $this->openTopic($article),
             "The topic of a new user's article must wait for an editor to publish it");
@@ -42,7 +42,7 @@ class CommentsTopicModerationBypassTest extends BaseT
     public function testANewUsersArticleGetsTheTopicWhenPublished() : void
     {
         $this->assertNotTrusted(User::ID_TESTER);
-        $article = $this->buildArticle([User::ID_TESTER], Article::PUBLISHING_STATUS_PUBLISHED);
+        $article = $this->buildArticle([User::ID_TESTER], PublishingStatus::PUBLISHED);
 
         $this->assertNotNull( $this->openTopic($article), "Publishing the article approves its topic too");
     }
@@ -51,7 +51,7 @@ class CommentsTopicModerationBypassTest extends BaseT
     public function testATrustedAuthorsArticleInReviewGetsTheTopic() : void
     {
         $this->assertTrusted(User::ID_DEFAULT_ADMIN);
-        $article = $this->buildArticle([User::ID_DEFAULT_ADMIN], Article::PUBLISHING_STATUS_READY_FOR_REVIEW);
+        $article = $this->buildArticle([User::ID_DEFAULT_ADMIN], PublishingStatus::READY_FOR_REVIEW);
 
         $this->assertNotNull( $this->openTopic($article),
             "A trusted author's article in review must keep getting its topic right away");
@@ -65,7 +65,7 @@ class CommentsTopicModerationBypassTest extends BaseT
 
         $article =
             $this->buildArticle(
-                [User::ID_DEFAULT_ADMIN, User::ID_TESTER], Article::PUBLISHING_STATUS_READY_FOR_REVIEW
+                [User::ID_DEFAULT_ADMIN, User::ID_TESTER], PublishingStatus::READY_FOR_REVIEW
             );
 
         $this->assertNull( $this->openTopic($article),
@@ -75,7 +75,7 @@ class CommentsTopicModerationBypassTest extends BaseT
 
     public function testADraftGetsNoTopic() : void
     {
-        $article = $this->buildArticle([User::ID_DEFAULT_ADMIN], Article::PUBLISHING_STATUS_DRAFT);
+        $article = $this->buildArticle([User::ID_DEFAULT_ADMIN], PublishingStatus::DRAFT);
         $this->assertNull( $this->openTopic($article) );
     }
     //</editor-fold>
@@ -140,7 +140,7 @@ class CommentsTopicModerationBypassTest extends BaseT
 
 
     //<editor-fold defaultstate="collapsed" desc="*** 🧰 fixtures ***">
-    private function buildArticle(array $arrAuthorIds, int $publishingStatus) : ArticleEditor
+    private function buildArticle(array $arrAuthorIds, PublishingStatus $publishingStatus) : ArticleEditor
     {
         $factory = static::getFactory();
 
@@ -149,7 +149,7 @@ class CommentsTopicModerationBypassTest extends BaseT
                 ->setTitle( uniqid(self::FIXTURE_TITLE_PREFIX) )
                 ->setPublishingStatus($publishingStatus);
 
-        if( $publishingStatus === Article::PUBLISHING_STATUS_PUBLISHED ) {
+        if( $publishingStatus === PublishingStatus::PUBLISHED ) {
             $article->setPublishedAt( new DateTimeImmutable() );
         }
 
@@ -239,7 +239,7 @@ class CommentsTopicModerationBypassTest extends BaseT
     {
         $usersTable     = static::getEntityManager()->getClassMetadata(UserEntity::class)->getTableName();
         $forumDatabase  = strstr($usersTable, '.', true);
-        $published      = Article::PUBLISHING_STATUS_PUBLISHED;
+        $published      = PublishingStatus::PUBLISHED->value;
         $months         = User::TRUSTED_AUTHOR_MONTHS;
 
         $sql = "

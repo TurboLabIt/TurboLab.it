@@ -1,6 +1,7 @@
 <?php
 namespace App\Command;
 
+use App\Enum\CommentsTopicNeedsUpdate;
 use App\Service\Cms\Article;
 use App\Service\Cms\ArticleUrlGenerator;
 use App\Service\Cms\ArticleEditor;
@@ -153,7 +154,7 @@ class CommentTopicsUpdateCommand extends AbstractBaseCommand
 
             $message = $response->getContent();
             $arrResult[] = '✅';
-            $article->setCommentsTopicNeedsUpdate(Article::COMMENTS_TOPIC_NEEDS_UPDATE_NO);
+            $article->setCommentsTopicNeedsUpdate(CommentsTopicNeedsUpdate::NO);
             $this->entityManager->flush();
 
         } catch(Exception $ex) {

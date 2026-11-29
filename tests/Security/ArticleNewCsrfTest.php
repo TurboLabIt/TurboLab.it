@@ -3,8 +3,8 @@ namespace App\Tests\Security;
 
 use App\Controller\BaseController;
 use App\Controller\Editor\ArticleNewController;
+use App\Enum\ArticleFormat;
 use App\Security\phpBBCookiesAuthenticator;
-use App\Service\Cms\Article;
 use App\Service\User;
 use App\Tests\BaseT;
 use Doctrine\DBAL\Connection;
@@ -173,7 +173,7 @@ class ArticleNewCsrfTest extends BaseT
         return [
             ArticleNewController::TITLE_FIELD_NAME  =>
                 'Test anti-regressione CSRF numero 56: i redattori riescono a salvare ' . bin2hex(random_bytes(4)),
-            ArticleNewController::FORMAT_FIELD_NAME => Article::FORMAT_ARTICLE,
+            ArticleNewController::FORMAT_FIELD_NAME => ArticleFormat::ARTICLE->value,
             BaseController::CSRF_TOKEN_PARAM_NAME   => $csrfToken,
         ];
     }

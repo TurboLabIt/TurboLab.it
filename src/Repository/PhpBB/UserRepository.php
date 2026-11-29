@@ -3,7 +3,7 @@ namespace App\Repository\PhpBB;
 
 use App\Entity\Cms\Article as ArticleEntity;
 use App\Entity\PhpBB\User;
-use App\Service\Cms\Article;
+use App\Enum\PublishingStatus;
 use Doctrine\DBAL\ArrayParameterType;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\DBAL\Statement;
@@ -299,7 +299,7 @@ class UserRepository extends BasePhpBBRepository
                     turbolab_it.article_author.article_id = turbolab_it.article.id
                 WHERE
                     article_author.created_at >= NOW() - INTERVAL 1 YEAR AND
-                    turbolab_it.article.publishing_status = ' . Article::PUBLISHING_STATUS_PUBLISHED . '
+                    turbolab_it.article.publishing_status = ' . PublishingStatus::PUBLISHED->value . '
                 GROUP BY
                     user_id
                 ORDER BY

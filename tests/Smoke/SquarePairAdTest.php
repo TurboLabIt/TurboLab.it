@@ -1,7 +1,7 @@
 <?php
 namespace App\Tests\Smoke;
 
-use App\Service\Cms\Article;
+use App\Enum\PublishingStatus;
 use App\Service\Cms\Tag;
 use App\Service\User;
 use App\Tests\BaseT;
@@ -114,7 +114,7 @@ class SquarePairAdTest extends BaseT
                 WHERE publishing_status = :published AND published_at <= NOW() AND tag.replacement_id IS NULL
                 GROUP BY article_tag.tag_id HAVING COUNT(1) = :cardsNum
                 ORDER BY article_tag.tag_id LIMIT 10
-            ", ['published' => Article::PUBLISHING_STATUS_PUBLISHED, 'cardsNum' => $cardsNum]);
+            ", ['published' => PublishingStatus::PUBLISHED->value, 'cardsNum' => $cardsNum]);
 
         foreach($arrTagIds as $tagId) {
 

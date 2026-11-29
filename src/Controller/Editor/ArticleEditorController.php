@@ -1,6 +1,8 @@
 <?php
 namespace App\Controller\Editor;
 
+use App\Enum\ArticleFormat;
+use App\Enum\PublishingStatus;
 use App\Exception\TopicHasRepliesException;
 use App\Service\Cms\ArticleAdvisor;
 use App\Service\Cms\ArticleEditor;
@@ -88,12 +90,14 @@ class ArticleEditorController extends ArticleEditBaseController
         try {
             $this->loadArticleEditor($articleId);
 
-            if( $this->articleEditor->getFormat() == $format ) {
+            $newFormat = ArticleFormat::fromInput($format);
+
+            if( $this->articleEditor->getFormat() === $newFormat ) {
                 return $this->jsonOKResponse('Il formato editoriale è già quello desiderato. Nessuna modifica necessaria');
             }
 
             $this->articleEditor
-                ->setFormat($format)
+                ->setFormat($newFormat)
                 ->save();
 
             return
@@ -117,7 +121,7 @@ class ArticleEditorController extends ArticleEditBaseController
             if( $publishingStatus == ArticleEditor::PUBLISHING_ACTION_PUBLISH_URGENTLY ) {
 
                 $publishUrgently    = true;
-                $publishingStatus   = ArticleEditor::PUBLISHING_STATUS_PUBLISHED;
+                $publishingStatus   = PublishingStatus::PUBLISHED->value;
 
             } else {
 

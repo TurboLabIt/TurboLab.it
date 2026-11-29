@@ -1,6 +1,8 @@
 <?php
 namespace App\Tests\Editor;
 
+use App\Enum\ArticleFormat;
+use App\Enum\PublishingStatus;
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\ArticlePlanner;
 use App\Service\User;
@@ -27,10 +29,11 @@ class ArticlePlannerTest extends BaseT
 
     private const string FIXTURE_TITLE_PREFIX = 'tli-test-article-planner-';
 
-    const int DRAFT     = ArticleEditor::PUBLISHING_STATUS_DRAFT;
-    const int READY     = ArticleEditor::PUBLISHING_STATUS_READY_FOR_REVIEW;
-    const int PUBLISHED = ArticleEditor::PUBLISHING_STATUS_PUBLISHED;
-    const int KO        = ArticleEditor::PUBLISHING_STATUS_KO;
+    // the values of the editor's status menu, as the controller hands them to the planner and the database stores them
+    const int DRAFT     = PublishingStatus::DRAFT->value;
+    const int READY     = PublishingStatus::READY_FOR_REVIEW->value;
+    const int PUBLISHED = PublishingStatus::PUBLISHED->value;
+    const int KO        = PublishingStatus::KO->value;
 
     /** @var ArticleEditor[] the articles already published when the planner is asked */
     private array $arrPublished = [];
@@ -64,7 +67,7 @@ class ArticlePlannerTest extends BaseT
         string $now, array $arrQueued, string $expected, bool $urgent = false, int $status = self::PUBLISHED
     ) : void
     {
-        $news = $this->plan($now, ArticleEditor::FORMAT_NEWS, $status, $urgent, $arrQueued);
+        $news = $this->plan($now, ArticleFormat::NEWS, $status, $urgent, $arrQueued);
         $this->assertSame([self::PUBLISHED, $expected], $this->stored($news));
     }
 
@@ -91,7 +94,7 @@ class ArticlePlannerTest extends BaseT
     #[DataProvider('articlesProvider')]
     public function testArticlesGetABusinessDayOfTheirOwn(string $now, array $arrScheduled, string $expected) : void
     {
-        $article = $this->plan($now, ArticleEditor::FORMAT_ARTICLE, self::PUBLISHED, false, $arrScheduled);
+        $article = $this->plan($now, ArticleFormat::ARTICLE, self::PUBLISHED, false, $arrScheduled);
 
         $this->assertSame([self::PUBLISHED, $expected], $this->stored($article));
         $this->assertSame($arrScheduled, $this->storedDatesOfThePublished(), "The others must stay where they are");
@@ -120,7 +123,7 @@ class ArticlePlannerTest extends BaseT
         string $now, array $arrScheduled, string $expected, ?array $arrScheduledAfter = null
     ) : void
     {
-        $article = $this->plan($now, ArticleEditor::FORMAT_ARTICLE, self::PUBLISHED, true, $arrScheduled);
+        $article = $this->plan($now, ArticleFormat::ARTICLE, self::PUBLISHED, true, $arrScheduled);
 
         $this->assertSame([self::PUBLISHED, $expected], $this->stored($article));
         $this->assertSame($arrScheduledAfter ?? $arrScheduled, $this->storedDatesOfThePublished(),
@@ -131,35 +134,35 @@ class ArticlePlannerTest extends BaseT
     /** [now, format, status asked for, the article's own date, the status and the date afterwards] */
     public static function ownDateProvider() : iterable
     {
-        yield 'published, its date ahead: kept'     => ['Tue 2036-03-11 10:17', ArticleEditor::FORMAT_ARTICLE, self::PUBLISHED,
+        yield 'published, its date ahead: kept'     => ['Tue 2036-03-11 10:17', ArticleFormat::ARTICLE, self::PUBLISHED,
                                                         'Thu 2036-03-13 10:15', self::PUBLISHED, 'Thu 2036-03-13 10:15'];
-        yield 'a news, its date ahead: kept'        => ['Tue 2036-03-11 10:17', ArticleEditor::FORMAT_NEWS, self::PUBLISHED,
+        yield 'a news, its date ahead: kept'        => ['Tue 2036-03-11 10:17', ArticleFormat::NEWS, self::PUBLISHED,
                                                         'Thu 2036-03-13 10:15', self::PUBLISHED, 'Thu 2036-03-13 10:15'];
-        yield 'ready, its date ahead: out then'     => ['Tue 2036-03-11 10:17', ArticleEditor::FORMAT_ARTICLE, self::READY,
+        yield 'ready, its date ahead: out then'     => ['Tue 2036-03-11 10:17', ArticleFormat::ARTICLE, self::READY,
                                                         'Thu 2036-03-13 10:15', self::PUBLISHED, 'Thu 2036-03-13 10:15'];
-        yield 'published, its date gone: afresh'    => ['Tue 2036-03-11 15:00', ArticleEditor::FORMAT_ARTICLE, self::PUBLISHED,
+        yield 'published, its date gone: afresh'    => ['Tue 2036-03-11 15:00', ArticleFormat::ARTICLE, self::PUBLISHED,
                                                         'Thu 2036-03-06 10:15', self::PUBLISHED, 'Wed 2036-03-12 00:00'];
-        yield 'a news, its date gone: paced'        => ['Tue 2036-03-11 05:00', ArticleEditor::FORMAT_NEWS, self::PUBLISHED,
+        yield 'a news, its date gone: paced'        => ['Tue 2036-03-11 05:00', ArticleFormat::NEWS, self::PUBLISHED,
                                                         'Thu 2036-03-06 10:15', self::PUBLISHED, 'Tue 2036-03-11 06:30'];
-        yield 'earlier today: scheduled afresh'     => ['Tue 2036-03-11 15:00', ArticleEditor::FORMAT_ARTICLE, self::PUBLISHED,
+        yield 'earlier today: scheduled afresh'     => ['Tue 2036-03-11 15:00', ArticleFormat::ARTICLE, self::PUBLISHED,
                                                         'Tue 2036-03-11 08:00', self::PUBLISHED, 'Wed 2036-03-12 00:00'];
-        yield 'back to draft: the date ahead stays' => ['Tue 2036-03-11 10:17', ArticleEditor::FORMAT_ARTICLE, self::DRAFT,
+        yield 'back to draft: the date ahead stays' => ['Tue 2036-03-11 10:17', ArticleFormat::ARTICLE, self::DRAFT,
                                                         'Thu 2036-03-13 10:15', self::DRAFT, 'Thu 2036-03-13 10:15'];
         // a date is gone once it is before today: yesterday evening's goes, this morning's stays
-        yield 'back to draft: yesterday\'s goes'    => ['Tue 2036-03-11 10:17', ArticleEditor::FORMAT_ARTICLE, self::DRAFT,
+        yield 'back to draft: yesterday\'s goes'    => ['Tue 2036-03-11 10:17', ArticleFormat::ARTICLE, self::DRAFT,
                                                         'Mon 2036-03-10 20:00', self::DRAFT, null];
-        yield 'back to draft: today\'s stays'       => ['Tue 2036-03-11 10:17', ArticleEditor::FORMAT_ARTICLE, self::DRAFT,
+        yield 'back to draft: today\'s stays'       => ['Tue 2036-03-11 10:17', ArticleFormat::ARTICLE, self::DRAFT,
                                                         'Tue 2036-03-11 08:00', self::DRAFT, 'Tue 2036-03-11 08:00'];
-        yield 'ready, its date gone: dropped'       => ['Tue 2036-03-11 10:17', ArticleEditor::FORMAT_ARTICLE, self::READY,
+        yield 'ready, its date gone: dropped'       => ['Tue 2036-03-11 10:17', ArticleFormat::ARTICLE, self::READY,
                                                         'Thu 2036-03-06 10:15', self::READY, null];
-        yield 'blocked: no date'                    => ['Tue 2036-03-11 10:17', ArticleEditor::FORMAT_ARTICLE, self::KO,
+        yield 'blocked: no date'                    => ['Tue 2036-03-11 10:17', ArticleFormat::ARTICLE, self::KO,
                                                         null, self::KO, null];
     }
 
 
     #[DataProvider('ownDateProvider')]
     public function testADateTheArticleAlreadyHas(
-        string $now, int $format, int $status, ?string $ownDate, int $expectedStatus, ?string $expectedDate
+        string $now, ArticleFormat $format, int $status, ?string $ownDate, int $expectedStatus, ?string $expectedDate
     ) : void
     {
         $article = $this->plan($now, $format, $status, false, [], $ownDate);
@@ -170,7 +173,7 @@ class ArticlePlannerTest extends BaseT
     /** only an editor's "ready" publishes a news */
     public function testAnAuthorMarkingTheirNewsReadyPublishesNothing() : void
     {
-        $news = $this->plan('Tue 2036-03-11 10:17', ArticleEditor::FORMAT_NEWS, self::READY, userId: User::ID_SYSTEM);
+        $news = $this->plan('Tue 2036-03-11 10:17', ArticleFormat::NEWS, self::READY, userId: User::ID_SYSTEM);
         $this->assertSame([self::READY, null], $this->stored($news));
     }
 
@@ -197,7 +200,7 @@ class ArticlePlannerTest extends BaseT
      * included; System is the article's author, not an editor
      */
     private function plan(
-        string $now, int $format, int $status, bool $urgent = false, array $arrPublished = [], ?string $ownDate = null,
+        string $now, ArticleFormat $format, int $status, bool $urgent = false, array $arrPublished = [], ?string $ownDate = null,
         int $userId = User::ID_DEFAULT_ADMIN
     ) : ArticleEditor
     {
@@ -209,7 +212,7 @@ class ArticlePlannerTest extends BaseT
             $this->arrPublished[] =
                 $this->createArticle($format)
                     ->setPublishedAt( $this->at($when) )
-                    ->setPublishingStatus(self::PUBLISHED)
+                    ->setPublishingStatus(PublishingStatus::PUBLISHED)
                     ->save();
         }
 
@@ -241,7 +244,7 @@ class ArticlePlannerTest extends BaseT
     }
 
 
-    private function createArticle(int $format) : ArticleEditor
+    private function createArticle(ArticleFormat $format) : ArticleEditor
     {
         $factory = static::getFactory();
 

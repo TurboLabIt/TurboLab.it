@@ -55,7 +55,7 @@
                 </div>
 
                 <!-- ARTICLE main content START -->
-                <article class="col-lg-8" data-format="{{ Article.format }}"
+                <article class="col-lg-8" data-format="{{ Article.format.value }}"
                     data-save-url="{{ path('app_editor_article_update', {articleId: Article.id}) }}"
                     data-set-publishing-status-url="{{ path('app_editor_article_set-publishing-status', {articleId: Article.id}) }}"
                     data-advise-url="{{ path('app_editor_article_advise', {articleId: Article.id}) }}"

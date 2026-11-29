@@ -1,8 +1,8 @@
 <?php
 namespace App\Service;
 
-use App\Entity\Cms\Article;
 use App\Entity\PhpBB\User as UserEntity;
+use App\Enum\PublishingStatus;
 use App\Exception\UserNotFoundException;
 use App\Repository\PhpBB\UserRepository;
 use App\ServiceCollection\Cms\BaseArticleCollection;
@@ -207,7 +207,7 @@ class User extends BaseServiceEntity
     {
         $this->articlesPublishedNum ??=
             $this->factory->createArticleAuthorCollection($this)
-                ->countByArticleStatus(Article::PUBLISHING_STATUS_PUBLISHED);
+                ->countByArticleStatus(PublishingStatus::PUBLISHED);
 
         if( !$formatted ) {
             return $this->articlesPublishedNum;
@@ -219,36 +219,36 @@ class User extends BaseServiceEntity
 
     public function getArticlesDraft() : BaseArticleCollection
     {
-        if( array_key_exists(Article::PUBLISHING_STATUS_DRAFT, $this->arrArticlesCollections) ) {
-            return $this->arrArticlesCollections[Article::PUBLISHING_STATUS_DRAFT];
+        if( array_key_exists(PublishingStatus::DRAFT->value, $this->arrArticlesCollections) ) {
+            return $this->arrArticlesCollections[PublishingStatus::DRAFT->value];
         }
 
         return
-            $this->arrArticlesCollections[Article::PUBLISHING_STATUS_DRAFT] =
+            $this->arrArticlesCollections[PublishingStatus::DRAFT->value] =
                 $this->factory->createArticleAuthorCollection($this)->loadDrafts();
     }
 
 
     public function getArticlesInReview() : BaseArticleCollection
     {
-        if( array_key_exists(Article::PUBLISHING_STATUS_READY_FOR_REVIEW, $this->arrArticlesCollections) ) {
-            return $this->arrArticlesCollections[Article::PUBLISHING_STATUS_READY_FOR_REVIEW];
+        if( array_key_exists(PublishingStatus::READY_FOR_REVIEW->value, $this->arrArticlesCollections) ) {
+            return $this->arrArticlesCollections[PublishingStatus::READY_FOR_REVIEW->value];
         }
 
         return
-            $this->arrArticlesCollections[Article::PUBLISHING_STATUS_READY_FOR_REVIEW] =
+            $this->arrArticlesCollections[PublishingStatus::READY_FOR_REVIEW->value] =
                 $this->factory->createArticleAuthorCollection($this)->loadInReview();
     }
 
 
     public function getArticlesPublished(?int $page = 1) : BaseArticleCollection
     {
-        if( array_key_exists(Article::PUBLISHING_STATUS_PUBLISHED, $this->arrArticlesCollections) ) {
-            return $this->arrArticlesCollections[Article::PUBLISHING_STATUS_PUBLISHED];
+        if( array_key_exists(PublishingStatus::PUBLISHED->value, $this->arrArticlesCollections) ) {
+            return $this->arrArticlesCollections[PublishingStatus::PUBLISHED->value];
         }
 
         return
-            $this->arrArticlesCollections[Article::PUBLISHING_STATUS_PUBLISHED] =
+            $this->arrArticlesCollections[PublishingStatus::PUBLISHED->value] =
                 $this->factory->createArticleAuthorCollection($this)->loadPublished($page);
     }
 

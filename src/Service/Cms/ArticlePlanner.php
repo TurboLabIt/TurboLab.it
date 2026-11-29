@@ -1,6 +1,7 @@
 <?php
 namespace App\Service\Cms;
 
+use App\Enum\PublishingStatus;
 use App\Service\Factory;
 use App\Service\Mailer;
 use App\ServiceCollection\Cms\ArticleCollection;
@@ -18,17 +19,20 @@ class ArticlePlanner
     public function __construct(protected Factory $factory, protected Mailer $mailer, protected ClockInterface $clock) {}
 
 
+    // $publishingStatus is the value the editor's status menu sent: the Sentinel checks it against the menu it offered
+    // this user, then it becomes a status (an urgent publication comes as PUBLISHED, with $publishUrgently)
     public function setPublishingStatus(ArticleEditor $article, int $publishingStatus, bool $publishUrgently) : static
     {
         $sentinel = $this->factory->createArticleSentinel($article);
         $sentinel->enforceCanSetPublishingStatusTo($publishingStatus);
 
-        $publishedAt = $article->getPublishedAt();
+        $status         = PublishingStatus::fromInput($publishingStatus);
+        $publishedAt    = $article->getPublishedAt();
 
         //
         if(
             !empty($publishedAt) && $publishedAt > $this->clock->now() &&
-            in_array($publishingStatus, ArticleEditor::PUBLISHING_STATUSES_VISIBLE)
+            in_array($status, PublishingStatus::VISIBLE, true)
         ) {
             return $this->publishOnDate($article, $publishedAt);
         }
@@ -43,28 +47,28 @@ class ArticlePlanner
         if( $article->isNews() ) {
 
             // this is an "urgent" news publication
-            if( $publishingStatus === ArticleEditor::PUBLISHING_STATUS_PUBLISHED && $publishUrgently ) {
+            if( $status === PublishingStatus::PUBLISHED && $publishUrgently ) {
                 return $this->publishOnDate($article, $this->clock->now());
             }
 
             // this is a "regular" news publication
-            if( $publishingStatus === ArticleEditor::PUBLISHING_STATUS_PUBLISHED ) {
+            if( $status === PublishingStatus::PUBLISHED ) {
                 return $this->publishOnDate($article, $this->findNewsPacedDate($article));
             }
 
             // this is a staff member marking the news as "done" --> override and publish (no review)
             if(
                 $sentinel->getCurrentUser()->isEditor() &&
-                $publishingStatus === ArticleEditor::PUBLISHING_STATUS_READY_FOR_REVIEW
+                $status === PublishingStatus::READY_FOR_REVIEW
             ) {
                 return $this->publishOnDate($article, $this->findNewsPacedDate($article));
             }
         }
 
         //
-        if( $publishingStatus !== ArticleEditor::PUBLISHING_STATUS_PUBLISHED ) {
+        if( $status !== PublishingStatus::PUBLISHED ) {
 
-            $article->setPublishingStatus($publishingStatus);
+            $article->setPublishingStatus($status);
             return $this;
         }
 
@@ -80,7 +84,7 @@ class ArticlePlanner
     protected function publishOnDate(ArticleEditor $article, DateTimeImmutable $publishingDate) : static
     {
         $article
-            ->setPublishingStatus(ArticleEditor::PUBLISHING_STATUS_PUBLISHED)
+            ->setPublishingStatus(PublishingStatus::PUBLISHED)
             ->setPublishedAt($publishingDate);
 
         $this->mailer->buildArticlePublished($article, $this->factory->getCurrentUser() );

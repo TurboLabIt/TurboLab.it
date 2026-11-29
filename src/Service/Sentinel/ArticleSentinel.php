@@ -1,6 +1,7 @@
 <?php
 namespace App\Service\Sentinel;
 
+use App\Enum\PublishingStatus;
 use App\Service\Cms\Article;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 
@@ -21,7 +22,7 @@ class ArticleSentinel extends BaseSentinel
     {
         $article ??= $this->article;
         return
-            in_array($article->getPublishingStatus(), Article::PUBLISHING_STATUSES_LISTABLE) ||
+            in_array($article->getPublishingStatus(), PublishingStatus::LISTABLE, true) ||
             $this->canView($article);
     }
 
@@ -59,17 +60,19 @@ class ArticleSentinel extends BaseSentinel
     }
 
 
+    // the choices of the editor's status menu, as its JavaScript compares them (TLI_EDITOR_AVAILABLE_PUBLISHING_STATUSES):
+    // the values of the statuses, and the urgent publication for the admins
     public function getAvailablePublishingStatuses(?Article $article = null) : array
     {
         $article        ??= $this->article;
         $currentUser    = $this->getCurrentUser();
 
         if( $currentUser->isAdmin() ) {
-            return array_merge(Article::PUBLISHING_STATUSES, [Article::PUBLISHING_ACTION_PUBLISH_URGENTLY]);
+            return array_merge(array_column(PublishingStatus::cases(), 'value'), [Article::PUBLISHING_ACTION_PUBLISH_URGENTLY]);
         }
 
         if( $this->canEdit($article) ) {
-            return Article::PUBLISHING_STATUSES_AUTHOR_SETTABLE;
+            return array_column(PublishingStatus::AUTHOR_SETTABLE, 'value');
         }
 
         return [];

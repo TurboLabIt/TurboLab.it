@@ -2,23 +2,22 @@
 namespace App\Trait;
 
 use App\Entity\PhpBB\Topic;
-use App\Exception\InvalidEnumException;
-use App\Service\Cms\Article;
+use App\Enum\CommentsTopicNeedsUpdate;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 
 
 trait CommentsTopicableEntityTrait
 {
-    use CommentsTopicStatusesTrait;
-
-
     #[ORM\ManyToOne(inversedBy: 'articles')]
     #[ORM\JoinColumn(name: 'comments_topic_id', referencedColumnName: 'topic_id')]
     protected ?Topic $commentsTopic = null;
 
-    #[ORM\Column(type: Types::SMALLINT, options: ["unsigned" => true, "default" => Article::COMMENTS_TOPIC_NEEDS_UPDATE_NO])]
-    protected ?int $commentsTopicNeedsUpdate = Article::COMMENTS_TOPIC_NEEDS_UPDATE_NO;
+    #[ORM\Column(
+        type: Types::SMALLINT, enumType: CommentsTopicNeedsUpdate::class,
+        options: ["unsigned" => true, "default" => CommentsTopicNeedsUpdate::NO->value]
+    )]
+    protected CommentsTopicNeedsUpdate $commentsTopicNeedsUpdate = CommentsTopicNeedsUpdate::NO;
 
 
     public function getCommentsTopic() : ?Topic { return $this->commentsTopic; }
@@ -30,14 +29,10 @@ trait CommentsTopicableEntityTrait
     }
 
 
-    public function getCommentsTopicNeedsUpdate() : ?int { return $this->commentsTopicNeedsUpdate; }
+    public function getCommentsTopicNeedsUpdate() : CommentsTopicNeedsUpdate { return $this->commentsTopicNeedsUpdate; }
 
-    public function setCommentsTopicNeedsUpdate(int $commentsTopicNeedsUpdate) : static
+    public function setCommentsTopicNeedsUpdate(CommentsTopicNeedsUpdate $commentsTopicNeedsUpdate) : static
     {
-        if( !in_array($commentsTopicNeedsUpdate, static::COMMENTS_TOPIC_NEEDS_UPDATE_STATUSES ) ) {
-            throw new InvalidEnumException("Invalid value for the article comments topic update status field");
-        }
-
         $this->commentsTopicNeedsUpdate = $commentsTopicNeedsUpdate;
         return $this;
     }

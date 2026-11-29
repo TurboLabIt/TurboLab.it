@@ -7,6 +7,7 @@ use App\Service\Cms\Tag;
 use App\Service\Cms\Tag as TagService;
 use App\Entity\Cms\Article as ArticleEntity;
 use App\Entity\Cms\Tag as TagEntity;
+use App\Enum\ArticleFormat;
 use App\Service\Factory;
 use DateInvalidOperationException;
 use DateTimeImmutable;
@@ -222,6 +223,7 @@ class ArticleCollection extends BaseArticleCollection
 
         $searchParams = [];
         $filters = [];
+        // the number the request sent (SearchController), unchecked: an unknown one finds nothing
         if( $format !== null ) {
             $filters[] = "format = $format";
         }
@@ -271,7 +273,7 @@ class ArticleCollection extends BaseArticleCollection
     }
 
 
-    public function loadNewOfTheYear(null|int|array $format = null) : static
+    public function loadNewOfTheYear(null|ArticleFormat|array $format = null) : static
     {
         $articles = $this->getRepository()->findNewOfTheYear($format);
         return $this->setEntities($articles);

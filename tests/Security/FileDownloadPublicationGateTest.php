@@ -7,7 +7,7 @@ use App\Entity\Cms\ArticleAuthor;
 use App\Entity\Cms\ArticleFile;
 use App\Entity\Cms\File as FileEntity;
 use App\Entity\PhpBB\User as UserEntity;
-use App\Service\Cms\Article;
+use App\Enum\PublishingStatus;
 use App\Service\Cms\File;
 use App\Service\User;
 use App\Tests\BaseT;
@@ -117,18 +117,18 @@ class FileDownloadPublicationGateTest extends BaseT
     {
         return [
             'no article at all (orphan)'     => [[], false],
-            'draft only'                     => [[Article::PUBLISHING_STATUS_DRAFT], false],
-            'KO only'                        => [[Article::PUBLISHING_STATUS_KO], false],
-            'draft + KO'                     => [[Article::PUBLISHING_STATUS_DRAFT, Article::PUBLISHING_STATUS_KO], false],
-            'ready for review'               => [[Article::PUBLISHING_STATUS_READY_FOR_REVIEW], true],
-            'published'                      => [[Article::PUBLISHING_STATUS_PUBLISHED], true],
-            'draft + published'              => [[Article::PUBLISHING_STATUS_DRAFT, Article::PUBLISHING_STATUS_PUBLISHED], true],
+            'draft only'                     => [[PublishingStatus::DRAFT], false],
+            'KO only'                        => [[PublishingStatus::KO], false],
+            'draft + KO'                     => [[PublishingStatus::DRAFT, PublishingStatus::KO], false],
+            'ready for review'               => [[PublishingStatus::READY_FOR_REVIEW], true],
+            'published'                      => [[PublishingStatus::PUBLISHED], true],
+            'draft + published'              => [[PublishingStatus::DRAFT, PublishingStatus::PUBLISHED], true],
         ];
     }
 
 
     /**
-     * `PUBLISHING_STATUSES_VISIBLE` is [3, 5]: ReadyForReview is publicly readable by design, so a file on such
+     * `PublishingStatus::VISIBLE` is [3, 5]: ReadyForReview is publicly readable by design, so a file on such
      * an article stays downloadable. ONE visible article is enough — a file shared between a draft and a
      * published article must not be collateral damage.
      */
@@ -138,7 +138,7 @@ class FileDownloadPublicationGateTest extends BaseT
         $file = $this->buildDetachedFile($articleStatuses);
 
         $this->assertSame($expected, $file->isVisitable(),
-            "A file attached to [" . implode(', ', $articleStatuses) . "] articles: isVisitable() must be " .
+            "A file attached to [" . implode(', ', array_column($articleStatuses, 'value')) . "] articles: isVisitable() must be " .
             var_export($expected, true));
     }
 
@@ -152,10 +152,10 @@ class FileDownloadPublicationGateTest extends BaseT
     {
         $sentinel = static::getFactory()->createFileSentinel();
 
-        $this->assertFalse($sentinel->canView( $this->buildDetachedFile([Article::PUBLISHING_STATUS_DRAFT]) ),
+        $this->assertFalse($sentinel->canView( $this->buildDetachedFile([PublishingStatus::DRAFT]) ),
             "An anonymous visitor must not get past the gate on a draft's attachment");
 
-        $this->assertTrue($sentinel->canView( $this->buildDetachedFile([Article::PUBLISHING_STATUS_PUBLISHED]) ),
+        $this->assertTrue($sentinel->canView( $this->buildDetachedFile([PublishingStatus::PUBLISHED]) ),
             "An anonymous visitor must still get a published article's attachment");
     }
 
@@ -176,7 +176,7 @@ class FileDownloadPublicationGateTest extends BaseT
         $this->assertFalse($currentUser->isEditor(),
             "User " . User::ID_SYSTEM . " must NOT be staff, or this test would pass through canEdit() instead");
 
-        $file = $this->buildDetachedFile([Article::PUBLISHING_STATUS_DRAFT], authorOfArticles: true);
+        $file = $this->buildDetachedFile([PublishingStatus::DRAFT], authorOfArticles: true);
 
         $this->assertFalse($file->isVisitable(), "Precondition: the draft's attachment is not publicly visible");
         $this->assertTrue($factory->createFileSentinel($file)->canView(),
@@ -190,7 +190,7 @@ class FileDownloadPublicationGateTest extends BaseT
         static::loginAsSystem();
 
         $factory = static::getFactory();
-        $file    = $this->buildDetachedFile([Article::PUBLISHING_STATUS_DRAFT], authorOfArticles: false);
+        $file    = $this->buildDetachedFile([PublishingStatus::DRAFT], authorOfArticles: false);
 
         $this->assertFalse($factory->createFileSentinel($file)->canView(),
             "Authorship on other articles must not unlock a draft's attachment the user has no part in");

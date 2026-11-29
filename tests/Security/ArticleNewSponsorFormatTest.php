@@ -3,6 +3,7 @@ namespace App\Tests\Security;
 
 use App\Controller\BaseController;
 use App\Controller\Editor\ArticleNewController;
+use App\Enum\ArticleFormat;
 use App\Security\phpBBCookiesAuthenticator;
 use App\Service\Cms\Article;
 use App\Service\Cms\Tag;
@@ -86,8 +87,8 @@ class ArticleNewSponsorFormatTest extends BaseT
         $conn       = $this->getConnection();
 
         $this->assertSame(
-            Article::FORMAT_NEWS, (int)$conn->fetchOne("SELECT format FROM article WHERE id = ?", [$articleId]),
-            'The sponsor article was not stored as FORMAT_NEWS'
+            ArticleFormat::NEWS->value, (int)$conn->fetchOne("SELECT format FROM article WHERE id = ?", [$articleId]),
+            'The sponsor article was not stored as ArticleFormat::NEWS'
         );
 
         $this->assertSame(
@@ -123,7 +124,7 @@ class ArticleNewSponsorFormatTest extends BaseT
     {
         // same editor, same endpoint: only the sponsor pseudo-format may unlock the extended tags
         $crawler = $this->loginAndOpenTheNewArticlePage(User::ID_DEFAULT_ADMIN);
-        $this->submitNewArticle($crawler, Article::FORMAT_NEWS);
+        $this->submitNewArticle($crawler, ArticleFormat::NEWS->value);
 
         $this->assertResponseRedirects(message: 'A plain news POST of an EDITOR did not create an article');
         $articleId = $this->extractCreatedArticleId();

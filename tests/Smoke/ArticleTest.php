@@ -283,7 +283,7 @@ class ArticleTest extends BaseT
         $this->browse($url);
 
         $this->assertResponseStatusCodeSame(Response::HTTP_GONE,
-            'A PUBLISHING_STATUS_KO article doesn\'t return ' . Response::HTTP_GONE . ' URL: ##' . $url . '##'
+            'A PublishingStatus::KO article doesn\'t return ' . Response::HTTP_GONE . ' URL: ##' . $url . '##'
         );
 
         $html = static::$client->getResponse()->getContent();

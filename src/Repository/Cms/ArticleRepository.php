@@ -6,6 +6,9 @@ use App\Entity\Cms\Article;
 use App\Entity\Cms\Tag;
 use App\Entity\Cms\Visit;
 use App\Entity\PhpBB\User;
+use App\Enum\ArticleFormat;
+use App\Enum\CommentsTopicNeedsUpdate;
+use App\Enum\PublishingStatus;
 use App\Repository\BaseRepository;
 use App\Service\Cms\Paginator;
 use App\Service\Newsletter;
@@ -63,7 +66,7 @@ class ArticleRepository extends BaseRepository
 
 
     protected function getQueryBuilderCompleteWherePublishingStatus(
-        array|int $publishingStatus = Article::PUBLISHING_STATUS_PUBLISHED, bool $excludeUpcoming = true
+        array|PublishingStatus $publishingStatus = PublishingStatus::PUBLISHED, bool $excludeUpcoming = true
     ) : QueryBuilder
     {
         return $this->addWherePublishingStatus($this->getQueryBuilderComplete(), $publishingStatus, $excludeUpcoming);
@@ -71,7 +74,7 @@ class ArticleRepository extends BaseRepository
 
 
     protected function addWherePublishingStatus(
-        QueryBuilder $queryBuilder, array|int $publishingStatus = Article::PUBLISHING_STATUS_PUBLISHED,
+        QueryBuilder $queryBuilder, array|PublishingStatus $publishingStatus = PublishingStatus::PUBLISHED,
         bool $excludeUpcoming = true
     ) : QueryBuilder
     {
@@ -120,7 +123,7 @@ class ArticleRepository extends BaseRepository
             ])->fetchFirstColumn();
 
         $query =
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUSES_LISTABLE, false)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::LISTABLE, false)
                 ->andWhere('t.id NOT IN(:articleIdBySystem)')
                     ->setParameter('articleIdBySystem', $arrArticleIdBySystem)
                 ->orderBy('t.updatedAt', SortDirection::Descending);
@@ -132,12 +135,13 @@ class ArticleRepository extends BaseRepository
     public function findAllPublished() : array
     {
         return
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
                 ->getQuery()
                 ->getResult();
     }
 
 
+    // $format is the number the request sent (SearchController), unchecked: an unknown one finds nothing
     public function getLatestForLinkPicker(?int $format = null, ?int $authorId = null, int $limit = 10) : WindowPage
     {
         $qb = $this->getQueryBuilderCompleteWherePublishingStatus();
@@ -186,9 +190,8 @@ class ArticleRepository extends BaseRepository
     }
 
 
-    public function countByAuthor(User $author, ?int $publishingStatus = null) : int
+    public function countByAuthor(User $author, ?PublishingStatus $publishingStatus = null) : int
     {
-        // ⚠️ PUBLISHING_STATUS_DRAFT is 0 => don't use empty() on it
         if( $publishingStatus === null ) {
 
             return
@@ -208,7 +211,7 @@ class ArticleRepository extends BaseRepository
                 ",
                 [
                     "authorId"          => $author->getId(),
-                    "publishingStatus"  => $publishingStatus
+                    "publishingStatus"  => $publishingStatus->value
                 ]
             );
     }
@@ -228,7 +231,7 @@ class ArticleRepository extends BaseRepository
                 ",
                 [
                     "authorId"          => $author->getId(),
-                    "publishingStatus"  => Article::PUBLISHING_STATUS_PUBLISHED,
+                    "publishingStatus"  => PublishingStatus::PUBLISHED->value,
                     "months"            => $months
                 ],
                 [ "months" => ParameterType::INTEGER ]
@@ -237,7 +240,7 @@ class ArticleRepository extends BaseRepository
 
 
     public function findByAuthor(
-        User $author, ?int $page = 1, array|int $publishingStatus = Article::PUBLISHING_STATUS_PUBLISHED
+        User $author, ?int $page = 1, array|PublishingStatus $publishingStatus = PublishingStatus::PUBLISHED
     ) : ?WindowPage
     {
         // we need to extract "having at least this author" first
@@ -260,7 +263,7 @@ class ArticleRepository extends BaseRepository
     public function findDrafts(?int $page = 1) : ?WindowPage
     {
         $query =
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_DRAFT, false)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::DRAFT, false)
                 ->orderBy('t.updatedAt', SortDirection::Descending);
 
         return $this->paginate($query, $page);
@@ -284,7 +287,7 @@ class ArticleRepository extends BaseRepository
         }
 
         return
-            $this->addWherePublishingStatus($qb, Article::PUBLISHING_STATUS_DRAFT, false)
+            $this->addWherePublishingStatus($qb, PublishingStatus::DRAFT, false)
                 ->orderBy('t.views', SortDirection::Descending)
                 ->getQuery()->getResult();
     }
@@ -306,7 +309,7 @@ class ArticleRepository extends BaseRepository
         }
 
         return
-            $this->addWherePublishingStatus($qb, Article::PUBLISHING_STATUS_READY_FOR_REVIEW, false)
+            $this->addWherePublishingStatus($qb, PublishingStatus::READY_FOR_REVIEW, false)
                 ->orderBy('t.views', SortDirection::Descending)
                 ->getQuery()->getResult();
     }
@@ -331,7 +334,7 @@ class ArticleRepository extends BaseRepository
 
         // upcoming (all)
         $upcomingArticles =
-            $this->addWherePublishingStatus(clone $qb, Article::PUBLISHING_STATUS_PUBLISHED, false)
+            $this->addWherePublishingStatus(clone $qb, PublishingStatus::PUBLISHED, false)
                 ->andWhere('t.publishedAt IS NOT NULL AND t.publishedAt > CURRENT_TIMESTAMP()')
                 ->orderBy('t.publishedAt', SortDirection::Descending)
                 ->getQuery()->getResult();
@@ -387,7 +390,7 @@ class ArticleRepository extends BaseRepository
         }
 
         return
-            $this->addWherePublishingStatus($qb, Article::PUBLISHING_STATUS_KO, false)
+            $this->addWherePublishingStatus($qb, PublishingStatus::KO, false)
                 ->orderBy('t.updatedAt', SortDirection::Descending)
                 ->getQuery()->getResult();
     }
@@ -396,7 +399,7 @@ class ArticleRepository extends BaseRepository
     public function findLatestReadyForReview(?int $page = 1) : ?WindowPage
     {
         $query =
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_READY_FOR_REVIEW, false)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::READY_FOR_REVIEW, false)
                 //->andWhere('t.updatedAt >= :dateLimit')
                     //->setParameter('dateLimit', (new DateTimeImmutable())->modify('-45 days') )
                 ->orderBy('t.updatedAt', SortDirection::Ascending);
@@ -447,7 +450,7 @@ class ArticleRepository extends BaseRepository
         $highLimit  = $highLimit->setTime($highHour, $highMinute);
 
         return
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
                 //  # must be: GreaterOrEqualThan and LessThan - see https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/social-network-sharing.md
                 ->andWhere('t.publishedAt >= :lowLimit')
                     ->setParameter('lowLimit', $lowLimit)
@@ -464,7 +467,7 @@ class ArticleRepository extends BaseRepository
         $query =
             $this->getQueryBuilderCompleteWherePublishingStatus()
                 ->andWhere('t.format = :formatNews')
-                    ->setParameter('formatNews', Article::FORMAT_NEWS);
+                    ->setParameter('formatNews', ArticleFormat::NEWS);
 
         return $this->paginate($query, $page);
     }
@@ -492,7 +495,7 @@ class ArticleRepository extends BaseRepository
 
         $query =
             $this->addWherePublishingStatus($qb)
-                ->andWhere('t.format = ' . Article::FORMAT_NEWS);
+                ->andWhere('t.format = ' . ArticleFormat::NEWS->value);
 
         return new OffsetPaginator()->paginate($query, new Window(0, $num));
     }
@@ -501,7 +504,7 @@ class ArticleRepository extends BaseRepository
     public function findTopViews(?int $page = 1, ?int $maxDaysAgo = null) : ?WindowPage
     {
         $query =
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
                 ->orderBy('t.views', SortDirection::Descending);
 
         if( !empty($maxDaysAgo) ) {
@@ -518,7 +521,7 @@ class ArticleRepository extends BaseRepository
     public function findTopComments(?int $page = 1, ?int $maxDaysAgo = null) : ?WindowPage
     {
         $query =
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
                 ->andWhere("t.title NOT LIKE '" . Newsletter::TITLE . "%'")
                 ->andWhere('commentsTopic.postNum > 1')
                 ->orderBy('commentsTopic.postNum', SortDirection::Descending);
@@ -576,7 +579,7 @@ class ArticleRepository extends BaseRepository
                 UNION
                 ( " . str_ireplace(["##OP##", "##DIR##"], [">", "ASC"], $sqlSelect) . " )
             ", [
-                "publishingStatus"  => Article::PUBLISHING_STATUS_PUBLISHED,
+                "publishingStatus"  => PublishingStatus::PUBLISHED->value,
                 "articleDate"       => $article->getPublishedAt()->format('Y-m-d H:i:s'),
                 "articleId"         => $article->getId(),
             ]);
@@ -603,7 +606,7 @@ class ArticleRepository extends BaseRepository
             $sqlQuery = "
                 SELECT id FROM ". $this->getTableName() . "
                 WHERE
-                    publishing_status = " . Article::PUBLISHING_STATUS_PUBLISHED . "
+                    publishing_status = " . PublishingStatus::PUBLISHED->value . "
                 ORDER BY
                     RAND() LIMIT 1
             ";
@@ -619,15 +622,15 @@ class ArticleRepository extends BaseRepository
 
         $sqlQueryTemplate = "
             (SELECT id FROM ". $this->getTableName() . " WHERE
-                publishing_status = " . Article::PUBLISHING_STATUS_PUBLISHED . " AND
+                publishing_status = " . PublishingStatus::PUBLISHED->value . " AND
                 format = ##FORMAT## ORDER BY RAND() LIMIT ##NUM##)
         ";
 
         $arrParams = [[
-            "##FORMAT##"=> Article::FORMAT_ARTICLE,
+            "##FORMAT##"=> ArticleFormat::ARTICLE->value,
             "##NUM##"   => (int)ceil( $num / 2 )
         ],[
-            "##FORMAT##"=> Article::FORMAT_NEWS,
+            "##FORMAT##"=> ArticleFormat::NEWS->value,
             "##NUM##"   => (int)floor( $num / 2 )
         ]];
 
@@ -658,7 +661,7 @@ class ArticleRepository extends BaseRepository
     {
         $sqlQueryTemplate = "
             (SELECT id FROM ". $this->getTableName() . " WHERE
-                publishing_status = " . Article::PUBLISHING_STATUS_PUBLISHED . " AND
+                publishing_status = " . PublishingStatus::PUBLISHED->value . " AND
                 published_at IS NOT NULL
                 ORDER BY published_at ##DIRECTION## LIMIT 1)
         ";
@@ -694,7 +697,7 @@ class ArticleRepository extends BaseRepository
 
 
     /**
-     * Returns ['YYYY-MM-DD' => int] — count of articles in PUBLISHING_STATUS_PUBLISHED whose
+     * Returns ['YYYY-MM-DD' => int] — count of articles in PublishingStatus::PUBLISHED whose
      * `published_at` falls on each day in the inclusive range.
      */
     public function getPublishedByDay(\DateTimeInterface $start, \DateTimeInterface $end) : array
@@ -706,7 +709,7 @@ class ArticleRepository extends BaseRepository
             FROM " . $this->getTableName() . "
             WHERE
                 article.published_at BETWEEN :start AND :end AND
-                article.publishing_status = " . Article::PUBLISHING_STATUS_PUBLISHED . "
+                article.publishing_status = " . PublishingStatus::PUBLISHED->value . "
             GROUP BY day
         ";
 
@@ -724,7 +727,7 @@ class ArticleRepository extends BaseRepository
     public function getByPublishedDateInterval(DateTimeImmutable $startDate, DateTimeImmutable $endDate) : array
     {
         return
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
                 ->andWhere('t.publishedAt >= :lowLimit')
                     ->setParameter('lowLimit', $startDate)
                 ->andWhere('t.publishedAt < :highLimit')
@@ -760,7 +763,7 @@ class ArticleRepository extends BaseRepository
             SELECT id, MATCH(title) AGAINST(:termToSearch IN BOOLEAN MODE) AS ranking FROM " . $this->getTableName() . "
             WHERE
                 MATCH(title) AGAINST(:termToSearch IN BOOLEAN MODE) AND
-                publishing_status = " . Article::PUBLISHING_STATUS_PUBLISHED . "
+                publishing_status = " . PublishingStatus::PUBLISHED->value . "
             LIMIT 50
         ";
 
@@ -795,7 +798,7 @@ class ArticleRepository extends BaseRepository
     public function findPeriodicUpdateList(?int $page = 1) : ?WindowPage
     {
         $query =
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false);
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false);
 
         $orX = $query->expr()->orX();
 
@@ -811,7 +814,7 @@ class ArticleRepository extends BaseRepository
         $query
             ->andWhere($orX)
             ->andWhere($query->expr()->notLike('t.title', $query->expr()->literal("%$currentYear%")))
-            ->andWhere('t.format = ' . Article::FORMAT_ARTICLE)
+            ->andWhere('t.format = ' . ArticleFormat::ARTICLE->value)
             ->andWhere('t.excludedFromPeriodicUpdateList = false')
             ->orderBy('t.views', SortDirection::Descending);
 
@@ -827,7 +830,7 @@ class ArticleRepository extends BaseRepository
         $latestLtsYY = ($year - ($year % 2)) % 100;
 
         $query =
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
                 ->andWhere('t.title LIKE :ubuntu')
                     ->setParameter('ubuntu', '%ubuntu%');
 
@@ -843,7 +846,7 @@ class ArticleRepository extends BaseRepository
 
         $query
             ->andWhere($orX)
-            ->andWhere('t.format = ' . Article::FORMAT_ARTICLE)
+            ->andWhere('t.format = ' . ArticleFormat::ARTICLE->value)
             ->andWhere('t.excludedFromPeriodicUpdateList = false')
             ->orderBy('t.views', SortDirection::Descending);
 
@@ -854,8 +857,8 @@ class ArticleRepository extends BaseRepository
     public function findForScheduling() : array
     {
         return
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
-                ->andWhere('t.format = ' . Article::FORMAT_ARTICLE)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
+                ->andWhere('t.format = ' . ArticleFormat::ARTICLE->value)
                 ->andWhere('t.publishedAt >= :lowLimit')
                     ->setParameter('lowLimit', now('today midnight') )
                 ->orderBy('t.publishedAt', SortDirection::Ascending)
@@ -868,8 +871,8 @@ class ArticleRepository extends BaseRepository
     public function findAllNewsScheduledFrom(DateTimeImmutable $from, ?int $excludeArticleId = null) : array
     {
         $qb =
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
-                ->andWhere('t.format = ' . Article::FORMAT_NEWS)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
+                ->andWhere('t.format = ' . ArticleFormat::NEWS->value)
                 ->andWhere('t.publishedAt >= :from')
                     ->setParameter('from', $from)
                 ->orderBy('t.publishedAt', SortDirection::Descending);
@@ -888,9 +891,9 @@ class ArticleRepository extends BaseRepository
         return
             $this->createQueryBuilder('t', 't.id')
                 ->andWhere('t.publishingStatus IN(:visitableStatuses)')
-                    ->setParameter('visitableStatuses', Article::PUBLISHING_STATUSES_VISIBLE)
+                    ->setParameter('visitableStatuses', PublishingStatus::VISIBLE)
                 ->andWhere('t.commentsTopic IS NOT NULL')
-                ->andWhere('t.commentsTopicNeedsUpdate = ' . Article::COMMENTS_TOPIC_NEEDS_UPDATE_YES)
+                ->andWhere('t.commentsTopicNeedsUpdate = ' . CommentsTopicNeedsUpdate::YES->value)
             ->getQuery()->getResult();
     }
 
@@ -900,7 +903,7 @@ class ArticleRepository extends BaseRepository
         $dateLimit = now('-72 hours');
 
         return
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
                 ->andWhere("t.title LIKE '" . Newsletter::TITLE . "%'")
                 ->andWhere('t.publishedAt >= :dateLimit')
                     ->setParameter('dateLimit', $dateLimit)
@@ -927,13 +930,13 @@ class ArticleRepository extends BaseRepository
     }
 
 
-    public function findNewOfTheYear(null|int|array $format = null) : array
+    public function findNewOfTheYear(null|ArticleFormat|array $format = null) : array
     {
         $yearStart  = now('first day of January this year 00:00:00');
         $yearEnd    = now('last day of December this year 23:59:59');
 
         $query =
-            $this->getQueryBuilderCompleteWherePublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED, false)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
                 ->andWhere("t.title NOT LIKE '" . Newsletter::TITLE . "%'")
                 ->andWhere('t.publishedAt >= :yearStart')
                     ->setParameter('yearStart', $yearStart)

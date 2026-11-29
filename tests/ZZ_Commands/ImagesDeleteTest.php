@@ -3,6 +3,7 @@ namespace App\Tests\ZZ_Commands;
 
 use App\Command\ImagesDeleteCommand;
 use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ArticleFormat;
 use App\Repository\Cms\ImageRepository;
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\ImageEditor;
@@ -186,7 +187,7 @@ class ImagesDeleteTest extends BaseT
         $article =
             $factory->createArticleEditor()
                 ->setTitle( uniqid(self::FIXTURE_TITLE_PREFIX) )
-                ->setFormat(ArticleEditor::FORMAT_ARTICLE)
+                ->setFormat(ArticleFormat::ARTICLE)
                 ->addAuthor($system)
                 ->addImage($image, $system)
                 ->save();

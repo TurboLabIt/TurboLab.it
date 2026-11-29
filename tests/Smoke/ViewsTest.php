@@ -1,7 +1,7 @@
 <?php
 namespace App\Tests\Smoke;
 
-use App\Service\Cms\Article;
+use App\Enum\PublishingStatus;
 use App\Service\Cms\Paginator;
 use App\Service\Views;
 use App\ServiceCollection\Cms\ArticleCollection;
@@ -38,7 +38,7 @@ class ViewsTest extends BaseT
                     SELECT COUNT(*) FROM visit WHERE visit.article_id = article.id AND visit.updated_at >= article.published_at
                 ) * 1440 / GREATEST(TIMESTAMPDIFF(MINUTE, published_at, NOW()), 1440) DESC, published_at DESC, id DESC
             ", [
-                'published' => Article::PUBLISHING_STATUS_PUBLISHED,
+                'published' => PublishingStatus::PUBLISHED->value,
                 'daysAgo'   => new DateTimeImmutable("-$maxDaysAgo days")->format('Y-m-d H:i:s')
             ]);
 

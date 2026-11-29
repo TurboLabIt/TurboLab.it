@@ -3,6 +3,8 @@ namespace App\Service;
 
 use App\Entity\NewsletterExpiringWarn;
 use App\Entity\NewsletterOpener;
+use App\Enum\ArticleFormat;
+use App\Enum\PublishingStatus;
 use App\Repository\NewsletterExpiringWarnRepository;
 use App\Repository\NewsletterOpenerRepository;
 use App\Service\Cms\Article;
@@ -311,7 +313,7 @@ class Newsletter extends Mailer
                 ->setTitle($articleTitle)
                 ->addAuthor($this->userSystem)
                 ->addTag($this->tagNewsletterTli, $this->userSystem)
-                ->setFormat(Article::FORMAT_ARTICLE)
+                ->setFormat(ArticleFormat::ARTICLE)
                 ->setBody($articleBody)
                 ->setPublishedAt(
                     now()
@@ -319,7 +321,7 @@ class Newsletter extends Mailer
                         ->setTime(0, 0)
                 )
                 ->setCommentsTopic($topicComment)
-                ->setPublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED)
+                ->setPublishingStatus(PublishingStatus::PUBLISHED)
                 ->excludeFromPeriodicUpdateList()
                 ->save($persist);
 

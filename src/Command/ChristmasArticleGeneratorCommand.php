@@ -1,6 +1,8 @@
 <?php
 namespace App\Command;
 
+use App\Enum\ArticleFormat;
+use App\Enum\PublishingStatus;
 use App\Repository\PhpBB\PostRepository;
 use App\Repository\PhpBB\TopicRepository;
 use App\Repository\PhpBB\UserRepository;
@@ -90,11 +92,11 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
 
     protected function loadContent() : static
     {
-        $this->articlesNew->loadNewOfTheYear(Article::FORMAT_ARTICLE);
+        $this->articlesNew->loadNewOfTheYear(ArticleFormat::ARTICLE);
         $countArticles = $this->articlesNew->count();
         $this->fxOK("📖 $countArticles article(s) loaded");
 
-        $this->newsNew->loadNewOfTheYear(Article::FORMAT_NEWS);
+        $this->newsNew->loadNewOfTheYear(ArticleFormat::NEWS);
         $countNews = $this->newsNew->count();
         $this->fxOK("📰 $countNews news loaded");
 
@@ -206,10 +208,10 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
             ->setTitle( static::ARTICLE_TITLE . " (edizione $currentYear)" )
             ->addAuthor($this->articleAuthor)
             ->addTag($this->tagTli, $this->articleAuthor)
-            ->setFormat(Article::FORMAT_ARTICLE)
+            ->setFormat(ArticleFormat::ARTICLE)
             ->setBody($articleBody)
             ->setPublishedAt( new DateTimeImmutable("$currentYear-12-23 00:00:00") )
-            ->setPublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED)
+            ->setPublishingStatus(PublishingStatus::PUBLISHED)
             ->excludeFromPeriodicUpdateList()
             ->save( $this->isNotDryRun(true) );
 

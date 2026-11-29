@@ -3,6 +3,8 @@ namespace App\Service\Cms;
 
 use App\Entity\Cms\Article as ArticleEntity;
 use App\Entity\Cms\ArticleTag;
+use App\Enum\ArticleFormat;
+use App\Enum\PublishingStatus;
 use App\Exception\ArticleNotFoundException;
 use App\Repository\Cms\ArticleRepository;
 use App\Service\Cms\Image as ImageService;
@@ -11,10 +13,7 @@ use App\Service\Factory;
 use App\Service\HtmlProcessorBase;
 use App\Service\HtmlProcessorForDisplay;
 use App\Service\PhpBB\Topic;
-use App\Trait\ArticleFormatsTrait;
 use App\Trait\AuthorableTrait;
-use App\Trait\CommentsTopicStatusesTrait;
-use App\Trait\PublishingStatusesTrait;
 use App\Trait\VisitableServiceTrait;
 use DateTimeImmutable;
 use IntlDateFormatter;
@@ -52,8 +51,12 @@ class Article extends BaseCmsService
     const int ID_AUTHOR_GUIDE_ARTICLE_WRITE     = 46;       // 👀 https://turbolab.it/46
     const int ID_AUTHOR_GUIDE_ARTICLE_INSERT    = 3990;     // 👀 https://turbolab.it/3990
 
+    // actions of the editor's menus, not values: they come in the same parameter as a status or a format, never stored
+    const int PUBLISHING_ACTION_PUBLISH_URGENTLY    = 55;
+    const int FORMAT_ACTION_SPONSOR                 = 22;
 
-    use AuthorableTrait, PublishingStatusesTrait, ArticleFormatsTrait, CommentsTopicStatusesTrait, VisitableServiceTrait;
+
+    use AuthorableTrait, VisitableServiceTrait;
 
     //<editor-fold defaultstate="collapsed" desc="*** 🍹 Class properties ***">
     #[\Override]
@@ -120,20 +123,20 @@ class Article extends BaseCmsService
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="*** 🗞️ Publishing ***">
-    public function isVisitable() : bool { return in_array($this->getPublishingStatus(), static::PUBLISHING_STATUSES_VISIBLE); }
+    public function isVisitable() : bool { return in_array($this->getPublishingStatus(), PublishingStatus::VISIBLE, true); }
 
-    public function getPublishingStatus() : int { return $this->entity->getPublishingStatus(); }
+    public function getPublishingStatus() : PublishingStatus { return $this->entity->getPublishingStatus(); }
 
-    public function isDraft() : bool { return $this->entity->getPublishingStatus() === static::PUBLISHING_STATUS_DRAFT; }
+    public function isDraft() : bool { return $this->entity->getPublishingStatus() === PublishingStatus::DRAFT; }
 
-    public function isInReview() : bool { return $this->entity->getPublishingStatus() === static::PUBLISHING_STATUS_READY_FOR_REVIEW; }
+    public function isInReview() : bool { return $this->entity->getPublishingStatus() === PublishingStatus::READY_FOR_REVIEW; }
 
     public function isPublished() : bool
     {
-        return $this->entity->getPublishingStatus() === static::PUBLISHING_STATUS_PUBLISHED && !empty( $this->getPublishedAt() );
+        return $this->entity->getPublishingStatus() === PublishingStatus::PUBLISHED && !empty( $this->getPublishedAt() );
     }
 
-    public function isKo() : bool { return $this->entity->getPublishingStatus() === static::PUBLISHING_STATUS_KO; }
+    public function isKo() : bool { return $this->entity->getPublishingStatus() === PublishingStatus::KO; }
 
     public function getPublishedAt() : ?DateTimeImmutable { return $this->entity->getPublishedAt(); }
 
@@ -175,9 +178,9 @@ class Article extends BaseCmsService
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="*** 🗞️ Format ***">
-    public function isNews() : bool { return $this->entity->getFormat() == static::FORMAT_NEWS; }
+    public function isNews() : bool { return $this->entity->getFormat() === ArticleFormat::NEWS; }
 
-    public function getFormat() : ?int { return $this->entity->getFormat(); }
+    public function getFormat() : ?ArticleFormat { return $this->entity->getFormat(); }
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="*** 🐦‍🔥 Special features ***">
@@ -608,7 +611,7 @@ class Article extends BaseCmsService
     {
         return
             implode(',', array_filter([
-                $this->entity->getId(),  $this->entity->getPublishingStatus(),
+                $this->entity->getId(),  $this->entity->getPublishingStatus()->value,
                 $this->getPublishedAt()?->format('Y-m-d-H:i:s')
             ]));
     }
