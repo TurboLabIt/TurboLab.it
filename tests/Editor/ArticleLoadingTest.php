@@ -2,6 +2,7 @@
 namespace App\Tests\Editor;
 
 use App\Command\ChristmasArticleGeneratorCommand;
+use App\Entity\Cms\Article as ArticleEntity;
 use App\Entity\Cms\Badge as BadgeEntity;
 use App\Entity\Cms\TagBadge;
 use App\Enum\ArticleFormat;
@@ -14,6 +15,7 @@ use App\Service\Newsletter;
 use App\Service\User;
 use App\Tests\BaseT;
 use DateTimeImmutable;
+use Meilisearch\Bundle\SearchManagerInterface;
 use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -31,6 +33,9 @@ class ArticleLoadingTest extends BaseT
     use ClockSensitiveTrait;
 
     private const string FIXTURE_TITLE_SUFFIX = ' (tli-test-article-loading ';
+
+    // every article a test built: the search index isn't in the transaction, and takes each one as it's saved
+    private array $arrArticlesToUnindex = [];
 
 
     public function testAReusedServiceKeepsNothingOfTheArticleBefore() : void
@@ -126,6 +131,13 @@ class ArticleLoadingTest extends BaseT
             $connection->rollBack();
         }
 
+        // the ones a save reached: the rollback leaves the entity its ID
+        $arrSaved = array_filter($this->arrArticlesToUnindex, fn(ArticleEntity $entity) => $entity->getId() !== null);
+        if( !empty($arrSaved) ) {
+            static::getService(SearchManagerInterface::class)->remove( array_values($arrSaved) );
+        }
+
+        $this->arrArticlesToUnindex = [];
         parent::tearDown();
     }
 
@@ -216,6 +228,8 @@ class ArticleLoadingTest extends BaseT
             $article->addTag( static::getTag($tagId), static::getUser() );
         }
 
+        // before the save: the index takes it then, and the test may stop right after
+        $this->arrArticlesToUnindex[] = $article->getEntity();
         return $article;
     }
     //</editor-fold>
