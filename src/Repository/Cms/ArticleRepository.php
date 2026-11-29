@@ -106,6 +106,17 @@ class ArticleRepository extends BaseRepository
         $window = Window::fromPageNumberAndSize($page ?: 1, $this->itemsPerPage);
         return new OffsetPaginator()->paginate($queryBuilder, $window);
     }
+
+
+    /**
+     * The first article of a query from getQueryBuilderComplete(), with all its authors and tags: a setMaxResults(1)
+     * would limit the rows its joins multiply each article into, and the article would come with those of the first
+     * row only. A caller that adds an author or a tag to it and saves would then insert one it already has
+     */
+    protected function findFirst(QueryBuilder $queryBuilder) : ?Article
+    {
+        return array_first( new OffsetPaginator()->paginate($queryBuilder, new Window(0, 1))->getItems() );
+    }
     //</editor-fold>
 
 
@@ -903,13 +914,13 @@ class ArticleRepository extends BaseRepository
         $dateLimit = now('-72 hours');
 
         return
-            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
-                ->andWhere("t.title LIKE '" . Newsletter::TITLE . "%'")
-                ->andWhere('t.publishedAt >= :dateLimit')
-                    ->setParameter('dateLimit', $dateLimit)
-                ->orderBy('t.publishedAt', SortDirection::Descending)
-                ->setMaxResults(1)
-                ->getQuery()->getOneOrNullResult();
+            $this->findFirst(
+                $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
+                    ->andWhere("t.title LIKE '" . Newsletter::TITLE . "%'")
+                    ->andWhere('t.publishedAt >= :dateLimit')
+                        ->setParameter('dateLimit', $dateLimit)
+                    ->orderBy('t.publishedAt', SortDirection::Descending)
+            );
     }
 
 
@@ -919,14 +930,14 @@ class ArticleRepository extends BaseRepository
         $yearEnd        = now('last day of December this year 23:59:59');
 
         return
-            $this->getQueryBuilderComplete()
-                ->andWhere("t.title LIKE '" . ChristmasArticleGeneratorCommand::ARTICLE_TITLE . "%'")
-                ->andWhere('t.publishedAt >= :decemberStart')
-                    ->setParameter('decemberStart', $decemberStart)
-                ->andWhere('t.publishedAt <= :yearEnd')
-                    ->setParameter('yearEnd', $yearEnd)
-                ->setMaxResults(1)
-                ->getQuery()->getOneOrNullResult();
+            $this->findFirst(
+                $this->getQueryBuilderComplete()
+                    ->andWhere("t.title LIKE '" . ChristmasArticleGeneratorCommand::ARTICLE_TITLE . "%'")
+                    ->andWhere('t.publishedAt >= :decemberStart')
+                        ->setParameter('decemberStart', $decemberStart)
+                    ->andWhere('t.publishedAt <= :yearEnd')
+                        ->setParameter('yearEnd', $yearEnd)
+            );
     }
 
 

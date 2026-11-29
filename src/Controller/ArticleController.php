@@ -92,10 +92,6 @@ class ArticleController extends BaseController
                 'activeMenu'            => $article->getActiveMenu(),
                 'FrontendHelper'        => $this->frontendHelper,
                 'CurrentUser'           => $this->getCurrentUser(),
-                'ArticleFormats'        => [
-                    ArticleFormat::ARTICLE->value   => 'Articolo, guida, recensione',
-                    ArticleFormat::NEWS->value      => 'Notizia, segnalazione'
-                ],
                 'Article'               => $article,
                 'AuthorGuideInsert'     => $authorGuideInsert,
                 'FileFormats'           => $isEditable ? $this->factory->createFileCollection()->getFormats() : null,

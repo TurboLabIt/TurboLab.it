@@ -84,8 +84,8 @@ class Article extends BaseCmsService
         $this->htmlProcessor = new HtmlProcessorForDisplay($this->factory);
 
         foreach([
-                'arrTags', 'arrAuthors', 'arrFiles', 'arrAuthors',
-                'spotlight', 'commentsTopic', 'articleBodyForDisplay', 'arrImages'
+                'arrTags', 'arrAuthors', 'arrFiles', 'arrBadges',
+                'spotlight', 'commentsTopic', 'articleBodyForDisplay', 'arrImages', 'arrImagesInUse'
             ] as $property) {
             $this->$property = null;
         }
@@ -598,8 +598,9 @@ class Article extends BaseCmsService
                 continue;
             }
 
-            $arrBadges = $tag->getBadges();
-            $this->arrBadges = array_merge($this->arrBadges, $arrBadges);
+            // both lists are keyed by the badge ID: array_merge() would renumber them and list twice a badge that the
+            // article and one of its tags (or two of its tags) carry, while + keeps the first and adds only new ones
+            $this->arrBadges += $tag->getBadges();
         }
 
         return $this->arrBadges;
