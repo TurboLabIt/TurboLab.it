@@ -11,6 +11,7 @@ use App\Service\User;
 use Error;
 use Exception;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\HttpFoundation\Exception\RequestExceptionInterface;
 use Symfony\Component\Security\Core\Exception\AccessDeniedException;
 use Symfony\Component\Security\Csrf\CsrfToken;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
@@ -217,6 +218,12 @@ abstract class BaseController extends AbstractController
         } elseif($ex instanceof AccessDeniedException) {
 
             $statusCode = $ex->getCode();
+
+        } elseif( $ex instanceof RequestExceptionInterface ) {
+
+            // a request Symfony itself refuses to read (a list where one value was due, a suspicious host...): the
+            // client's mistake, as HttpKernel answers it when nobody catches it
+            $statusCode = Response::HTTP_BAD_REQUEST;
 
         } else {
 

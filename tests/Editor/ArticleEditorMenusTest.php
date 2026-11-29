@@ -1,0 +1,354 @@
+<?php
+namespace App\Tests\Editor;
+
+use App\Enum\ArticleFormat;
+use App\Enum\PublishingStatus;
+use App\Security\phpBBCookiesAuthenticator;
+use App\Service\Cms\Article;
+use App\Service\User;
+use App\Tests\BaseT;
+use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\HttpFoundation\Response;
+
+
+/**
+ * The editor's format and publishing-status menus, through HTTP as their JavaScript calls them (format.js,
+ * publishing-status.js, article-edit-publishable.js): the choices the status menu gets with the article page, what a
+ * change answers (StatusBar shows the message, ArticleMeta.update() reads the rest of the JSON), and the refusals: 403
+ * for what the user may not do, 400 for a request the menus never send. The planner and the Sentinel behind them have
+ * their own tests (ArticlePlannerTest, CommentsTopicModerationBypassTest...).
+ *
+ * The article is a draft of the tester, a plain registered user, created for each test and deleted after it. Nothing
+ * here publishes: no e-mail goes out, no comments topic is opened. Logged in through forged phpBB cookies, as in
+ * StaffNoAdsTest: a KernelBrowser login doesn't reach the stateless firewall
+ */
+class ArticleEditorMenusTest extends BaseT
+{
+    private const string FIXTURE_TITLE_PREFIX       = 'tli-test-editor-menus-';
+    private const string FAKE_PHPBB_RAW_KEY_PREFIX  = 'tli-test-editor-menus-';
+
+    // what ArticleMeta.update() reads, besides the "message" of the status bar
+    private const array JSON_KEYS = ['message', 'path', 'title', 'strip', 'views', 'commentsNum', 'files', 'tags', 'bios'];
+
+    private array $arrArticleIds    = [];
+    private array $arrForgedUserIds = [];
+
+
+    public static function statusMenuProvider() : array
+    {
+        return [
+            // a founder: every status, and the urgent publication
+            'admin'     => [User::ID_DEFAULT_ADMIN, [0, 3, 5, 7, Article::PUBLISHING_ACTION_PUBLISH_URGENTLY]],
+            // the article's author: draft, ready
+            'author'    => [User::ID_TESTER, [0, 3]]
+        ];
+    }
+
+
+    #[DataProvider('statusMenuProvider')]
+    public function testTheStatusMenuOffersWhatTheSentinelAllows(int $userId, array $arrExpectedStatuses) : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies($userId);
+
+        $url = static::getFactory()->createArticle()->load($articleId)->getUrl();
+        static::$client->request('GET', $url);
+        $html = (string)static::$client->getResponse()->getContent();
+
+        // a draft answers 503, and shows the editor to whoever may edit it
+        $this->assertSame(Response::HTTP_SERVICE_UNAVAILABLE, static::$client->getResponse()->getStatusCode());
+
+        $this->assertMatchesRegularExpression(
+            '/window\.TLI_EDITOR_AVAILABLE_PUBLISHING_STATUSES = (\[[0-9,]*\]);/', $html,
+            "The status menu's choices are not on the page of user $userId: not logged in, or not the editor"
+        );
+
+        preg_match('/window\.TLI_EDITOR_AVAILABLE_PUBLISHING_STATUSES = (\[[0-9,]*\]);/', $html, $arrMatches);
+        $this->assertSame($arrExpectedStatuses, json_decode($arrMatches[1], true, 2, JSON_THROW_ON_ERROR));
+    }
+
+
+    public function testTheAuthorChangesTheFormat() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+
+        $json = $this->postOk( $this->changeFormatUrl($articleId, ArticleFormat::NEWS->value) );
+        $this->assertStringStartsWith("✅ OK! Formato editoriale modificato correttamente.", $json['message']);
+        $this->assertSame(ArticleFormat::NEWS->value, $this->storedValue($articleId, 'format'));
+
+        $json = $this->postOk( $this->changeFormatUrl($articleId, ArticleFormat::NEWS->value) );
+        $this->assertStringStartsWith(
+            "✅ OK! Il formato editoriale è già quello desiderato. Nessuna modifica necessaria", $json['message']
+        );
+    }
+
+
+    public static function noFormatProvider() : array { return [[0], [7], [9]]; }
+
+
+    #[DataProvider('noFormatProvider')]
+    public function testANumberThatIsNoFormatIsTheClientsMistake(int $format) : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+
+        static::$client->request('POST', $this->changeFormatUrl($articleId, $format));
+
+        $this->assertTextResponse(Response::HTTP_BAD_REQUEST, "🚨 Invalid format for the article");
+        $this->assertSame(ArticleFormat::ARTICLE->value, $this->storedValue($articleId, 'format'));
+    }
+
+
+    public static function settableStatusProvider() : array
+    {
+        return [
+            // the "ready" link and the menu of an author: ready for review
+            'author, ready'     => [User::ID_TESTER, PublishingStatus::READY_FOR_REVIEW->value],
+            // an admin blocks it
+            'admin, blocked'    => [User::ID_DEFAULT_ADMIN, PublishingStatus::KO->value]
+        ];
+    }
+
+
+    #[DataProvider('settableStatusProvider')]
+    public function testTheMenuSetsAStatus(int $userId, int $status) : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies($userId);
+
+        $json = $this->postOk( $this->setPublishingStatusUrl($articleId), ['status' => $status] );
+        $this->assertStringStartsWith("✅ OK! Stato di pubblicazione modificato correttamente", $json['message']);
+        $this->assertSame($status, $this->storedValue($articleId, 'publishing_status'));
+    }
+
+
+    public static function statusNotOfferedProvider() : array
+    {
+        return [
+            'admin, no status'          => [User::ID_DEFAULT_ADMIN, 9],
+            'author, publish'           => [User::ID_TESTER, PublishingStatus::PUBLISHED->value],
+            'author, block'             => [User::ID_TESTER, PublishingStatus::KO->value],
+            'author, publish urgently'  => [User::ID_TESTER, Article::PUBLISHING_ACTION_PUBLISH_URGENTLY]
+        ];
+    }
+
+
+    #[DataProvider('statusNotOfferedProvider')]
+    public function testAStatusTheMenuDoesNotOfferIsForbidden(int $userId, int $status) : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies($userId);
+
+        static::$client->request('POST', $this->setPublishingStatusUrl($articleId), ['status' => $status]);
+
+        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 You're not authorized to set this status on this article");
+        $this->assertSame(PublishingStatus::DRAFT->value, $this->storedValue($articleId, 'publishing_status'));
+    }
+
+
+    public static function noStatusProvider() : array
+    {
+        return [
+            'a word'    => [['status' => 'abc']],
+            'empty'     => [['status' => '']],
+            'missing'   => [[]]
+        ];
+    }
+
+
+    #[DataProvider('noStatusProvider')]
+    public function testAStatusThatIsNoNumberIsTheClientsMistake(array $arrParameters) : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+
+        static::$client->request('POST', $this->setPublishingStatusUrl($articleId), $arrParameters);
+
+        $this->assertTextResponse(Response::HTTP_BAD_REQUEST, "🚨 Stato di pubblicazione non valido.");
+        $this->assertSame(PublishingStatus::DRAFT->value, $this->storedValue($articleId, 'publishing_status'));
+    }
+
+
+    public function testAListWhereOneStatusIsDueIsTheClientsMistake() : void
+    {
+        // status[]=3: Symfony refuses to read a list as one value (a BadRequestException, a RequestExceptionInterface)
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+
+        static::$client->request('POST', $this->setPublishingStatusUrl($articleId), ['status' => [PublishingStatus::READY_FOR_REVIEW->value]]);
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, static::$client->getResponse()->getStatusCode());
+        $this->assertSame(PublishingStatus::DRAFT->value, $this->storedValue($articleId, 'publishing_status'));
+    }
+
+
+    public function testWithoutLoginTheMenusAreForbiddenWhateverTheyAsk() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+
+        // a fresh browser, no phpBB cookies: the login comes first, before the value is even read
+        static::ensureKernelShutdown();
+        static::$client = static::createClient();
+
+        foreach([
+            [$this->changeFormatUrl($articleId, ArticleFormat::NEWS->value), []],
+            [$this->changeFormatUrl($articleId, 9), []],
+            [$this->setPublishingStatusUrl($articleId), ['status' => PublishingStatus::READY_FOR_REVIEW->value]],
+            [$this->setPublishingStatusUrl($articleId), ['status' => 'abc']]
+        ] as [$url, $arrParameters]) {
+
+            static::$client->request('POST', $url, $arrParameters);
+            $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 Per accedere a questa risorsa devi eseguire login");
+        }
+
+        $this->assertSame(ArticleFormat::ARTICLE->value, $this->storedValue($articleId, 'format'));
+        $this->assertSame(PublishingStatus::DRAFT->value, $this->storedValue($articleId, 'publishing_status'));
+    }
+
+
+    //<editor-fold defaultstate="collapsed" desc="*** 🧰 requests ***">
+    private function changeFormatUrl(int $articleId, int $format) : string
+    {
+        return $this->generateUrl('app_editor_article_change-format', ['articleId' => $articleId, 'format' => $format]);
+    }
+
+
+    private function setPublishingStatusUrl(int $articleId) : string
+    {
+        return $this->generateUrl('app_editor_article_set-publishing-status', ['articleId' => $articleId]);
+    }
+
+
+    private function postOk(string $url, array $arrParameters = []) : array
+    {
+        static::$client->request('POST', $url, $arrParameters);
+        $response = static::$client->getResponse();
+
+        $this->assertSame(
+            Response::HTTP_OK, $response->getStatusCode(), "POST $url failed: " . mb_substr((string)$response->getContent(), 0, 300)
+        );
+
+        $arrJson = json_decode((string)$response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        foreach(self::JSON_KEYS as $key) {
+            $this->assertArrayHasKey($key, $arrJson, "The editor's JavaScript reads \"$key\" from the answer of $url");
+        }
+
+        return $arrJson;
+    }
+
+
+    // what StatusBar.setError() shows: the text of the answer
+    private function assertTextResponse(int $expectedStatusCode, string $expectedText) : void
+    {
+        $response = static::$client->getResponse();
+        $this->assertSame($expectedStatusCode, $response->getStatusCode(), (string)$response->getContent());
+        $this->assertSame($expectedText, $response->getContent());
+    }
+
+
+    private function storedValue(int $articleId, string $column) : int
+    {
+        return (int)$this->getConnection()->fetchOne("SELECT `$column` FROM article WHERE id = ?", [$articleId]);
+    }
+    //</editor-fold>
+
+
+    //<editor-fold defaultstate="collapsed" desc="*** 👷 Fixtures: the article, the forged phpBB login ***">
+    private function createDraftOfTheTester() : int
+    {
+        $factory = static::getFactory();
+
+        $article =
+            $factory->createArticleEditor()
+                ->setTitle( uniqid(self::FIXTURE_TITLE_PREFIX) )
+                ->setFormat(ArticleFormat::ARTICLE)
+                ->addAuthor( $factory->createUser()->load(User::ID_TESTER) )
+                ->save();
+
+        return $this->arrArticleIds[] = $article->getId();
+    }
+
+
+    /**
+     * A fresh browser authenticated as $userId. Symfony-side cookie auth (UserRepository::findOneByUserSidKey) only
+     * needs matching rows in phpbb_sessions + phpbb_sessions_keys (key_id = md5 of the raw "k" cookie)
+     */
+    private function loginWithForgedPhpBBCookies(int $userId) : void
+    {
+        static::ensureKernelShutdown();
+        static::$client = static::createClient();
+        static::$client->setServerParameter('HTTP_HOST', $_ENV["APP_SITE_DOMAIN"]);
+        static::$client->setServerParameter('HTTPS', 'https');
+
+        $conn = $this->getConnection();
+
+        $conn->executeStatement(
+            "REPLACE INTO " . $this->forumTable('sessions') . "
+                (session_id, session_user_id, session_last_visit, session_start, session_time,
+                 session_ip, session_browser, session_forwarded_for, session_page, session_autologin)
+            VALUES (?, ?, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), '127.0.0.1', 'phpunit', '', 'index.php', 1)",
+            [$this->fakeSessionId($userId), $userId]
+        );
+
+        $conn->executeStatement(
+            "REPLACE INTO " . $this->forumTable('sessions_keys') . " (key_id, user_id, last_ip, last_login)
+            VALUES (MD5(?), ?, '127.0.0.1', UNIX_TIMESTAMP())",
+            [self::FAKE_PHPBB_RAW_KEY_PREFIX . $userId, $userId]
+        );
+
+        $this->arrForgedUserIds[] = $userId;
+
+        $cookieBasename = phpBBCookiesAuthenticator::COOKIE_BASENAME_PHPBB;
+        $cookieJar      = static::$client->getCookieJar();
+        $cookieJar->set( new Cookie($cookieBasename . 'u',   (string)$userId) );
+        $cookieJar->set( new Cookie($cookieBasename . 'sid', $this->fakeSessionId($userId)) );
+        $cookieJar->set( new Cookie($cookieBasename . 'k',   self::FAKE_PHPBB_RAW_KEY_PREFIX . $userId) );
+    }
+
+
+    // any 32-char id works: the Symfony-side lookup only joins sessions + sessions_keys by exact value
+    private function fakeSessionId(int $userId) : string { return md5(self::class . $userId); }
+
+
+    #[\Override]
+    protected function tearDown() : void
+    {
+        $conn = $this->getConnection();
+
+        // junction rows (article_author...) go away via ON DELETE CASCADE; a run stopped half-way is swept by title
+        foreach($this->arrArticleIds as $articleId) {
+            $conn->executeStatement("DELETE FROM article WHERE id = ?", [$articleId]);
+        }
+
+        $conn->executeStatement("DELETE FROM article WHERE title LIKE ?", [self::FIXTURE_TITLE_PREFIX . '%']);
+
+        foreach($this->arrForgedUserIds as $userId) {
+
+            $conn->executeStatement(
+                "DELETE FROM " . $this->forumTable('sessions') . " WHERE session_id = ? AND session_user_id = ?",
+                [$this->fakeSessionId($userId), $userId]
+            );
+
+            $conn->executeStatement(
+                "DELETE FROM " . $this->forumTable('sessions_keys') . " WHERE key_id = MD5(?) AND user_id = ?",
+                [self::FAKE_PHPBB_RAW_KEY_PREFIX . $userId, $userId]
+            );
+        }
+
+        parent::tearDown();
+    }
+
+
+    private function getConnection() : Connection { return static::getEntityManager()->getConnection(); }
+
+
+    private function forumTable(string $tableName) : string
+    {
+        return $_ENV["APP_FORUM_DB_NAME"] . ".phpbb_" . $tableName;
+    }
+    //</editor-fold>
+}

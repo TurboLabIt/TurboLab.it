@@ -2,13 +2,16 @@
 namespace App\Controller\Editor;
 
 use App\Enum\ArticleFormat;
+use App\Exception\InvalidEnumException;
 use App\Service\Cms\Article;
 use App\Service\Cms\Badge;
 use App\Service\Cms\Tag;
 use App\Service\User;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use TypeError;
 
 
 class ArticleNewController extends ArticleEditBaseController
@@ -117,8 +120,14 @@ class ArticleNewController extends ArticleEditBaseController
         } else {
 
             $newArticleAuthor = $this->sentinel->getCurrentUserAsAuthor();
-            // anyone else's 22 is refused here, as any value that is no format (security-audit #42)
-            $newArticleFormat = ArticleFormat::fromInput($newArticleFormat);
+            // anyone else's 22 is refused here, as any value that is no format (security-audit #42). The form offers
+            // only its formats: another value, or one that is no number, is a hand-made request, the client's mistake
+            try {
+                $newArticleFormat = ArticleFormat::fromInput($newArticleFormat);
+
+            } catch(InvalidEnumException|TypeError $ex) {
+                throw new BadRequestHttpException("Invalid format for the article", $ex);
+            }
         }
 
 

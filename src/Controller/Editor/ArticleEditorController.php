@@ -3,6 +3,7 @@ namespace App\Controller\Editor;
 
 use App\Enum\ArticleFormat;
 use App\Enum\PublishingStatus;
+use App\Exception\InvalidEnumException;
 use App\Exception\TopicHasRepliesException;
 use App\Service\Cms\ArticleAdvisor;
 use App\Service\Cms\ArticleEditor;
@@ -12,6 +13,7 @@ use Error;
 use Exception;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
@@ -105,6 +107,11 @@ class ArticleEditorController extends ArticleEditBaseController
                     ->clearCachedArticle()
                     ->jsonOKResponse("Formato editoriale modificato correttamente.");
 
+        } catch(InvalidEnumException $ex) {
+
+            // the menu sends only the formats it lists: another number is a hand-made request, the client's mistake
+            return $this->textErrorResponse( new BadRequestHttpException($ex->getMessage(), $ex) );
+
         } catch(Exception|Error $ex) { return $this->textErrorResponse($ex); }
     }
 
@@ -116,9 +123,15 @@ class ArticleEditorController extends ArticleEditBaseController
             $this->loadArticleEditor($articleId);
 
             $previousPublishedAt    = $this->articleEditor->getPublishedAt();
-            $publishingStatus       = $this->request->request->get('status');
+            $publishingStatus       = filter_var($this->request->request->get('status'), FILTER_VALIDATE_INT);
 
-            if( $publishingStatus == ArticleEditor::PUBLISHING_ACTION_PUBLISH_URGENTLY ) {
+            // the menu sends the number of one of its choices: anything else is a hand-made request, the client's
+            // mistake. A number this user wasn't offered is the Sentinel's to refuse (403)
+            if( $publishingStatus === false ) {
+                throw new BadRequestHttpException("Stato di pubblicazione non valido.");
+            }
+
+            if( $publishingStatus === ArticleEditor::PUBLISHING_ACTION_PUBLISH_URGENTLY ) {
 
                 $publishUrgently    = true;
                 $publishingStatus   = PublishingStatus::PUBLISHED->value;

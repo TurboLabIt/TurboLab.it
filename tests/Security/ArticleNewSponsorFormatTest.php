@@ -10,8 +10,10 @@ use App\Service\Cms\Tag;
 use App\Service\User;
 use App\Tests\BaseT;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\TestWith;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
+use Symfony\Component\HttpFoundation\Response;
 
 
 class ArticleNewSponsorFormatTest extends BaseT
@@ -101,6 +103,20 @@ class ArticleNewSponsorFormatTest extends BaseT
             $conn->fetchOne("SELECT 1 FROM article_tag WHERE article_id = ? AND tag_id = ?", [$articleId, Tag::ID_SPONSOR]),
             'The sponsor article did not get the Sponsor tag'
         );
+    }
+
+
+    #[TestWith([9])]
+    #[TestWith(['abc'])]
+    public function testAValueThatIsNoFormatIsTheClientsMistake(int|string $format) : void
+    {
+        // the form offers only its formats: another value is a hand-made request, the client's mistake (400, never a
+        // server error), and nothing is written
+        $crawler = $this->loginAndOpenTheNewArticlePage(User::ID_TESTER);
+        $title   = $this->submitNewArticle($crawler, $format);
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, static::$client->getResponse()->getStatusCode());
+        $this->assertSame(0, $this->countArticlesByTitle($title));
     }
 
 
@@ -200,7 +216,7 @@ class ArticleNewSponsorFormatTest extends BaseT
      * POSTs /scrivi/salva with the CSRF token rendered on $crawler's page and the requested format,
      * bypassing the browser form (the sponsor radio may not be there at all). Returns the submitted title.
      */
-    private function submitNewArticle(Crawler $crawler, int $format) : string
+    private function submitNewArticle(Crawler $crawler, int|string $format) : string
     {
         $csrfToken = $crawler->filter('input[name="' . BaseController::CSRF_TOKEN_PARAM_NAME . '"]')->attr('value');
         $this->assertNotEmpty($csrfToken);
