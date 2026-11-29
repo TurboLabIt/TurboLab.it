@@ -1,5 +1,6 @@
 <?php
-// clear && curl --insecure -X DELETE -F "topic-id=12690" https://dev0.turbolab.it/comments-topic-delete/
+// Deletes a comments topic. Topic::delete() calls it, from loopback only; the ID travels in the query string:
+// clear && curl --insecure -X DELETE "https://dev0.turbolab.it/comments-topic-delete/?topic-id=XXXXX"
 
 const TLI_PROJECT_DIR = '/var/www/turbolab.it/';
 

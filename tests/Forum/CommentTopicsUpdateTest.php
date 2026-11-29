@@ -31,6 +31,10 @@ class CommentTopicsUpdateTest extends BaseT
     private const string FIXTURE_TITLE_PREFIX = 'tli-test-comment-topics-update-';
     private const string SPECIAL_PAGE_PATH    = 'public/special-pages/comments-topic-update.php';
 
+    // phpBB's phpbb_topics_watch.notify_status (public/forum/includes/constants.php)
+    private const int NOTIFY_YES  = 0;
+    private const int NOTIFY_NO   = 1;
+
     private ?Topic $topic = null;
     private string $commandOutput = '';
 
@@ -62,6 +66,62 @@ class CommentTopicsUpdateTest extends BaseT
             ),
             "Once its topic is updated, the article must leave the queue"
         );
+    }
+
+
+    /**
+     * The sync posts as the first author, who then watches the topic. Until 2026-11-29 every sync added one more copy
+     * of their watch row (phpbb_topics_watch has no key): 75 rows for System on the newsletter's topic
+     */
+    public function testTheFirstAuthorWatchesTheTopicWithOneRowWhateverTheSyncs() : void
+    {
+        $article = $this->createArticleWithItsTopic();
+        $topicId = $this->topic?->getId();
+        $this->assertSame([], $this->getWatchStatuses(User::ID_DEFAULT_ADMIN, $topicId), "A new topic has no watcher yet");
+
+        foreach([1, 2, 3] as $sync) {
+
+            if( $sync > 1 ) {
+                // saved with a new title, as by an author: back in the queue
+                $article->setTitle( uniqid(self::FIXTURE_TITLE_PREFIX) )->save();
+            }
+
+            $this->runTheCommand();
+
+            // the topic follows the title: this sync went through submit_post()
+            $this->assertSame(
+                Topic::encodeTextAsTitle( Topic::buildCommentsTitle( $article->getTitle() ) ),
+                $this->getFirstPost($topicId)['topic_title'], "Sync #$sync must rewrite the topic\n" . $this->commandOutput
+            );
+
+            $this->assertSame([self::NOTIFY_YES], $this->getWatchStatuses(User::ID_DEFAULT_ADMIN, $topicId),
+                "After sync #$sync, the first author must watch the topic, with one row\n" . $this->commandOutput);
+        }
+    }
+
+
+    /**
+     * EmailBounceManager stops the notifications of an address that bounces by setting its watches to NOTIFY_NO
+     * (UserRepository::updateSubscriptions()), until the user views the topic again. A NOTIFY_YES copy added by the
+     * sync would start them again
+     */
+    public function testASyncLeavesAStoppedWatchStopped() : void
+    {
+        $article = $this->createArticleWithItsTopic();
+        $topicId = $this->topic?->getId();
+
+        $this->getConnection()->executeStatement(
+            "INSERT INTO " . $this->getWatchTable() . " (topic_id, user_id, notify_status) VALUES (?, ?, ?)",
+            [$topicId, User::ID_DEFAULT_ADMIN, self::NOTIFY_NO]
+        );
+
+        $this->runTheCommand();
+
+        $this->assertStringContainsString($article->getUrl(), $this->getFirstPost($topicId)['post_text'],
+            "The sync must rewrite the mirror post\n" . $this->commandOutput);
+
+        $this->assertSame([self::NOTIFY_NO], $this->getWatchStatuses(User::ID_DEFAULT_ADMIN, $topicId),
+            "The sync must leave the author's stopped watch as it is, and add none\n" . $this->commandOutput);
     }
 
 
@@ -148,6 +208,22 @@ class CommentTopicsUpdateTest extends BaseT
         $this->assertIsArray($arrPost, "Topic $topicId or its first post is missing");
         return $arrPost;
     }
+
+
+    // one notify_status per row: the table has no key, so a copy shows as a second value
+    private function getWatchStatuses(int $userId, ?int $topicId) : array
+    {
+        return
+            array_map(intval(...),
+                $this->getConnection()->fetchFirstColumn(
+                    "SELECT notify_status FROM " . $this->getWatchTable() . " WHERE user_id = ? AND topic_id = ?",
+                    [$userId, $topicId]
+                )
+            );
+    }
+
+
+    private function getWatchTable() : string { return $_ENV["APP_FORUM_DB_NAME"] . '.phpbb_topics_watch'; }
 
 
     private function getConnection() : Connection { return static::getEntityManager()->getConnection(); }
