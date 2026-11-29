@@ -6,9 +6,8 @@ use App\Service\User;
 use App\ServiceCollection\Cms\ArticleCollection;
 use App\ServiceCollection\PhpBB\TopicCollection;
 use Symfony\Component\Console\Attribute\AsCommand;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\Console\Helper\Table;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Mailer\Exception\TransportException;
@@ -29,6 +28,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
     #[\Override]
     protected bool $allowDryRunOpt          = true;
     protected int $pauseBetweenSends        = 2;
+    protected bool $useLocalSmtp            = false;
 
     protected Newsletter $mailer;
 
@@ -46,25 +46,15 @@ class NewsletterSendCommand extends AbstractBaseCommand
     }
 
 
-    #[\Override]
-    protected function configure() : void
+    public function __invoke(
+        OutputInterface $output,
+        #[Option(name: self::CLI_OPT_REAL_RECIPIENTS)] bool $realRecipients = false,
+        #[Option('Change the DSN to smtp://localhost', self::CLI_OPT_USE_LOCAL_SMTP)] bool $useLocalSmtp = false
+    ) : int
     {
-        parent::configure();
-        $this->addOption(static::CLI_OPT_REAL_RECIPIENTS, null, InputOption::VALUE_NONE);
-        $this->addOption(
-            static::CLI_OPT_USE_LOCAL_SMTP, null, InputOption::VALUE_NONE,
-            'Change the DSN to smtp://localhost'
-        );
-    }
-
-
-    #[\Override]
-    protected function execute(InputInterface $input, OutputInterface $output) : int
-    {
-        parent::execute($input, $output);
+        $this->useLocalSmtp = $useLocalSmtp;
 
         $this->fxTitle("📬 Loading the recipients...");
-        $realRecipients = $this->getCliOption(static::CLI_OPT_REAL_RECIPIENTS);
         if( $realRecipients && $this->isSendingMessageAllowed(true) && $this->isNotProd() ) {
             $this->endWithError("Cannot use real recipients with hot emails in non-prod environment!");
         }
@@ -161,7 +151,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
 
         $this
             ->fxTitle("Generating the article on the website...")
-            ->prepareWebArticle();
+            ->prepareWebArticle($realRecipients);
 
 
         $this->fxTitle("Processing every recipient...");
@@ -195,7 +185,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
     }
 
 
-    protected function prepareWebArticle() : static
+    protected function prepareWebArticle(bool $realRecipients) : static
     {
         $existingArticle = $this->newsletter->loadExistingWebArticle();
         if( !empty( $existingArticle->getId() ) ) {
@@ -210,7 +200,6 @@ class NewsletterSendCommand extends AbstractBaseCommand
             $this->newsletter->setAddTimestampToWebArticle();
         }
 
-        $realRecipients = $this->getCliOption(static::CLI_OPT_REAL_RECIPIENTS);
         $sendingInProd  = $this->isProd() && $realRecipients && $this->isSendingMessageAllowed();
         $persistArticle = $this->isNotDryRun() && ( $sendingInProd || $this->isNotProd() );
 
@@ -225,7 +214,7 @@ class NewsletterSendCommand extends AbstractBaseCommand
 
     protected function sendOne(int $key, User $user) : void
     {
-        if( $this->getCliOption(static::CLI_OPT_USE_LOCAL_SMTP) ) {
+        if( $this->useLocalSmtp ) {
 
             $this->newsletter->useLocalSmtpOnce();
 

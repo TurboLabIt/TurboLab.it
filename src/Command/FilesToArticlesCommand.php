@@ -13,7 +13,6 @@ use App\Trait\CommandTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Helper\Table;
-use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
@@ -48,11 +47,8 @@ class FilesToArticlesCommand extends AbstractBaseCommand
     }
 
 
-    #[\Override]
-    protected function execute(InputInterface $input, OutputInterface $output) : int
+    public function __invoke(OutputInterface $output) : int
     {
-        parent::execute($input, $output);
-
         $this->loadAllArticles($this->articles);
 
         $this->fxTitle("🔬 Scanning each article text to determine which files it actually uses....");

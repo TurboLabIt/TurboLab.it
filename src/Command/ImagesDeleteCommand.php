@@ -6,7 +6,6 @@ use App\Service\Cms\ImageEditor;
 use App\ServiceCollection\Cms\ImageEditorCollection;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Helper\Table;
-use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 
@@ -27,11 +26,8 @@ class ImagesDeleteCommand extends AbstractBaseCommand
     }
 
 
-    #[\Override]
-    protected function execute(InputInterface $input, OutputInterface $output) : int
+    public function __invoke(OutputInterface $output) : int
     {
-        parent::execute($input, $output);
-
         $this->fxTitle("📅 Dating the new orphans, undating the images back in an article...");
         if( $this->isNotDryRun() ) {
 

@@ -6,8 +6,6 @@ use App\Service\Factory;
 use App\ServiceCollection\Cms\TagCollection;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\OutputInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 
 
@@ -58,11 +56,8 @@ class TagAggregatorCommand extends AbstractBaseCommand
     }
 
 
-    #[\Override]
-    protected function execute(InputInterface $input, OutputInterface $output) : int
+    public function __invoke() : int
     {
-        parent::execute($input, $output);
-
         $this
             ->fxTitle('Loading tags...')
             ->tags->loadAll();

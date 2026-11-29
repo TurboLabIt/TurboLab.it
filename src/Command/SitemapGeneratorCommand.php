@@ -14,14 +14,14 @@ use Exception;
 use FilesystemIterator;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Helper\Table;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
 use Twig\Environment;
+
+use function Symfony\Component\Clock\now;
 
 
 /**
@@ -67,11 +67,8 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
     }
 
 
-    #[\Override]
-    protected function execute(InputInterface $input, OutputInterface $output) : int
+    public function __invoke() : int
     {
-        parent::execute($input, $output);
-
         $this
             ->generateOutputFolders();
 
@@ -149,7 +146,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $url = trim($url, "/");
         $this->arrSections["site"][0][] = [
             "url"           => $url,
-            "lastmod"       => new DateTimeImmutable()->format(DATE_W3C),
+            "lastmod"       => now()->format(DATE_W3C),
             "changefreq"    => 'hourly',
             "priority"      => 0.9
         ];
@@ -164,7 +161,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $url = $this->symfonyUrlGenerator->generate('app_news', [], UrlGeneratorInterface::ABSOLUTE_URL);
         $this->arrSections["site"][0][] = [
             "url"           => $url,
-            "lastmod"       => new DateTimeImmutable()->format(DATE_W3C),
+            "lastmod"       => now()->format(DATE_W3C),
             "changefreq"    => 'hourly',
             "priority"      => 0.8
         ];
@@ -214,7 +211,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $currentFileItem    = count($this->arrSections["site"][0]);
         $currentFileIndex   = 0;
 
-        $oNow = new DateTimeImmutable();
+        $oNow = now();
 
         foreach($this->articleCollection as $article) {
 
@@ -244,7 +241,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
 
     protected function buildScanFrequencyFromDateTime(DateTimeImmutable $date) : string
     {
-        $diff       = new DateTimeImmutable()->format('U') - $date->getTimestamp();
+        $diff       = now()->format('U') - $date->getTimestamp();
         $diffDays   = round($diff / 86400);
 
         if( $diffDays < 7 ) {
@@ -265,7 +262,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $url = $this->forumUrlGenerator->generateHomeUrl();
         $this->arrSections["forum"][0][] = [
             "url"       => $url,
-            "lastmod"   => new DateTimeImmutable()->format(DATE_W3C),
+            "lastmod"   => now()->format(DATE_W3C),
             "changefreq"=> 'hourly'
         ];
 
@@ -391,7 +388,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
 
             $arrItems[] = [
                 "url"       => $url,
-                "lastmod"   => new DateTimeImmutable()->format(DATE_W3C)
+                "lastmod"   => now()->format(DATE_W3C)
             ];
         }
 

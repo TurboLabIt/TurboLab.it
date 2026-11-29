@@ -10,13 +10,13 @@ use App\Service\HtmlProcessorForDisplay;
 use App\ServiceCollection\Cms\ArticleCollection;
 use App\ServiceCollection\Cms\ImageCollection;
 use App\Trait\CommandTrait;
-use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Helper\Table;
-use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
+
+use function Symfony\Component\Clock\now;
 
 
 /**
@@ -48,11 +48,8 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
     }
 
 
-    #[\Override]
-    protected function execute(InputInterface $input, OutputInterface $output) : int
+    public function __invoke(OutputInterface $output) : int
     {
-        parent::execute($input, $output);
-
         $this->loadAllArticles($this->articles);
 
         $this->fxTitle("🔬 Scanning each article text to determine which images it actually uses....");
@@ -203,7 +200,7 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
         }
 
 
-        $dateCutoff = new DateTimeImmutable()->modify('-' . ImageRepository::ORPHANS_AFTER_MONTHS . ' months');
+        $dateCutoff = now('-' . ImageRepository::ORPHANS_AFTER_MONTHS . ' months');
         if( $junction->getUpdatedAt() > $dateCutoff ||  $article->getUpdatedAt() > $dateCutoff ) {
 
             // don't delete "too new" assoc

@@ -6,20 +6,19 @@ use App\Service\HtmlProcessorBase;
 use App\Service\YouTubeChannelApi;
 use App\ServiceCollection\Cms\ArticleCollection;
 use DateTimeImmutable;
-use DateTimeZone;
 use Exception;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Console\Input\InputOption;
+use Symfony\Component\Console\Attribute\Option;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 use Doctrine\ORM\EntityManagerInterface;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\OutputInterface;
 use TurboLabIt\MessengersBundle\BaseMessenger;
 use TurboLabIt\MessengersBundle\FacebookPageMessenger;
 use TurboLabIt\MessengersBundle\LinkedInPageMessenger;
 use TurboLabIt\MessengersBundle\TelegramMessenger;
 use TurboLabIt\MessengersBundle\TwitterMessenger;
+
+use function Symfony\Component\Clock\now;
 
 /**
  * 📚 https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/social-network-sharing.md
@@ -55,32 +54,15 @@ class ShareOnSocialCommand extends AbstractBaseCommand
     )
     {
         parent::__construct();
-        $this->oNow = new DateTimeImmutable();
+        $this->oNow = now();
     }
 
 
-    #[\Override]
-    protected function configure() : void
+    public function __invoke(
+        #[Option('Set if the command was started by a cron job', self::CLI_OPT_CRON)] bool $isCron = false,
+        #[Option('Limit to these services', self::CLI_OPT_SERVICES)] array $arrServices = []
+    ) : int
     {
-        parent::configure();
-        $this
-            ->addOption(
-                static::CLI_OPT_CRON, null, InputOption::VALUE_NONE,
-                'Set if the command was started by a cron job'
-            )
-            ->addOption(
-                static::CLI_OPT_SERVICES, null,
-                InputOption::VALUE_REQUIRED | InputOption::VALUE_IS_ARRAY,
-                'Limit to these services'
-            );
-    }
-
-
-    #[\Override]
-    protected function execute(InputInterface $input, OutputInterface $output) : int
-    {
-        parent::execute($input, $output);
-
         $isQuietHours   = $this->isQuietHours();
         $cliArticleId   = $this->getCliId();
 
@@ -120,7 +102,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
 
             $this->fxWarning("There are neither articles nor videos to share");
 
-            if( $this->isProd() || $this->getCliOption(static::CLI_OPT_CRON) ) {
+            if( $this->isProd() || $isCron ) {
                 return $this->endWithSuccess();
             }
 
@@ -146,7 +128,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
                 "spotlight" => $this->buildProductionUrl( $article->getSpotlightOrDefaultMetaUrl(Image::SIZE_MAX) ),
                 "emoji"     => "📰",
                 "cta"       => "LEGGI TUTTO"
-            ]);
+            ], $arrServices);
         }
 
         foreach($this->arrYouTubeVideos as $video) {
@@ -157,7 +139,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
                 "spotlight" => $video->thumbnails->high->url,
                 "emoji"     => "📺",
                 "cta"       => "GUARDA IL VIDEO"
-            ]);
+            ], $arrServices);
         }
 
         return $this->endWithSuccess();
@@ -205,8 +187,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
 
             $this->fxInfo("🌅 This is the very first execution of the day");
 
-            $defaultTimeZone = new DateTimeZone(date_default_timezone_get());
-            $oLastMidnight  = DateTimeImmutable::createFromTimestamp( strtotime('midnight') )->setTimezone($defaultTimeZone);
+            $oLastMidnight  = now('midnight');
             $maxMinutes = ( $this->oNow->format('U') - $oLastMidnight->format('U') ) / 60;
             $maxMinutes = ceil($maxMinutes);
 
@@ -216,7 +197,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
             $maxMinutes = static::EXEC_INTERVAL;
         }
 
-        $maxEligibleTime = new DateTimeImmutable()->modify("-$maxMinutes minutes")->format('Y-m-d H:i:s');
+        $maxEligibleTime = now("-$maxMinutes minutes")->format('Y-m-d H:i:s');
         $this->fxInfo("⏱ Max eligible: $maxMinutes minutes ago ($maxEligibleTime)");
 
         return $maxMinutes;
@@ -247,7 +228,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
     }
 
 
-    protected function shareOnAll(array $arrParams) : static
+    protected function shareOnAll(array $arrParams, array $arrServiceFilter) : static
     {
         $title  = HtmlProcessorBase::decode($arrParams["title"]);
         $url    = $arrParams["url"];
@@ -256,7 +237,6 @@ class ShareOnSocialCommand extends AbstractBaseCommand
         $this->fxTitle("$emoji $title");
         $this->io->writeLn("🔗 $url");
 
-        $arrServiceFilter = $this->getCliOption(static::CLI_OPT_SERVICES);
         $arrServiceFilter = array_map(strtolower(...), $arrServiceFilter);
 
         if( !empty($arrServiceFilter) && in_array(BaseMessenger::SERVICE_X, $arrServiceFilter) ) {

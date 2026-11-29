@@ -8658,12 +8658,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/TurboLabIt/php-encryptor.git",
-                "reference": "358c4f92a0aa3dbb534093df7e7f4a2acdb55c50"
+                "reference": "f50d61e722c11150897c0eeec9dc70180f9af672"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TurboLabIt/php-encryptor/zipball/358c4f92a0aa3dbb534093df7e7f4a2acdb55c50",
-                "reference": "358c4f92a0aa3dbb534093df7e7f4a2acdb55c50",
+                "url": "https://api.github.com/repos/TurboLabIt/php-encryptor/zipball/f50d61e722c11150897c0eeec9dc70180f9af672",
+                "reference": "f50d61e722c11150897c0eeec9dc70180f9af672",
                 "shasum": ""
             },
             "require": {
@@ -8699,8 +8699,8 @@
                 "issues": "https://github.com/TurboLabIt/php-encryptor/issues",
                 "source": "https://github.com/TurboLabIt/php-encryptor/tree/main"
             },
-            "time": "2026-11-07T17:49:01+00:00",
-            "published-time": "2026-11-07T17:49:07+00:00"
+            "time": "2026-11-29T08:52:10+00:00",
+            "published-time": "2026-11-29T08:52:15+00:00"
         },
         {
             "name": "turbolabit/php-foreachable",
@@ -8753,12 +8753,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/TurboLabIt/php-symfony-basecommand.git",
-                "reference": "653e8afdf137df30426f5377b6d972c48142e817"
+                "reference": "4f43a1e830b965700171848b265b62ae116bf541"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-basecommand/zipball/653e8afdf137df30426f5377b6d972c48142e817",
-                "reference": "653e8afdf137df30426f5377b6d972c48142e817",
+                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-basecommand/zipball/4f43a1e830b965700171848b265b62ae116bf541",
+                "reference": "4f43a1e830b965700171848b265b62ae116bf541",
                 "shasum": ""
             },
             "require": {
@@ -8796,8 +8796,8 @@
                 "issues": "https://github.com/TurboLabIt/php-symfony-basecommand/issues",
                 "source": "https://github.com/TurboLabIt/php-symfony-basecommand/tree/main"
             },
-            "time": "2026-11-21T15:22:09+00:00",
-            "published-time": "2026-11-21T15:22:14+00:00"
+            "time": "2026-11-29T08:52:28+00:00",
+            "published-time": "2026-11-29T08:52:33+00:00"
         },
         {
             "name": "turbolabit/php-symfony-messenger",

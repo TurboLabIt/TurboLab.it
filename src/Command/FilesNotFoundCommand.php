@@ -8,10 +8,9 @@ use App\ServiceCollection\Cms\ArticleCollection;
 use App\ServiceCollection\Cms\FileCollection;
 use App\Trait\CommandTrait;
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
@@ -42,11 +41,8 @@ class FilesNotFoundCommand extends AbstractBaseCommand
     }
 
 
-    #[\Override]
-    protected function execute(InputInterface $input, OutputInterface $output) : int
+    public function __invoke() : int
     {
-        parent::execute($input, $output);
-
         $this->loadAllFiles($this->files);
 
         $this->fxTitle('🔍 Scanning the file system...');
@@ -211,13 +207,18 @@ class FilesNotFoundCommand extends AbstractBaseCommand
     {
         usort($this->arrMissingOnDatabase, fn(string $filepath1, string $filepath2) => filemtime($filepath2) <=>  filemtime($filepath1));
 
+        // createFromTimestamp() gives a UTC date, and the page prints this text as it is: in Italian time, not 1-2 hours behind
+        $defaultTimeZone = new DateTimeZone( date_default_timezone_get() );
+
         $arrDataSource = [];
         foreach($this->arrMissingOnDatabase as $filepath) {
 
             $arrDataSource[] = [
                 'filepath'      => $filepath,
                 'filename'      => basename($filepath),
-                'lastModified'  => DateTimeImmutable::createFromTimestamp( filemtime($filepath) )->format('Y-m-d H:i:s'),
+                'lastModified'  =>
+                    DateTimeImmutable::createFromTimestamp( filemtime($filepath) )
+                        ->setTimezone($defaultTimeZone)->format('Y-m-d H:i:s'),
             ];
         }
 

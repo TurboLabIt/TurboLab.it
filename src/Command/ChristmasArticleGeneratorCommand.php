@@ -16,10 +16,10 @@ use App\ServiceCollection\Cms\ArticleEditorCollection;
 use App\ServiceCollection\UserCollection;
 use DateTimeImmutable;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\OutputInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 use Twig\Environment;
+
+use function Symfony\Component\Clock\now;
 
 
 #[AsCommand(name: 'ChristmasArticleGenerator', description: 'Generate and send the weekly newsletter')]
@@ -75,11 +75,8 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
     }
 
 
-    #[\Override]
-    protected function execute(InputInterface $input, OutputInterface $output) : int
+    public function __invoke() : int
     {
-        parent::execute($input, $output);
-
         $this
             ->fxTitle("Loading contents...")
             ->loadContent()
@@ -176,6 +173,7 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
     protected function prepareWebArticle() : static
     {
         $contentsNewNum = $this->articlesNew->count() +  $this->newsNew->count();
+        $currentYear    = now()->format('Y');
 
         $articleBody =
             $this->twig->render('events/christmas.html.twig', [
@@ -186,8 +184,8 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
                     'newsNewNum'                => $this->newsNew->count(),
                     'Authors'                   => $this->authors,
                     'forumPostsNewNum'          => $this->forumPostRepository->countNewOfTheYear(),
-                    'currentYear'               => date('Y'),
-                    'nextYear'                  => date('Y') + 1,
+                    'currentYear'               => $currentYear,
+                    'nextYear'                  => $currentYear + 1,
                     'usersNewNum'               => $this->usersNew->count(),
                     'usersTotalNum'             => $this->userRepository->countAllActive(),
                     'ForumNewUsersTopPosters'   => $this->usersNew->getTopPosters(),
@@ -205,12 +203,12 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
             );
 
         $this->articleEditor
-            ->setTitle( static::ARTICLE_TITLE . " (edizione " . date('Y') . ")" )
+            ->setTitle( static::ARTICLE_TITLE . " (edizione $currentYear)" )
             ->addAuthor($this->articleAuthor)
             ->addTag($this->tagTli, $this->articleAuthor)
             ->setFormat(Article::FORMAT_ARTICLE)
             ->setBody($articleBody)
-            ->setPublishedAt( new DateTimeImmutable(date('Y') . '-12-23 00:00:00') )
+            ->setPublishedAt( new DateTimeImmutable("$currentYear-12-23 00:00:00") )
             ->setPublishingStatus(Article::PUBLISHING_STATUS_PUBLISHED)
             ->excludeFromPeriodicUpdateList()
             ->save( $this->isNotDryRun(true) );

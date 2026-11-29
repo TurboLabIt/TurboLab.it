@@ -8,8 +8,6 @@ use App\Service\HtmlProcessorForDisplay;
 use DOMElement;
 use DOMXPath;
 use Symfony\Component\Console\Attribute\AsCommand;
-use Symfony\Component\Console\Input\InputInterface;
-use Symfony\Component\Console\Output\OutputInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
 use Twig\Environment;
@@ -27,11 +25,8 @@ class ForumIntegrationBuilderCommand extends AbstractBaseCommand
     }
 
 
-    #[\Override]
-    protected function execute(InputInterface $input, OutputInterface $output) : int
+    public function __invoke() : int
     {
-        parent::execute($input, $output);
-
         $this->fxTitle("Output path...");
         $outputDir = $this->getProjectDir('src/Forum/ext-turbolabit/forumintegration/styles/prosilver/template/event');
         $this->fxInfo("##$outputDir##");

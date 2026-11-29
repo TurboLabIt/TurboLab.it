@@ -7,7 +7,6 @@ use App\Trait\CommandTrait;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Console\Attribute\AsCommand;
 use Symfony\Component\Console\Helper\Table;
-use Symfony\Component\Console\Input\InputInterface;
 use Symfony\Component\Console\Output\OutputInterface;
 use TurboLabIt\BaseCommand\Command\AbstractBaseCommand;
 
@@ -28,11 +27,8 @@ class FilesHasherCommand extends AbstractBaseCommand
     }
 
 
-    #[\Override]
-    protected function execute(InputInterface $input, OutputInterface $output) : int
+    public function __invoke(OutputInterface $output) : int
     {
-        parent::execute($input, $output);
-
         $this->loadAllFiles($this->files);
 
         $this->fxTitle("#️⃣ Hashing...");
