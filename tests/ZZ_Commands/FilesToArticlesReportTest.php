@@ -30,20 +30,6 @@ class FilesToArticlesReportTest extends BaseT
 {
     private const string FIXTURE_TITLE_PREFIX = 'tli-test-files-to-articles-';
 
-    private string|false $columns = false;
-
-
-    #[\Override]
-    protected function setUp() : void
-    {
-        parent::setUp();
-
-        // with no terminal, Symfony asks `stty` for the width at every redraw of a progress bar, and the command's bars
-        // redraw at every item: ~10,000 processes, 18 of the 22 seconds a run took (2026-11-29)
-        $this->columns = getenv('COLUMNS');
-        putenv('COLUMNS=80');
-    }
-
 
     public function testADownloadAttachedAndNotLinkedIsListedAndKept() : void
     {
@@ -161,8 +147,6 @@ class FilesToArticlesReportTest extends BaseT
         while( $connection->isTransactionActive() ) {
             $connection->rollBack();
         }
-
-        putenv( $this->columns === false ? 'COLUMNS' : "COLUMNS={$this->columns}" );
 
         parent::tearDown();
     }

@@ -15,6 +15,11 @@
         <ini name="error_reporting" value="-1" />
         <server name="APP_ENV" value="test" force="true" />
         <server name="SHELL_VERBOSITY" value="-1" />
+        <!-- the terminal width, for the commands the tests run: Command::run() exports none (Application::run() does),
+             and with no terminal, as in a ParaTest worker, Symfony's Terminal runs `stty -a` at every redraw of a
+             progress bar (FilesToArticles: 10,000 processes a run). 80 is what Terminal falls back to anyway; forced,
+             so that every run gets the same width, from a terminal or not -->
+        <env name="COLUMNS" value="80" force="true" />
     </php>
 
     <testsuites>
