@@ -11,6 +11,15 @@ trait phpBBCookiesAuthenticatorTrait
     const string COOKIE_NO_REMEMBER_ME_WORKAROUND               = 'tli-login-no-remember-me-workaround';
     const string NO_REMEMBER_ME_WORKAROUND_KEY_FILENAME         = 'no-remember-me-cookie-secret';
 
+    // shared by setting and deleting: a deletion must name the path and the domain the cookie has, or the browser keeps it
+    const array NO_REMEMBER_ME_COOKIE_OPTIONS = [
+        'path'      => '/',
+        'domain'    => '',      // "this domain only, no subdomains"
+        'secure'    => true,
+        'httponly'  => true,
+        'samesite'  => 'Strict'
+    ];
+
     // these routes don't need the User object
     const array AUTH_IGNORED_ROUTES = [
         // binary image serving (nginx serves cache hits; PHP only builds misses)
@@ -36,16 +45,8 @@ trait phpBBCookiesAuthenticatorTrait
                 ->primeNoRememberMeEncryptor()
                 ->encryptNoRememberMeCookieData($arrData);
 
-        setcookie(
-            static::COOKIE_NO_REMEMBER_ME_WORKAROUND, $cookieSecret, [
-                'expires'   => 0,       // expires at the end of the session
-                'path'      => '/',
-                'domain'    => '',      // "this domain only, no subdomains"
-                'secure'    => true,
-                'httponly'  => true,
-                'samesite'  => 'Strict'
-            ]
-        );
+        // expires at the end of the session
+        setcookie( static::COOKIE_NO_REMEMBER_ME_WORKAROUND, $cookieSecret, ['expires' => 0] + static::NO_REMEMBER_ME_COOKIE_OPTIONS );
 
         return $this;
     }
@@ -76,7 +77,7 @@ trait phpBBCookiesAuthenticatorTrait
         }
 
         unset($_COOKIE[static::COOKIE_NO_REMEMBER_ME_WORKAROUND]);
-        setcookie( static::COOKIE_NO_REMEMBER_ME_WORKAROUND, '', ['expires' => time()-3600] );
+        setcookie( static::COOKIE_NO_REMEMBER_ME_WORKAROUND, '', ['expires' => time()-3600] + static::NO_REMEMBER_ME_COOKIE_OPTIONS );
         return $this;
     }
     //</editor-fold>

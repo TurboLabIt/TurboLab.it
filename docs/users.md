@@ -80,6 +80,8 @@ Se è presente il cookie `_k` che phpBB scrive solo in caso venga spuntata l'opz
 
 Se NON è presente il cookie `_k` ➡ viene letto il cookie `tli-login-no-remember-me-workaround` e, se i valori contenuti corrispondono a quelli presenti in `_sid` e `_u`, viene eseguita una query direttamente sulle tabelle di phpBB utilizzandoli come parametri di ricerca.
 
+Se i cookie di login mancano, o non corrispondono, l'autenticatore cancella `tli-login-no-remember-me-workaround`. La cancellazione deve indicare lo stesso `path` (`/`) e lo stesso dominio con cui il cookie è stato impostato: senza `path`, il browser la applica solo alla cartella della pagina che la invia (`/cerca` per `/cerca/prova`) e il cookie resta, fino alla chiusura del browser. Per questo impostazione e cancellazione leggono le stesse opzioni, `NO_REMEMBER_ME_COOKIE_OPTIONS` di [Trait/phpBBCookiesAuthenticatorTrait](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Trait/phpBBCookiesAuthenticatorTrait.php).
+
 Le query sono in [UserRepository](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Repository/PhpBB/UserRepository.php). Se viene trovato un match, la funzione istanzia e ritorna un oggetto [Entity/User](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Entity/PhpBB/User.php) e l'utente viene autenticato.
 
 ⚠️⚠️⚠️️ La limitazione è che, se l'utente esegue login da phpBB senza spuntare "Ricordami", non viene impostato né il cookie `_k`, né il cookie `tli-login-no-remember-me-workaround` ➡ Il sito non ha informazioni sufficienti per verificare le credenziali e istanziare la sessione utente ➡ **L'utente risulta loggato su phpBB, ma non sul sito** ([🪲 #90](https://github.com/TurboLabIt/TurboLab.it/issues/90), [🪲 #88](https://github.com/TurboLabIt/TurboLab.it/issues/88)).
