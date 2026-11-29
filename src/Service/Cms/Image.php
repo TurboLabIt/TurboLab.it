@@ -291,8 +291,10 @@ class Image extends BaseCmsService
             $height = $width / $ratio;
         }
 
-        $width  = (int)round($width);
-        $height = (int)round($height);
+        // never below 1 px: an image much thinner than the box (1x4000 is 0.025 px wide in min) rounded to 0, which
+        // Imagine's Box refuses, so its address answered 500 (Imagick reads a 0 as "keep the proportions")
+        $width  = max(1, (int)round($width));
+        $height = max(1, (int)round($height));
 
         $downscale = $iwidth > $width || $iheight > $height;
         return $downscale ? [$width, $height, true] : [$iwidth, $iheight, false];
