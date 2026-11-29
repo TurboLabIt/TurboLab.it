@@ -67,4 +67,4 @@ Il comando utilizzato è [scripts/sitemap-generate.sh](https://github.com/TurboL
 
 La procedura genera dapprima i file nella cartella temporanea `var/sitemaps_new/`. Solo se la generazione termina correttamente questa cartella sostituisce la "vera" `var/sitemaps/`.
 
-Se viene specificata l'opzione `--dry-run`, il comando genera i file nella cartella temporanea, ma poi non li sposta nella cartella finale, lasciando dunque disponibile la copia precedente dei file.
+Con l'opzione `--dry-run` il comando genera i file in una cartella tutta sua, nuova a ogni esecuzione, dentro la cartella temporanea di sistema (`/tmp/SitemapGenerator-dry-run-…/`): ne stampa il percorso e ve li lascia, per poterli esaminare. `var/sitemaps_new/` e `var/sitemaps/` restano come sono, e il sito continua a servire la Sitemap precedente. La cartella non viene cancellata dal comando: va rimossa a mano quando non serve più. Fino al 2026-11-29 il *dry run* svuotava e riscriveva `var/sitemaps_new/`, saltando solo lo spostamento finale, e la lasciava lì. Anti-regressione: [SitemapGeneratorTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/SitemapGeneratorTest.php).

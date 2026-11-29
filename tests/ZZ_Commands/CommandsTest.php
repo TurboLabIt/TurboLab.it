@@ -3,7 +3,6 @@ namespace App\Tests\ZZ_Commands;
 
 use App\Command\NewsletterSendCommand;
 use App\Command\ShareOnSocialCommand;
-use App\Command\SitemapGeneratorCommand;
 use App\Tests\BaseT;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\ConsoleOutput;
@@ -24,14 +23,6 @@ class CommandsTest extends BaseT
         $command = static::getService(ShareOnSocialCommand::class);
         $result = $command->run( new ArrayInput([]), new ConsoleOutput() );
         $this->assertEquals(ShareOnSocialCommand::SUCCESS, $result);
-    }
-
-
-    public function testSitemapGeneratorCommand() : void
-    {
-        $command = static::getService(SitemapGeneratorCommand::class);
-        $result = $command->run( new ArrayInput([]), new ConsoleOutput() );
-        $this->assertEquals(SitemapGeneratorCommand::SUCCESS, $result);
     }
 
 

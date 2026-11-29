@@ -93,6 +93,15 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         $this->fxTitle("Listing...");
         $this->fxListFiles($this->outDir);
 
+        if( $this->isDryRun(true) ) {
+
+            $this->fxTitle("🧪 The sitemap is NOT published (--dry-run)");
+            $this->fxInfo("Built in ##" . $this->outDir . "##, left there to be inspected");
+            $this->fxInfo("##" . $this->outDirFinal . "## (published) and ##" . $this->projectDir->getVarDir(static::VAR_PATH_TEMP) . "## are untouched");
+
+            return $this->endWithSuccess();
+        }
+
         $this->moveDirectory();
 
         $this->fxTitle("The sitemap is ready!");
@@ -115,15 +124,30 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
     {
         $this->fxTitle("Creating folders...");
 
-        $this->outDir = $this->projectDir->getVarDir(static::VAR_PATH_TEMP);
-        if( is_dir($this->outDir) ) {
-            $this->filesystem->remove($this->outDir);
+        $this->outDirFinal = $this->projectDir->getVarDir(static::VAR_PATH);
+
+        if( $this->isDryRun() ) {
+
+            // a new folder of its own at every run, left there: a dry run never touches the two of the real run
+            $this->outDir =
+                rtrim(sys_get_temp_dir(), DIRECTORY_SEPARATOR) . DIRECTORY_SEPARATOR .
+                $this->getName() . '-dry-run-' . bin2hex( random_bytes(8) ) . DIRECTORY_SEPARATOR;
+
+            // not Filesystem::mkdir(), which takes whatever is already there, a link included: this one fails
+            if( !mkdir($this->outDir, 0755) ) {
+                throw new Exception("Cannot create the dry run's folder ##" . $this->outDir . "##");
+            }
+
+        } else {
+
+            $this->outDir = $this->projectDir->getVarDir(static::VAR_PATH_TEMP);
+            if( is_dir($this->outDir) ) {
+                $this->filesystem->remove($this->outDir);
+            }
+
+            $this->projectDir->createVarDir(static::VAR_PATH_TEMP);
         }
 
-        $this->projectDir->createVarDir(static::VAR_PATH_TEMP);
-        $this->fxOK();
-
-        $this->outDirFinal = $this->projectDir->getVarDir(static::VAR_PATH);
         $this->fxOK();
 
         $this->output->writeln('');
@@ -131,8 +155,8 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
         new Table($this->output)
             ->setHeaders(['Purpose', 'Path', 'Result'])
             ->setRows([
-                ['Temporary', $this->outDir, 'OK'],
-                ['Final', $this->outDirFinal, 'OK']
+                [$this->isDryRun(true) ? 'Dry run' : 'Temporary', $this->outDir, 'OK'],
+                ['Final', $this->outDirFinal, $this->isDryRun(true) ? 'untouched' : 'OK']
             ])->render();
 
         return $this;
@@ -438,17 +462,14 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
             throw new Exception("##" . $this->outDir . "## must exist and have some XML in it!");
         }
 
-        if( $this->isNotDryRun() && is_dir($this->outDirFinal) ) {
+        if( is_dir($this->outDirFinal) ) {
 
             $this->filesystem->remove($this->outDirFinal);
             $this->fxOK("The old folder ##" . $this->outDirFinal . "## was deleted successfully");
         }
 
-        if( $this->isNotDryRun() ) {
-
-            $this->filesystem->rename($this->outDir, $this->outDirFinal);
-            $this->fxOK("The new folder was moved to its final destination: ##" . $this->outDirFinal . "##");
-        }
+        $this->filesystem->rename($this->outDir, $this->outDirFinal);
+        $this->fxOK("The new folder was moved to its final destination: ##" . $this->outDirFinal . "##");
 
         return $this;
     }
