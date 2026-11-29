@@ -939,18 +939,25 @@ class ArticleRepository extends BaseRepository
     }
 
 
+    /**
+     * The year's articles out so far, for the Christmas article: never the Christmas article itself (found by its
+     * title, as findExistingChristmas() finds it), which carries the TurboLab.it tag and would list and count itself;
+     * nor one due later, which from the 23rd, when the Christmas article is out, would show in it before its own date.
+     * The command runs every night until the 31st, so each article gets in the night it comes out
+     */
     public function findNewOfTheYear(null|ArticleFormat|array $format = null) : array
     {
-        $yearStart  = now('first day of January this year 00:00:00');
-        $yearEnd    = now('last day of December this year 23:59:59');
+        $yearStart = now('first day of January this year 00:00:00');
 
         $query =
+            // not $excludeUpcoming: its CURRENT_TIMESTAMP() is MySQL's clock, both bounds here are Symfony's (a test moves it)
             $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
                 ->andWhere("t.title NOT LIKE '" . Newsletter::TITLE . "%'")
+                ->andWhere("t.title NOT LIKE '" . ChristmasArticleGeneratorCommand::ARTICLE_TITLE . "%'")
                 ->andWhere('t.publishedAt >= :yearStart')
                     ->setParameter('yearStart', $yearStart)
-                ->andWhere('t.publishedAt <= :yearEnd')
-                    ->setParameter('yearEnd', $yearEnd);
+                ->andWhere('t.publishedAt <= :now')
+                    ->setParameter('now', now());
 
         if( !empty($format) ) {
             $query

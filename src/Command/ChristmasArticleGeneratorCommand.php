@@ -16,7 +16,6 @@ use App\Service\Factory;
 use App\Service\Newsletter;
 use App\Service\User;
 use App\ServiceCollection\Cms\ArticleCollection;
-use App\ServiceCollection\Cms\ArticleEditorCollection;
 use App\ServiceCollection\UserCollection;
 use DateTimeImmutable;
 use Symfony\Component\Console\Attribute\AsCommand;
@@ -49,13 +48,18 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
     protected Article $articleNewsletter;
     protected Article $articleJoinTli;
 
+    // each list's tag, linked below the list in the article, as $tagTli is
+    protected Tag $tagWindows;
+    protected Tag $tagLinux;
+    protected Tag $tagAndroid;
+    protected Tag $tagHardware;
+
 
     public function __construct(
-        protected Factory $factory, protected ArticleEditorCollection $articlesEditor,
+        protected Factory $factory,
         protected PostRepository $forumPostRepository, protected TopicRepository $forumTopicRepository,
         protected UserRepository $userRepository,
         protected Environment $twig, protected User $articleAuthor, protected Tag $tagTli,
-        protected ArticleEditorCollection $articleEditorCollection,
         protected Image $spotlight, protected ArticleEditor $articleEditor,
         protected Newsletter $newsletter, protected ArticlePlanner $articlePlanner
     )
@@ -123,25 +127,25 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
         $countArticles = $this->articlesTli->count();
         $this->fxOK("📁 $countArticles article(s) tagged #" . $this->tagTli->getTitle() . " loaded");
 
-        $tagWindows = $this->factory->createTag()->load(Tag::ID_WINDOWS);
-        $this->articlesWindows->loadNewOfTheYearWithTag($tagWindows, 5);
+        $this->tagWindows = $this->factory->createTag()->load(Tag::ID_WINDOWS);
+        $this->articlesWindows->loadNewOfTheYearWithTag($this->tagWindows, 5);
         $countArticles = $this->articlesWindows->count();
-        $this->fxOK("📁 $countArticles article(s) tagged #" . $tagWindows->getTitle() . " loaded");
+        $this->fxOK("📁 $countArticles article(s) tagged #" . $this->tagWindows->getTitle() . " loaded");
 
-        $tagLinux = $this->factory->createTag()->load(Tag::ID_LINUX);
-        $this->articlesLinux->loadNewOfTheYearWithTag($tagLinux, 5);
+        $this->tagLinux = $this->factory->createTag()->load(Tag::ID_LINUX);
+        $this->articlesLinux->loadNewOfTheYearWithTag($this->tagLinux, 5);
         $countArticles = $this->articlesLinux->count();
-        $this->fxOK("📁 $countArticles article(s) tagged #" . $tagLinux->getTitle() . " loaded");
+        $this->fxOK("📁 $countArticles article(s) tagged #" . $this->tagLinux->getTitle() . " loaded");
 
-        $tagAndroid = $this->factory->createTag()->load(Tag::ID_ANDROID);
-        $this->articlesAndroid->loadNewOfTheYearWithTag($tagAndroid, 5);
+        $this->tagAndroid = $this->factory->createTag()->load(Tag::ID_ANDROID);
+        $this->articlesAndroid->loadNewOfTheYearWithTag($this->tagAndroid, 5);
         $countArticles = $this->articlesAndroid->count();
-        $this->fxOK("📁 $countArticles article(s) tagged #" . $tagAndroid->getTitle() . " loaded");
+        $this->fxOK("📁 $countArticles article(s) tagged #" . $this->tagAndroid->getTitle() . " loaded");
 
-        $tagHardware = $this->factory->createTag()->load(Tag::ID_HARDWARE);
-        $this->articlesHardware->loadNewOfTheYearWithTag($tagHardware, 5);
+        $this->tagHardware = $this->factory->createTag()->load(Tag::ID_HARDWARE);
+        $this->articlesHardware->loadNewOfTheYearWithTag($this->tagHardware, 5);
         $countArticles = $this->articlesHardware->count();
-        $this->fxOK("📁 $countArticles article(s) tagged #" . $tagHardware->getTitle() . " loaded");
+        $this->fxOK("📁 $countArticles article(s) tagged #" . $this->tagHardware->getTitle() . " loaded");
 
         $this->articleNewsletter->load(Article::ID_NEWSLETTER);
         $this->fxOK("📖️ Newsletter article loaded (" . $this->articleNewsletter->getTitle() . ")");
@@ -200,6 +204,11 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
                     'ArticlesLinux'             => $this->articlesLinux,
                     'ArticlesAndroid'           => $this->articlesAndroid,
                     'ArticlesHardware'          => $this->articlesHardware,
+                    'TagTli'                    => $this->tagTli,
+                    'TagWindows'                => $this->tagWindows,
+                    'TagLinux'                  => $this->tagLinux,
+                    'TagAndroid'                => $this->tagAndroid,
+                    'TagHardware'               => $this->tagHardware,
                     'ArticleNewsletter'         => $this->articleNewsletter,
                     'Newsletter'                => $this->newsletter,
                     'ArticleJoinTli'            => $this->articleJoinTli
