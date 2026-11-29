@@ -1,6 +1,7 @@
 <?php
 namespace App\Command;
 
+use App\Enum\ImageSize;
 use App\Repository\Cms\ImageRepository;
 use App\Service\Cms\ImageEditor;
 use App\ServiceCollection\Cms\ImageEditorCollection;
@@ -73,7 +74,7 @@ class ImagesDeleteCommand extends AbstractBaseCommand
         $imageId = $image->getId();
         $this->arrDeletedImages[$imageId] = [
             'imageId'   => $imageId,
-            'imageUrl'  => $image->getShortUrl(ImageEditor::SIZE_MAX)
+            'imageUrl'  => $image->getShortUrl(ImageSize::MAX)
         ];
 
         if( $this->isNotDryRun() ) {

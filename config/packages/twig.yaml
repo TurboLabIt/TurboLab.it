@@ -14,7 +14,7 @@ twig:
         metaPageImageUrl: '%env(APP_SITE_URL)%%env(APP_SITE_LOGO_PATH)%'
         websiteTwitterHandle: '%env(APP_TWITTER_HANDLE)%'
         ckeditorLicenseKey: '%env(CKEDITOR_LICENSE_KEY)%'
-        ImageSizes: !php/const 'App\Service\Cms\Image::SIZES'
+        ImageSizes: !php/const 'App\Enum\ImageSize::BY_VALUE'
         CodeLanguages: !php/const 'App\Service\HtmlProcessorForStorage::ALLOWED_CODE_LANGUAGES'
 
 when@test:

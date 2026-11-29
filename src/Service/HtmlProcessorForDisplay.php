@@ -2,6 +2,7 @@
 namespace App\Service;
 
 use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ImageSize;
 use App\Service\Cms\Article;
 use App\Service\Cms\Image;
 use DOMDocument;
@@ -62,12 +63,12 @@ class HtmlProcessorForDisplay extends HtmlProcessorBase
 
                     // this will display an error, but we want to keep the original image URL
                     $fakeImageEntity    = new ImageEntity()->setId($imgId);
-                    $imgUrl             = $this->factory->createImage($fakeImageEntity)->getUrl(Image::SIZE_REG);
+                    $imgUrl             = $this->factory->createImage($fakeImageEntity)->getUrl(ImageSize::REG);
                     $imageAltText       = 'Immagine non trovata';
 
                 } else {
 
-                    $imgUrl         = $srvImage->getUrl(Image::SIZE_REG);
+                    $imgUrl         = $srvImage->getUrl(ImageSize::REG);
                     $imageAltText   = "Immagine " . $index . " " . $srvImage->getTitle();
                 }
 

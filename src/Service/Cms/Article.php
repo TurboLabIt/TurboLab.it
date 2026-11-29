@@ -4,6 +4,7 @@ namespace App\Service\Cms;
 use App\Entity\Cms\Article as ArticleEntity;
 use App\Entity\Cms\ArticleTag;
 use App\Enum\ArticleFormat;
+use App\Enum\ImageSize;
 use App\Enum\PublishingStatus;
 use App\Exception\ArticleNotFoundException;
 use App\Repository\Cms\ArticleRepository;
@@ -252,17 +253,17 @@ class Article extends BaseCmsService
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="*** ☀️ Spotlight ***">
-    public function getSpotlightOrDefaultUrl(string $size) : string
+    public function getSpotlightOrDefaultUrl(ImageSize $size) : string
     {
         return $this->getSpotlightOrDefault()->getUrl($size);
     }
 
-    public function getSpotlightOrDefaultMetaUrl(string $size) : string
+    public function getSpotlightOrDefaultMetaUrl(ImageSize $size) : string
     {
         return $this->getSpotlightOrDefault()->getMetaUrl($size);
     }
 
-    public function getSpotlightUrl(string $size) : ?string { return $this->getSpotlight()?->getUrl($size); }
+    public function getSpotlightUrl(ImageSize $size) : ?string { return $this->getSpotlight()?->getUrl($size); }
 
     public function getSpotlight() : ?ImageService
     {
@@ -695,7 +696,7 @@ class Article extends BaseCmsService
             "mainEntityOfPage"  => ["@type" => "WebPage", "@id" => $this->getUrl()],
             "headline"          => (string)$this->getTitle(),
             "description"       => (string)$this->getAbstract(),
-            "image"             => [ $this->getSpotlightOrDefaultMetaUrl(ImageService::SIZE_MAX) ],
+            "image"             => [ $this->getSpotlightOrDefaultMetaUrl(ImageSize::MAX) ],
             "datePublished"     => $publishedAt->format(DATE_ATOM),
             "dateModified"      => $this->getModifiedAt()->format(DATE_ATOM),
             "inLanguage"        => "it-IT",

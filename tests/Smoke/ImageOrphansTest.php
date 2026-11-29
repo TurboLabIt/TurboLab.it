@@ -2,6 +2,7 @@
 namespace App\Tests\Smoke;
 
 use App\Controller\ImageController;
+use App\Enum\ImageSize;
 use App\Repository\Cms\ImageRepository;
 use App\Service\Cms\Image;
 use App\Service\Factory;
@@ -63,8 +64,8 @@ class ImageOrphansTest extends BaseT
             $authors    = implode(', ', array_map(fn(User $author) => $author->getUsername(), $arrAuthors));
 
             $arrExpectedTiles[] = [
-                'link'          => $image->getUrl(Image::SIZE_MAX),
-                'src'           => $image->getUrl(Image::SIZE_REG),
+                'link'          => $image->getUrl(ImageSize::MAX),
+                'src'           => $image->getUrl(ImageSize::REG),
                 'alt'           => $image->getTitle(),
                 'title'         => $image->getTitle(),
                 'meta'          => "#$imageId" . ( $authors === '' ? '' : " · $authors" ),

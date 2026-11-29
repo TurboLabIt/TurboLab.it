@@ -2,6 +2,7 @@
 namespace App\Tests\Editor;
 
 use App\Enum\ImageBuildFormat;
+use App\Enum\ImageSize;
 use App\Enum\WatermarkPosition;
 use App\Service\Cms\Image;
 use App\Service\Cms\ImageEditor;
@@ -61,8 +62,8 @@ class ImageClearCachedTest extends BaseT
             foreach(ImageBuildFormat::cases() as $format) {
 
                 Image::setBuildFormat($format);
-                foreach(Image::SIZES as $size) {
-                    $this->assertFalse($image->tryPreBuilt($size), "The $size {$format->value} build survived the watermark change");
+                foreach(ImageSize::cases() as $size) {
+                    $this->assertFalse($image->tryPreBuilt($size), "The {$size->value} {$format->value} build survived the watermark change");
                 }
             }
 
@@ -79,7 +80,7 @@ class ImageClearCachedTest extends BaseT
         $getBuiltFilePath = new ReflectionMethod(Image::class, 'getBuiltFilePath');
         $arrBuiltFiles = [];
         foreach(ImageBuildFormat::cases() as $format) {
-            foreach([Image::SIZE_MED, Image::SIZE_MAX] as $size) {
+            foreach([ImageSize::MED, ImageSize::MAX] as $size) {
 
                 $filePath = $getBuiltFilePath->invoke($image, $size, false, $format);
                 $this->assertFileExists($filePath);
@@ -115,9 +116,9 @@ class ImageClearCachedTest extends BaseT
         foreach(ImageBuildFormat::cases() as $format) {
 
             Image::setBuildFormat($format);
-            foreach([Image::SIZE_MED, Image::SIZE_MAX] as $size) {
+            foreach([ImageSize::MED, ImageSize::MAX] as $size) {
                 $image->build($size);
-                $this->assertTrue($image->tryPreBuilt($size), "The $size {$format->value} build is missing");
+                $this->assertTrue($image->tryPreBuilt($size), "The {$size->value} {$format->value} build is missing");
             }
         }
 

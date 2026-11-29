@@ -1,7 +1,7 @@
 [size=150][url={{ Article.url }}]{{ Article.title }}[/url][/size]
 
 {% if Article.spotlight is not empty %}
-[url={{ Article.url }}][img]{{ Article.spotlightUrl('reg') }}[/img][/url]
+[url={{ Article.url }}][img]{{ Article.spotlightUrl(ImageSizes.reg) }}[/img][/url]
 {% endif %}
 
 {{ Article.abstract }} [[url={{ Article.url }}]continua..[/url]]

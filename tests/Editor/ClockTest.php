@@ -2,8 +2,8 @@
 namespace App\Tests\Editor;
 
 use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ImageSize;
 use App\Repository\Cms\ImageRepository;
-use App\Service\Cms\Image;
 use App\Tests\BaseT;
 use DateTimeImmutable;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -113,9 +113,9 @@ class ClockTest extends BaseT
         $buster     = 'v=' . $updatedAt->getTimestamp();
 
         static::mockTime( $updatedAt->modify('+1 month') );
-        $this->assertStringContainsString($buster, $image->getUrl(Image::SIZE_REG));
+        $this->assertStringContainsString($buster, $image->getUrl(ImageSize::REG));
 
         static::mockTime( $updatedAt->modify('+13 months') );
-        $this->assertStringNotContainsString($buster, $image->getUrl(Image::SIZE_REG));
+        $this->assertStringNotContainsString($buster, $image->getUrl(ImageSize::REG));
     }
 }

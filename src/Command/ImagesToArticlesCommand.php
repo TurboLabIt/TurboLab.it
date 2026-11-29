@@ -2,6 +2,7 @@
 namespace App\Command;
 
 use App\Entity\Cms\ArticleImage;
+use App\Enum\ImageSize;
 use App\Repository\Cms\ArticleImageRepository;
 use App\Repository\Cms\ImageRepository;
 use App\Service\Cms\Article;
@@ -222,7 +223,7 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
             'articleId'     => $articleId,
             'imageId'       => $imageId,
             'articleUrl'    => $this->articles->get($articleId)->getShortUrl(),
-            'imageUrl'      => $this->images->get($imageId)->getShortUrl(Image::SIZE_MAX)
+            'imageUrl'      => $this->images->get($imageId)->getShortUrl(ImageSize::MAX)
         ];
 
         $this->articleImageRepository->delete($junction, false);
@@ -267,7 +268,7 @@ class ImagesToArticlesCommand extends AbstractBaseCommand
                 'articleId'     => $articleId,
                 'imageId'       => $imageId,
                 'articleUrl'    => $article->getShortUrl(),
-                'imageUrl'      => $image?->getShortUrl(Image::SIZE_MAX)
+                'imageUrl'      => $image?->getShortUrl(ImageSize::MAX)
             ];
 
             if( empty($image) ) {

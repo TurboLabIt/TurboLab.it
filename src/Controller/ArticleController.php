@@ -2,8 +2,8 @@
 namespace App\Controller;
 
 use App\Enum\ArticleFormat;
+use App\Enum\ImageSize;
 use App\Service\Cms\Article;
-use App\Service\Cms\Image;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 use Symfony\Contracts\Cache\ItemInterface;
@@ -87,7 +87,7 @@ class ArticleController extends BaseController
                 'metaDescription'       => $article->getAbstract(),
                 'metaCanonicalUrl'      => $article->getUrl(),
                 'metaOgType'            => 'article',
-                'metaPageImageUrl'      => $article->getSpotlightOrDefaultMetaUrl(Image::SIZE_MAX),
+                'metaPageImageUrl'      => $article->getSpotlightOrDefaultMetaUrl(ImageSize::MAX),
                 'metaRobots'            => $article->getMetaRobots(),
                 'activeMenu'            => $article->getActiveMenu(),
                 'FrontendHelper'        => $this->frontendHelper,

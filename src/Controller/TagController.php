@@ -1,7 +1,7 @@
 <?php
 namespace App\Controller;
 
-use App\Service\Cms\Image;
+use App\Enum\ImageSize;
 use App\Service\Cms\Tag;
 use Symfony\Contracts\Cache\ItemInterface;
 use Symfony\Component\HttpFoundation\Response;
@@ -100,7 +100,7 @@ class TagController extends BaseController
                 'metaTitle'         => $metaTitle,
                 'metaDescription'   => 'Articoli, guide, notizie che riguardano ' . $tag->getNavTitle(),
                 'metaCanonicalUrl'  => $tag->getUrl($page),
-                'metaPageImageUrl'  => $tag->getSpotlightOrDefaultMetaUrlFromArticles(Image::SIZE_MAX),
+                'metaPageImageUrl'  => $tag->getSpotlightOrDefaultMetaUrlFromArticles(ImageSize::MAX),
                 'activeMenu'        => $tag->getActiveMenu(),
                 'FrontendHelper'    => $this->frontendHelper,
                 'Tag'               => $tag,

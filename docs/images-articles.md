@@ -24,7 +24,7 @@ Il flusso è il seguente:
    - immagini statiche: massimo `Image::RESOLUTION_MAX` (12000px) per lato
    - immagini animate: massimo `Image::RESOLUTION_MAX_ANIMATED` (4096px) per lato, `Image::ANIMATED_FRAMES_MAX` (1860) fotogrammi e `Image::ANIMATED_PIXEL_BUDGET` (400 megapixel, cioè larghezza × altezza × fotogrammi). Per elaborarle si decodificano tutti i fotogrammi insieme, fuori dal `memory_limit` di PHP: circa 13 MB di RAM per megapixel, quindi circa 5,2 GB. Il limite regge solo con la *policy* di ImageMagick distribuita sui server, `config/custom/imagemagick-policy.xml` (8 GiB di RAM + 8 GiB mappati + 8 GiB su disco), che sostituisce quella di sistema (`/etc/ImageMagick-7/policy.xml`: la installa il deploy di webstackup in produzione e staging, `scripts/cache-clear.sh` in dev, prima del riavvio di PHP-FPM, l'unico momento in cui Imagick la legge): il codice non può alzarla, e con quella predefinita di Ubuntu (1 GiB + 2 GiB + 2 GiB) oltre i ~300 megapixel ImageMagick scarta fotogrammi invece di fallire
 2. il server di TurboLab.it riceve il file e lo ri-salva (per motivi di sicurezza). Questo è considerato "**l'Originale**". A questo file non devono essere apportate altre modifiche
-3. tramite PHP, il server processa il file originale e ne deriva molteplici copie, ognuna con un set di dimensioni diverse (elencate in [Service/Image::SIZE_DIMENSIONS](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Image.php))
+3. tramite PHP, il server processa il file originale e ne deriva molteplici copie, ognuna con un set di dimensioni diverse (elencate in [Enum/ImageSize](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Enum/ImageSize.php))
 4. le copie elaborate vengono ri-compresse nel miglior formato grafico disponibile | attualmente: **AVIF**, che offre una compressione superiore ed [è supportato](https://caniuse.com/avif) da tutti i browser web moderni
 5. viene applicato il *watermark* (il cui percorso è impostato in [Service/Image::WATERMARK_FILEPATH](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Image.php))
 6. i file così elaborati sono salvati in una cache su disco
@@ -60,6 +60,8 @@ L'URL delle immagini è:
 
 - canonico: [/immagini/reg/1/something-1.avif](https://turbolab.it/immagini/reg/1/t-turbolab.it-1.avif)
 - breve (short URL, redirect): [/immagini/1/reg/](https://turbolab.it/immagini/1/reg/)
+
+Un'immagine che non esiste riceve l'immagine 404 nella taglia dell'URL, una taglia che non esiste (`/immagini/huge/…`, `/immagini/1/huge`) la riceve in `med`, sempre con codice 404: [ImageController](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/ImageController.php) converte la taglia con `ImageSize::tryFrom()` dopo aver caricato l'immagine. ⚠️ L'argomento `size` delle rotte resta una stringa: tipizzato come l'enum, a una taglia sconosciuta risponderebbe Symfony, con la sua pagina 404 al posto dell'immagine (`ImageUrlTest::testAMissingImageOrSizeGetsThe404Image`).
 
 Quando Nginx riceve la richiesta tramite l'URL canonico (ma non quello "breve"), prova a servire direttamente il file `public/immagini/med/2/7654.avif` ([c'è una rewrite di Nginx](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/nginx.conf) che trasforma `titolo-articolo-7654.avif` (presente nell'URL) in `7654.avif` (nome fisico del file su filesystem)):
 

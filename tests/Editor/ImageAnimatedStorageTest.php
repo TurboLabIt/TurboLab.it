@@ -1,6 +1,7 @@
 <?php
 namespace App\Tests\Editor;
 
+use App\Enum\ImageSize;
 use App\Service\Cms\Image;
 use App\Tests\BaseT;
 
@@ -40,14 +41,14 @@ class ImageAnimatedStorageTest extends BaseT
         $image = array_find(static::getArticle()->getImagesInUse(), fn(Image $image) => $image->canBeBuiltAnimated());
         $this->assertInstanceOf(Image::class, $image);
 
-        foreach([Image::SIZE_MIN, Image::SIZE_MED, Image::SIZE_REG, Image::SIZE_MAX] as $size) {
+        foreach(ImageSize::cases() as $size) {
 
             $url = $image->getUrl($size);
             $this->assertStringEndsWith('.webp', (string)parse_url($url, PHP_URL_PATH));
 
             $stored = $this->storeBody('<p><img src="' . $url . '"></p>');
-            $this->assertStringContainsString('src="==###immagine::id::' . $image->getId() . '###=="', $stored, "Size $size");
-            $this->assertStringNotContainsString('.webp', $stored, "Size $size stored as a raw URL");
+            $this->assertStringContainsString('src="==###immagine::id::' . $image->getId() . '###=="', $stored, "Size {$size->value}");
+            $this->assertStringNotContainsString('.webp', $stored, "Size {$size->value} stored as a raw URL");
         }
     }
 

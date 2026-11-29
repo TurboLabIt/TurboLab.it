@@ -4,6 +4,7 @@ namespace App\Service\Cms;
 use App\Entity\Cms\Image as ImageEntity;
 use App\Enum\ImageBuildFormat;
 use App\Enum\ImageFormat;
+use App\Enum\ImageSize;
 use App\Enum\WatermarkPosition;
 use App\Exception\ImageLogicException;
 use App\Exception\ImageNotFoundException;
@@ -87,37 +88,6 @@ class Image extends BaseCmsService
 
     const int HOW_MANY_FILES_PER_FOLDER = 5000;
 
-    const string SIZE_MIN   = 'min';
-    const string SIZE_MED   = 'med';
-    const string SIZE_REG   = 'reg';
-    const string SIZE_MAX   = 'max';
-
-    const array SIZES = [
-        self::SIZE_MIN  => self::SIZE_MIN,
-        self::SIZE_MED  => self::SIZE_MED,
-        self::SIZE_REG  => self::SIZE_REG,
-        self::SIZE_MAX  => self::SIZE_MAX
-    ];
-
-    const array SIZE_DIMENSIONS = [
-        self::SIZE_MIN  => [
-            self::WIDTH     => 178,
-            self::HEIGHT    => 100,
-        ],
-        self::SIZE_MED  => [
-            self::WIDTH     => 440,
-            self::HEIGHT    => 250,
-        ],
-        self::SIZE_REG  => [
-            self::WIDTH     => 960,
-            self::HEIGHT    => 810,
-        ],
-        self::SIZE_MAX  => [
-            self::WIDTH     => 1920,
-            self::HEIGHT    => 1080,
-        ]
-    ];
-
     const string UPLOADED_IMAGES_FOLDER_NAME = parent::UPLOADED_ASSET_FOLDER_NAME . "/images";
 
     protected ProjectDir $projectDir;
@@ -160,18 +130,6 @@ class Image extends BaseCmsService
     {
         $spotlightId = array_rand(array_flip(static::IDS_NEWSLETTER_SPOTLIGHT));
         return $this->load($spotlightId);
-    }
-
-
-    public function getSizes() : array { return static::SIZES; }
-
-    public function checkSize(string $size) : static
-    {
-        if( !in_array($size, $this->getSizes()) ) {
-            throw new ImageLogicException("Unknown image size");
-        }
-
-        return $this;
     }
 
 
@@ -228,13 +186,11 @@ class Image extends BaseCmsService
     }
 
 
-    protected function getBuiltFilePath(string $size, bool $createBuildFolder, ?ImageBuildFormat $format = null) : string
+    protected function getBuiltFilePath(ImageSize $size, bool $createBuildFolder, ?ImageBuildFormat $format = null) : string
     {
-        $this->checkSize($size);
-
         $imageFolderMod     = $this->getFolderMod();
         $fileName           = $this->getBuiltFileName($format);
-        $relativeFilePath   = static::UPLOADED_IMAGES_FOLDER_NAME . "/cache/$size/$imageFolderMod/$fileName";
+        $relativeFilePath   = static::UPLOADED_IMAGES_FOLDER_NAME . "/cache/{$size->value}/$imageFolderMod/$fileName";
         return
             $createBuildFolder
                 ? $this->projectDir->createVarDirFromFilePath($relativeFilePath)
@@ -242,7 +198,7 @@ class Image extends BaseCmsService
     }
 
 
-    public function tryPreBuilt(string $size) : bool
+    public function tryPreBuilt(ImageSize $size) : bool
     {
         $builtFilePath = $this->getBuiltFilePath($size, false);
         $exists = file_exists($builtFilePath) && static::BUILD_CACHE_ENABLED;
@@ -251,7 +207,7 @@ class Image extends BaseCmsService
     }
 
 
-    public function build(string $size) : static
+    public function build(ImageSize $size) : static
     {
         $originalFilePath = $this->getOriginalFilePath();
 
@@ -323,11 +279,11 @@ class Image extends BaseCmsService
      *
      * @return array{0: int, 1: int, 2: bool} width, height, whether it's a downscale
      */
-    protected function getBuildSize(int $iwidth, int $iheight, string $size) : array
+    protected function getBuildSize(int $iwidth, int $iheight, ImageSize $size) : array
     {
         $ratio  = $iwidth / $iheight;
-        $width  = static::SIZE_DIMENSIONS[$size][static::WIDTH];
-        $height = static::SIZE_DIMENSIONS[$size][static::HEIGHT];
+        $width  = $size->getWidth();
+        $height = $size->getHeight();
 
         if ($width / $height > $ratio) {
             $width = $height * $ratio;
@@ -395,14 +351,14 @@ class Image extends BaseCmsService
     }
 
 
-    protected function buildAnimated(string $size, string $originalFilePath) : static
+    protected function buildAnimated(ImageSize $size, string $originalFilePath) : static
     {
         $outputFilePath = $this->getBuiltFilePath($size, true);
 
         // concurrent first requests for the same variant: one builds it, the others wait and find it built
         $variantLock =
             $this->factory->getLockFactory()
-                ->createLock('image-build-' . $this->getId() . "-$size-" . static::ANIMATED_BUILD_FORMAT->value);
+                ->createLock('image-build-' . $this->getId() . "-{$size->value}-" . static::ANIMATED_BUILD_FORMAT->value);
 
         $variantLock->acquire(true);
 
@@ -421,7 +377,7 @@ class Image extends BaseCmsService
     }
 
 
-    protected function buildAnimatedOneAtATime(string $size, string $originalFilePath, string $outputFilePath) : void
+    protected function buildAnimatedOneAtATime(ImageSize $size, string $originalFilePath, string $outputFilePath) : void
     {
         // one animated build at a time, server-wide: each one can take a few GB of RAM (see ANIMATED_PIXEL_BUDGET)
         $globalLock = $this->factory->getLockFactory()->createLock(static::LOCK_ANIMATED_BUILD);
@@ -451,7 +407,7 @@ class Image extends BaseCmsService
     }
 
 
-    protected function encodeAnimated(string $size, string $originalFilePath, string $outputFilePath) : void
+    protected function encodeAnimated(ImageSize $size, string $originalFilePath, string $outputFilePath) : void
     {
         $frames = $this->readFramesWithImagick($originalFilePath);
 
@@ -515,14 +471,12 @@ class Image extends BaseCmsService
      *
      * @return ?array{0: int, 1: int, 2: Point} watermark width, height, position
      */
-    protected function getWatermarkPlacement(int $imageW, int $imageH, string $size) : ?array
+    protected function getWatermarkPlacement(int $imageW, int $imageH, ImageSize $size) : ?array
     {
-        $this->checkSize($size);
-
         $watermarkPosition = $this->entity->getWatermarkPosition();
 
         if(
-            $size === static::SIZE_MIN ||
+            !$size->isWatermarkable() ||
             $watermarkPosition === WatermarkPosition::DISABLED ||
             $imageW < static::MIN_WATERMARKABLE_SIZES[static::WIDTH] ||
             $imageH < static::MIN_WATERMARKABLE_SIZES[static::HEIGHT]
@@ -549,7 +503,7 @@ class Image extends BaseCmsService
     }
 
 
-    public function applyWatermark(ImageInterface $phpImagine, string $size) : static
+    public function applyWatermark(ImageInterface $phpImagine, ImageSize $size) : static
     {
         $placement = $this->getWatermarkPlacement($phpImagine->getSize()->getWidth(), $phpImagine->getSize()->getHeight(), $size);
         if( $placement === null ) {
@@ -586,17 +540,17 @@ class Image extends BaseCmsService
     public function getBuiltImageMimeType() : ?string { return $this->lastBuiltImageMimeType; }
 
 
-    public function getXSendPath(string $size) : string
+    public function getXSendPath(ImageSize $size) : string
     {
         return
             DIRECTORY_SEPARATOR .
             implode(DIRECTORY_SEPARATOR, [
-                static::UPLOADED_ASSET_XSEND_PATH, 'images', 'cache', $size, $this->getFolderMod(), $this->getBuiltFileName()
+                static::UPLOADED_ASSET_XSEND_PATH, 'images', 'cache', $size->value, $this->getFolderMod(), $this->getBuiltFileName()
             ]);
     }
 
 
-    public function getContent(string $size) : string
+    public function getContent(ImageSize $size) : string
     {
         $result = $this->tryPreBuilt($size);
 
@@ -635,20 +589,20 @@ class Image extends BaseCmsService
 
 
     // an animated GIF/WebP: the animated WebP; any other image: the still, in the best format the client supports
-    public function getUrl(string $size) : string
+    public function getUrl(ImageSize $size) : string
     {
         $format = $this->canBeBuiltAnimated() ? static::ANIMATED_BUILD_FORMAT : null;
         return $this->factory->getImageUrlGenerator()->generateUrl($this, $size, format: $format);
     }
 
 
-    public function getMetaUrl(string $size) : string
+    public function getMetaUrl(ImageSize $size) : string
     {
         return $this->factory->getImageUrlGenerator()->generateUrl($this, $size, format: ImageBuildFormat::PNG);
     }
 
 
-    public function getShortUrl(string $size) : string
+    public function getShortUrl(ImageSize $size) : string
     {
         return $this->factory->getImageUrlGenerator()->generateShortUrl($this, $size);
     }
@@ -656,9 +610,9 @@ class Image extends BaseCmsService
 
     // $format: the extension of the request as it came, even one that is no format (that one fails afterwards, when
     // the image is built, unless the rest of the address is wrong: then it redirects to the real one)
-    public function checkRealUrl(string $size, ?string $imageFolderMod, string $slugDashId, ?string $format) : ?string
+    public function checkRealUrl(ImageSize $size, ?string $imageFolderMod, string $slugDashId, ?string $format) : ?string
     {
-        $candidateUrl   = "/immagini/$size/$imageFolderMod/$slugDashId.$format";
+        $candidateUrl   = "/immagini/{$size->value}/$imageFolderMod/$slugDashId.$format";
         $realUrl        =
             $this->factory->getImageUrlGenerator()
                 ->generateUrlWithExtension($this, $size, $format, UrlGeneratorInterface::ABSOLUTE_PATH);

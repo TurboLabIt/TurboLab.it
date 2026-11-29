@@ -2,6 +2,7 @@
 namespace App\Service\Cms;
 
 use App\Entity\Cms\Tag as TagEntity;
+use App\Enum\ImageSize;
 use App\Exception\TagNotFoundException;
 use App\Repository\Cms\TagRepository;
 use App\Service\Factory;
@@ -212,7 +213,7 @@ class Tag extends BaseCmsService
     }
 
 
-    public function getSpotlightOrDefaultUrlFromArticles(string $size) : string
+    public function getSpotlightOrDefaultUrlFromArticles(ImageSize $size) : string
     {
         $firstArticle = $this->getFirstArticle();
         if( empty($firstArticle) ) {
@@ -222,7 +223,7 @@ class Tag extends BaseCmsService
         return $firstArticle->getSpotlightOrDefaultUrl($size);
     }
 
-    public function getSpotlightOrDefaultMetaUrlFromArticles(string $size) : string
+    public function getSpotlightOrDefaultMetaUrlFromArticles(ImageSize $size) : string
     {
         $firstArticle = $this->getFirstArticle();
         if( empty($firstArticle) ) {

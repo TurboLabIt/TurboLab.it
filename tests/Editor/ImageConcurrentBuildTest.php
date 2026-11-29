@@ -3,6 +3,7 @@ namespace App\Tests\Editor;
 
 use App\Enum\ImageBuildFormat;
 use App\Enum\ImageFormat;
+use App\Enum\ImageSize;
 use App\Service\Cms\Image;
 use App\Service\Cms\ImageEditor;
 use App\Tests\BaseT;
@@ -58,7 +59,7 @@ class ImageConcurrentBuildTest extends BaseT
         try {
             // AVIF is the slowest to encode, so the widest window: about 60 ms for this fixture, on an idle box
             Image::setBuildFormat(ImageBuildFormat::AVIF);
-            $builtFilePath = new ReflectionMethod(Image::class, 'getBuiltFilePath')->invoke($image, Image::SIZE_MAX, false);
+            $builtFilePath = new ReflectionMethod(Image::class, 'getBuiltFilePath')->invoke($image, ImageSize::MAX, false);
             $this->assertFileDoesNotExist($builtFilePath);
 
             $pid = pcntl_fork();
@@ -67,7 +68,7 @@ class ImageConcurrentBuildTest extends BaseT
             if($pid === 0) {
 
                 try {
-                    $image->build(Image::SIZE_MAX);
+                    $image->build(ImageSize::MAX);
                 } finally {
                     // no destructor, no shutdown function
                     posix_kill(posix_getpid(), SIGKILL);

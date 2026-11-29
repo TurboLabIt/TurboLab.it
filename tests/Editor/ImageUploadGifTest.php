@@ -3,6 +3,7 @@ namespace App\Tests\Editor;
 
 use App\Enum\ImageBuildFormat;
 use App\Enum\ImageFormat;
+use App\Enum\ImageSize;
 use App\Exception\InvalidEnumException;
 use App\Service\Cms\Image;
 use App\Tests\BaseT;
@@ -113,7 +114,7 @@ class ImageUploadGifTest extends BaseT
                 'The animated flag must be persisted'
             );
 
-            $built = imagecreatefromstring( $image->getContent(Image::SIZE_MED) );
+            $built = imagecreatefromstring( $image->getContent(ImageSize::MED) );
             $this->assertSame('image/png', $image->getBuiltImageMimeType());
             $this->assertSame($expectedSize, [imagesx($built), imagesy($built)]);
 

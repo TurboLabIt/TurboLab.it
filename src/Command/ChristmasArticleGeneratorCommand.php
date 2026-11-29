@@ -2,6 +2,7 @@
 namespace App\Command;
 
 use App\Enum\ArticleFormat;
+use App\Enum\ImageSize;
 use App\Enum\PublishingStatus;
 use App\Repository\PhpBB\PostRepository;
 use App\Repository\PhpBB\TopicRepository;
@@ -154,7 +155,7 @@ class ChristmasArticleGeneratorCommand extends AbstractBaseCommand
         $this->fxOK("📖️ Newsletter article loaded (" . $this->articleNewsletter->getTitle() . ")");
 
         $this->spotlight->load(Image::ID_CHRISTMAS_SPOTLIGHT);
-        $this->fxOK("🖼️ Christmas spotlight loaded (" . $this->spotlight->getUrl(Image::SIZE_REG) . ")");
+        $this->fxOK("🖼️ Christmas spotlight loaded (" . $this->spotlight->getUrl(ImageSize::REG) . ")");
 
         $this->output->writeln('');
         $this->articleEditor->loadExistingChristmas();

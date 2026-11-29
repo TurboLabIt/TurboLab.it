@@ -2,7 +2,7 @@
 namespace App\Controller;
 
 use App\Enum\ImageBuildFormat;
-use App\Exception\ImageLogicException;
+use App\Enum\ImageSize;
 use App\Exception\ImageNotFoundException;
 use App\Service\Cms\Image;
 use App\Service\Factory;
@@ -26,14 +26,14 @@ class ImageController extends BaseController
     #[Route('/' . self::SECTION_SLUG . '/{size<[a-z]+>}/{imageFolderMod}/{slugDashId<[^/]*-[1-9]+[0-9]*>}.{format<[^/]+>}', name: 'app_image')]
     public function index(string $size, string $imageFolderMod, string $slugDashId, string $format) : Response
     {
-        $image = $this->getImageOr404Response($slugDashId, $size);
+        $imageSize  = ImageSize::tryFrom($size);
+        $image      = $this->loadImageOrNull($slugDashId);
 
-        if( $image instanceof Response ) {
-            // 404
-            return $image;
+        if( $image === null || $imageSize === null ) {
+            return $this->get404Response($imageSize);
         }
 
-        $imageRealUrl = $image->checkRealUrl($size, $imageFolderMod, $slugDashId, $format);
+        $imageRealUrl = $image->checkRealUrl($imageSize, $imageFolderMod, $slugDashId, $format);
         if( !empty($imageRealUrl) ) {
             return $this->redirect($imageRealUrl, Response::HTTP_MOVED_PERMANENTLY);
         }
@@ -42,43 +42,46 @@ class ImageController extends BaseController
         // (an old .gif link, a hand-made .bmp): the image as it is served, like any other wrong spelling of its address
         $buildFormat = ImageBuildFormat::tryFrom($format);
         if( $buildFormat === null ) {
-            return $this->redirect($image->getUrl($size), Response::HTTP_MOVED_PERMANENTLY);
+            return $this->redirect($image->getUrl($imageSize), Response::HTTP_MOVED_PERMANENTLY);
         }
 
         Image::setBuildFormat($buildFormat);
 
-        $result = $image->tryPreBuilt($size);
+        $result = $image->tryPreBuilt($imageSize);
         if($result) {
-            return $this->xSendImage($image, $size, '1-tryPreBuilt');
+            return $this->xSendImage($image, $imageSize, '1-tryPreBuilt');
         }
 
-        $image->build($size);
+        $image->build($imageSize);
 
-        return $this->xSendImage($image, $size, '99-build');
+        return $this->xSendImage($image, $imageSize, '99-build');
     }
 
 
-    protected function getImageOr404Response(string $slugDashId, string $size) : Image|Response
+    protected function loadImageOrNull(string $slugDashId) : ?Image
     {
         try {
-            $image = $this->image->loadBySlugDashId($slugDashId);
-            $image->checkSize($size);
-            return $image;
+            return $this->image->loadBySlugDashId($slugDashId);
 
-        } catch(ImageNotFoundException|ImageLogicException) {
-
-            $image404 = $this->imageCollection->get404();
-            $size = in_array($size, $image404->getSizes() ) ? $size : Image::SIZE_MED;
-
-            return
-                new Response($image404->getContent($size), Response::HTTP_NOT_FOUND, [
-                    'Content-Type' => $image404->getBuiltImageMimeType()
-                ]);
+        } catch(ImageNotFoundException) {
+            return null;
         }
     }
 
 
-    protected function xSendImage(Image $image, string $size, string $originHeader) : Response
+    // an image that doesn't exist, or a size that is none (null): the 404 image, in the size of the URL or else in MED
+    protected function get404Response(?ImageSize $size) : Response
+    {
+        $image404 = $this->imageCollection->get404();
+
+        return
+            new Response($image404->getContent($size ?? ImageSize::MED), Response::HTTP_NOT_FOUND, [
+                'Content-Type' => $image404->getBuiltImageMimeType()
+            ]);
+    }
+
+
+    protected function xSendImage(Image $image, ImageSize $size, string $originHeader) : Response
     {
         $webserverSoftware = $_SERVER['SERVER_SOFTWARE'] ?? '';
         if( stripos( $webserverSoftware, 'nginx') === false ) {
@@ -114,7 +117,7 @@ class ImageController extends BaseController
 
 
     #[Route('/' . self::SECTION_SLUG . '/{id<[1-9]+[0-9]*>}/{size<[a-z]+>}', name: 'app_image_shorturl')]
-    public function shortUrl(string $id, string $size = Image::SIZE_MAX) : Response
+    public function shortUrl(string $id, string $size = ImageSize::MAX->value) : Response
     {
         return $this->redirectToRealImage($size, "image-$id");
     }
@@ -149,14 +152,14 @@ class ImageController extends BaseController
 
     protected function redirectToRealImage(string $size, string $slugDashId) : Response
     {
-        $image = $this->getImageOr404Response($slugDashId, $size);
+        $imageSize  = ImageSize::tryFrom($size);
+        $image      = $this->loadImageOrNull($slugDashId);
 
-        if( $image instanceof Response ) {
-            // 404
-            return $image;
+        if( $image === null || $imageSize === null ) {
+            return $this->get404Response($imageSize);
         }
 
-        $imageRealUrl =  $image->getUrl($size);
+        $imageRealUrl =  $image->getUrl($imageSize);
         return $this->redirect($imageRealUrl, Response::HTTP_MOVED_PERMANENTLY);
     }
 }

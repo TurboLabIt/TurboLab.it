@@ -2,6 +2,7 @@
 namespace App\Service\Cms;
 
 use App\Enum\ImageBuildFormat;
+use App\Enum\ImageSize;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 use function Symfony\Component\Clock\now;
@@ -10,7 +11,7 @@ use function Symfony\Component\Clock\now;
 class ImageUrlGenerator extends UrlGenerator
 {
     // $format null: the best one the client supports
-    public function generateUrl(Image $image, string $size, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL, ?ImageBuildFormat $format = null) : string
+    public function generateUrl(Image $image, ImageSize $size, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL, ?ImageBuildFormat $format = null) : string
     {
         return $this->generateUrlWithExtension($image, $size, $format?->value, $urlType);
     }
@@ -18,10 +19,10 @@ class ImageUrlGenerator extends UrlGenerator
 
     // any extension, even one that is no format: Image::checkRealUrl() rebuilds the address of a request with it, to
     // compare the two. Null: the best format the client supports
-    public function generateUrlWithExtension(Image $image, string $size, ?string $extension, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
+    public function generateUrlWithExtension(Image $image, ImageSize $size, ?string $extension, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
     {
         $arrParams = [
-            "size"              => $size,
+            "size"              => $size->value,
             "imageFolderMod"    => $image->getFolderMod(),
             "slugDashId"        => $image->getSlug() . "-" . $image->getId(),
             "format"            => $extension ?? Image::getClientSupportedBestFormat()->value,
@@ -36,7 +37,7 @@ class ImageUrlGenerator extends UrlGenerator
         $createdAt  = $entity->getCreatedAt();
 
         if(
-            $size === Image::SIZE_REG &&
+            $size === ImageSize::REG &&
             $updatedAt > $createdAt &&
             $updatedAt > now('-1 year')
         ) {
@@ -47,12 +48,12 @@ class ImageUrlGenerator extends UrlGenerator
     }
 
 
-    public function generateShortUrl(Image $image, string $size = Image::SIZE_MAX, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
+    public function generateShortUrl(Image $image, ImageSize $size = ImageSize::MAX, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
     {
         return
             $this->symfonyUrlGenerator->generate('app_image_shorturl', [
                 "id"    => $image->getId(),
-                "size"  => $size
+                "size"  => $size->value
             ], $urlType);
     }
 }

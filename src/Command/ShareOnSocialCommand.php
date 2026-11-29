@@ -1,7 +1,7 @@
 <?php
 namespace App\Command;
 
-use App\Service\Cms\Image;
+use App\Enum\ImageSize;
 use App\Service\HtmlProcessorBase;
 use App\Service\YouTubeChannelApi;
 use App\ServiceCollection\Cms\ArticleCollection;
@@ -125,7 +125,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
                 "title"     => $article->getTitle(),
                 "url"       => $article->getUrl(),
                 "prodUrl"   => $this->buildProductionUrl( $article->getUrl() ),
-                "spotlight" => $this->buildProductionUrl( $article->getSpotlightOrDefaultMetaUrl(Image::SIZE_MAX) ),
+                "spotlight" => $this->buildProductionUrl( $article->getSpotlightOrDefaultMetaUrl(ImageSize::MAX) ),
                 "emoji"     => "📰",
                 "cta"       => "LEGGI TUTTO"
             ], $arrServices);

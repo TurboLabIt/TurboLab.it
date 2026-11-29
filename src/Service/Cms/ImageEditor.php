@@ -4,6 +4,7 @@ namespace App\Service\Cms;
 use App\Entity\Cms\ImageAuthor;
 use App\Enum\ImageBuildFormat;
 use App\Enum\ImageFormat;
+use App\Enum\ImageSize;
 use App\Enum\WatermarkPosition;
 use App\Service\Factory;
 use App\Service\TextProcessor;
@@ -200,7 +201,7 @@ class ImageEditor extends Image
     {
         // every format, not just the one of the current request: the cache holds whatever was requested
         // (AVIF on the web, PNG for og:image/newsletter, ...), and nginx serves any leftover file directly
-        foreach(static::SIZES as $size) {
+        foreach(ImageSize::cases() as $size) {
             foreach(ImageBuildFormat::cases() as $format) {
 
                 $filePath = $this->getBuiltFilePath($size, false, $format);

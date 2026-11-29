@@ -3,6 +3,7 @@ namespace App\Tests\Editor;
 
 use App\Enum\ImageBuildFormat;
 use App\Enum\ImageFormat;
+use App\Enum\ImageSize;
 use App\Service\Cms\Image;
 use App\Service\Cms\ImageEditor;
 use App\Service\Cms\ImageFrames;
@@ -29,12 +30,12 @@ use Symfony\Component\HttpFoundation\File\UploadedFile;
  */
 class ImageAnimatedBuildTest extends BaseT
 {
-    // a 600x400 canvas: [width, height, watermarked] of each size
+    // a 600x400 canvas: [size, width, height, watermarked]
     const array EXPECTED_SIZES = [
-        Image::SIZE_MIN => [150, 100, false],
-        Image::SIZE_MED => [375, 250, false],   // the watermark needs 300x300
-        Image::SIZE_REG => [600, 400, true],
-        Image::SIZE_MAX => [600, 400, true],
+        [ImageSize::MIN, 150, 100, false],
+        [ImageSize::MED, 375, 250, false],   // the watermark needs 300x300
+        [ImageSize::REG, 600, 400, true],
+        [ImageSize::MAX, 600, 400, true],
     ];
 
     const array RGB = [[255, 0, 0], [0, 0, 255], [0, 255, 0]];
@@ -109,7 +110,7 @@ class ImageAnimatedBuildTest extends BaseT
             $this->assertTrue($image->isAnimated());
             $this->assertFalse($image->canBeBuiltAnimated());
             $this->assertStringEndsWith(
-                '.' . Image::getClientSupportedBestFormat()->value, parse_url($image->getUrl(Image::SIZE_REG), PHP_URL_PATH)
+                '.' . Image::getClientSupportedBestFormat()->value, parse_url($image->getUrl(ImageSize::REG), PHP_URL_PATH)
             );
             $this->checkStillBuilds($image, [ImageBuildFormat::WEBP, ImageBuildFormat::AVIF]);
 
@@ -135,7 +136,7 @@ class ImageAnimatedBuildTest extends BaseT
             // fail() can't go inside the try: PHPUnit's AssertionFailedError is a RuntimeException too
             $exGaveUp = null;
             try {
-                $image->build(Image::SIZE_REG);
+                $image->build(ImageSize::REG);
 
             } catch(RuntimeException $ex) {
                 $exGaveUp = $ex;
@@ -143,11 +144,11 @@ class ImageAnimatedBuildTest extends BaseT
 
             $this->assertInstanceOf(RuntimeException::class, $exGaveUp, 'The animated build should give up while another one is running');
             $this->assertStringContainsString('Another animated image is being built', $exGaveUp->getMessage());
-            $this->assertFalse($image->tryPreBuilt(Image::SIZE_REG), 'Nothing must be cached by a build that gave up');
+            $this->assertFalse($image->tryPreBuilt(ImageSize::REG), 'Nothing must be cached by a build that gave up');
 
             // the animation is built once the other build is done
             $globalLock->release();
-            static::$client->request('GET', $image->getUrl(Image::SIZE_REG));
+            static::$client->request('GET', $image->getUrl(ImageSize::REG));
             $this->assertResponseStatusCodeSame(200);
             $this->assertResponseHeaderSame('Content-Type', 'image/webp');
 
@@ -163,27 +164,27 @@ class ImageAnimatedBuildTest extends BaseT
         try {
             $this->assertTrue($image->isAnimated());
             $this->assertTrue($image->canBeBuiltAnimated());
-            foreach(array_keys(static::EXPECTED_SIZES) as $size) {
-                $this->assertStringEndsWith('.webp', parse_url($image->getUrl($size), PHP_URL_PATH), "$size URL");
+            foreach(ImageSize::cases() as $size) {
+                $this->assertStringEndsWith('.webp', parse_url($image->getUrl($size), PHP_URL_PATH), "{$size->value} URL");
             }
 
             Image::setBuildFormat(ImageBuildFormat::WEBP);
-            foreach(static::EXPECTED_SIZES as $size => [$width, $height, $watermarked]) {
+            foreach(static::EXPECTED_SIZES as [$size, $width, $height, $watermarked]) {
 
                 $image->build($size);
                 $this->assertSame('image/webp', $image->getBuiltImageMimeType());
 
                 $built = $this->builtFilePath($image, $size);
-                $this->assertSame(3, ImageFrames::read($built, ImageFormat::WEBP)->frames, "$size: every frame must be there");
+                $this->assertSame(3, ImageFrames::read($built, ImageFormat::WEBP)->frames, "{$size->value}: every frame must be there");
 
                 $frames = new Imagick('webp:' . $built)->coalesceImages();
                 foreach($frames as $index => $frame) {
 
-                    $this->assertSame([$width, $height], [$frame->getImageWidth(), $frame->getImageHeight()], "$size, frame $index");
-                    $this->assertColor(static::RGB[$index], $frame, intdiv($width, 2), intdiv($height, 2), "$size, frame $index");
+                    $this->assertSame([$width, $height], [$frame->getImageWidth(), $frame->getImageHeight()], "{$size->value}, frame $index");
+                    $this->assertColor(static::RGB[$index], $frame, intdiv($width, 2), intdiv($height, 2), "{$size->value}, frame $index");
                     $this->assertSame(
                         $watermarked, $this->hasWatermark($frame, static::RGB[$index]),
-                        "$size, frame $index: watermark " . ($watermarked ? 'missing' : 'unexpected')
+                        "{$size->value}, frame $index: watermark " . ($watermarked ? 'missing' : 'unexpected')
                     );
                 }
             }
@@ -202,14 +203,14 @@ class ImageAnimatedBuildTest extends BaseT
         foreach($formats as $format) {
 
             Image::setBuildFormat($format);
-            foreach(static::EXPECTED_SIZES as $size => [$width, $height]) {
+            foreach(static::EXPECTED_SIZES as [$size, $width, $height]) {
 
                 $image->build($size);
                 $built = $this->builtFilePath($image, $size);
 
                 // a built file read as the file it is: the format of its extension
-                $this->assertLessThanOrEqual(1, ImageFrames::read($built, ImageFormat::from($format->value))->frames, "$size {$format->value} must be a still");
-                $this->assertSame([$width, $height], array_slice(getimagesize($built), 0, 2), "$size {$format->value}");
+                $this->assertLessThanOrEqual(1, ImageFrames::read($built, ImageFormat::from($format->value))->frames, "{$size->value} {$format->value} must be a still");
+                $this->assertSame([$width, $height], array_slice(getimagesize($built), 0, 2), "{$size->value} {$format->value}");
             }
         }
     }
@@ -263,7 +264,7 @@ class ImageAnimatedBuildTest extends BaseT
     }
 
 
-    private function builtFilePath(Image $image, string $size) : string
+    private function builtFilePath(Image $image, ImageSize $size) : string
     {
         return new ReflectionMethod(Image::class, 'getBuiltFilePath')->invoke($image, $size, false);
     }
