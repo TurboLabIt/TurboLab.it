@@ -3,6 +3,7 @@
 framework:
     secret: '%env(APP_SECRET)%'
     trusted_proxies: '%env(SYMFONY_TRUSTED_PROXIES)%'
+    default_locale: it
 
     # Note that the session will be started ONLY if you read or write from it.
     session:
