@@ -33,6 +33,7 @@ class ServerInfo
             'env'               => $this->getEnv(),
             'gitCommit'         => $this->getGitCommit(),
             'symfonyVersion'    => Kernel::VERSION,
+            'symfonyReleaseUrl' => 'https://symfony.com/releases/' . Kernel::MAJOR_VERSION . '.' . Kernel::MINOR_VERSION,
             'phpBBVersion'      => $this->getPhpBBVersion(),
             // empty since the extension was removed: the template says so
             'tapatalkVersion'   => $this->getTapatalkVersion(''),

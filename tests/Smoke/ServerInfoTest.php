@@ -138,7 +138,14 @@ class ServerInfoTest extends BaseT
         $this->assertSame('fcd33280', $commitCell->filter('a')->text());
         $this->assertSame('https://github.com/TurboLabIt/TurboLab.it/commit/' . self::HASH, $commitCell->filter('a')->attr('href'));
 
-        $this->assertSame(Kernel::VERSION, $this->getValue($crawler, 2)->text());
+        // the release page of the minor version that runs: 8.2.0 ➡ /releases/8.2
+        $symfonyLink = $this->getValue($crawler, 2)->filter('a');
+        $this->assertSame(Kernel::VERSION, $symfonyLink->text());
+        $this->assertSame(
+            'https://symfony.com/releases/' . implode('.', array_slice(explode('.', Kernel::VERSION), 0, 2)),
+            $symfonyLink->attr('href')
+        );
+
         $this->assertSame($serverInfo->getPhpBBVersion(), $this->getValue($crawler, 3)->text());
 
         $tapatalkLink = $this->getValue($crawler, 4)->filter('a');
@@ -157,8 +164,9 @@ class ServerInfoTest extends BaseT
         $crawler = $this->render($arrAppInfo, $serverInfo->getServerInfo());
 
         $this->assertSame('--', $this->getValue($crawler, 1)->text());
+        $this->assertCount(0, $this->getValue($crawler, 1)->filter('a'));
         $this->assertSame('2.1.6', $this->getValue($crawler, 4)->text());
-        $this->assertCount(0, $crawler->filter('table')->first()->filter('a'));
+        $this->assertCount(0, $this->getValue($crawler, 4)->filter('a'));
     }
 
 

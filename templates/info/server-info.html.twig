@@ -13,7 +13,10 @@
             {% endif %}
         </td>
     </tr>
-    <tr><td>Versione Symfony</td><td>{{ AppInfo.symfonyVersion }}</td></tr>
+    <tr>
+        <td>Versione Symfony</td>
+        <td><a href="{{ AppInfo.symfonyReleaseUrl }}" target="_blank">{{ AppInfo.symfonyVersion }}</a></td>
+    </tr>
     <tr><td>Versione phpBB</td><td>{{ AppInfo.phpBBVersion }}</td></tr>
     <tr>
         <td>Versione Tapatalk</td>
