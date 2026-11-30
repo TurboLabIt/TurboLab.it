@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 # see https://symfony.com/doc/current/reference/configuration/framework.html
 framework:
     secret: '%env(APP_SECRET)%'
@@ -5,6 +6,7 @@ framework:
 
     # Note that the session will be started ONLY if you read or write from it.
     session:
+        isolate_attributes: true
         cookie_lifetime: 7776000
         ## symfony sometime error ps_files_cleanup_dir
         # https://symfony.com/doc/current/components/http_foundation/session_configuration.html#configuring-garbage-collection
@@ -15,5 +17,3 @@ framework:
 when@test:
     framework:
         test: true
-        session:
-            storage_factory_id: session.storage.factory.mock_file
