@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "e88a4e0af97c0b86f3915487cd161bce",
+    "content-hash": "3bcea960a5e23fbbd2eaab9dba884fa1",
     "packages": [
         {
             "name": "abraham/twitteroauth",
