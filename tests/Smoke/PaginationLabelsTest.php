@@ -7,8 +7,8 @@ use App\Tests\BaseT;
 /**
  * The paginator's labels are its bundle's English message ids, translated by the `trans` filter through the bundle's
  * messages.it.yaml: they read Italian only while the default locale is `it` (framework.default_locale, in
- * config/packages/translation.yaml). Symfony 8.2's translation recipe no longer sets a default locale, so a recipe
- * update taken as it is would turn them English (the default becomes `en`), and nothing else on the site shows it.
+ * config/packages/framework.yaml since the 8.2 translation recipe, which sets none: a recipe update taken as it is
+ * would turn them English, the default becoming `en`), and nothing else on the site shows it.
  */
 class PaginationLabelsTest extends BaseT
 {
