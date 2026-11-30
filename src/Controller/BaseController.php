@@ -165,7 +165,7 @@ abstract class BaseController extends AbstractController
      *
      * Each part is percent-encoded: a URL segment can hold any character but "/", the others PSR-6
      * reserves in a key ({}()\@:) included (usernames with an "@" exist), and Symfony Cache checks
-     * every key from 8.2 on, where 8.1 did it inside an assert(), compiled out in prod with
+     * every key since 8.1.12, where 8.1.11 did it inside an assert(), compiled out in prod with
      * zend.assertions=-1: such a page would answer 500. A slug keeps its key, two parts never share one.
      */
     protected function buildViewCacheKey(string $namespace, int|string ...$parts) : string

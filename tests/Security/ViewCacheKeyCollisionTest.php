@@ -20,8 +20,8 @@ use Symfony\Contracts\Cache\ItemInterface;
  * straight from URL segments — "$usernameClean/$page" and "$tagSlugDashId/$page" — so an author
  * named "windows-10" and the "windows-10" tag (ID_WINDOWS=10) produced the SAME key "windows-10/1"
  * and poisoned each other's cached HTML. (Symfony's reserved-char check that would reject the "/"
- * ran inside an assert() up to Cache 8.1, compiled out in prod with zend.assertions=-1, so the raw
- * keys passed; from 8.2 it runs on every key.)
+ * ran inside an assert() up to Cache 8.1.11, compiled out in prod with zend.assertions=-1, so the
+ * raw keys passed; since 8.1.12 it runs on every key.)
  *
  * Fix: the view controllers now build their key inline via BaseController::buildViewCacheKey(), which
  * namespaces per controller (author. / tag. / article.), drops the reserved "/" and percent-encodes
@@ -63,8 +63,9 @@ class ViewCacheKeyCollisionTest extends BaseT
 
     public function testViewCacheKeysContainNoReservedCharacters() : void
     {
-        // {}()/\@: are reserved by Symfony's CacheItem::validateKey(), which Cache 8.2 runs on every key (8.1 did it
-        // inside an assert(), off in production): a URL segment can hold any of them but "/", a username an "@"
+        // {}()/\@: are reserved by Symfony's CacheItem::validateKey(), which Cache runs on every key since 8.1.12
+        // (8.1.11 ran it inside an assert(), off in production): a URL segment can hold any of them but "/", a
+        // username an "@"
         $arrSegments = ['windows-10', 'nome@utente', 'guida:windows-123', 'guida-(2026)-123', '{x}-10', 'a\\b-10'];
 
         foreach($arrSegments as $segment) {

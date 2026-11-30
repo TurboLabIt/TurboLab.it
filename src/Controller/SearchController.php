@@ -157,8 +157,8 @@ class SearchController extends BaseController
     /**
      * The term goes in as one encoded segment, as search.js puts it. Through the router, a "/" in the term stays a
      * separator, so the "." or ".." of "./configure" or "cd ../.." became a path segment that the browser resolves
-     * away, even as %2E (the search lost its term, or led to the homepage), and that Symfony 8.2's router refuses to
-     * generate: an exception, or in production an empty URL and a 500
+     * away, even as %2E (the search lost its term, or led to the homepage), and that Symfony's router refuses to
+     * generate since 8.1.12: an exception, or in production an empty URL and a 500
      */
     protected function generateSearchUrl(string $termToSearch) : string
     {

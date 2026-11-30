@@ -9,8 +9,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * A redirect whose target carries a value taken from the request (a search term, a username) must not put a "." or
  * ".." segment in the path: browsers resolve one away even percent-encoded ("%2E"), so the router's own encoding of
- * them led to another page, and Symfony 8.2's router refuses to generate them (an exception in dev and test, an empty
- * URL in production, where the RedirectResponse then fails: a 500)
+ * them led to another page, and Symfony's router refuses to generate them since 8.1.12 (an exception in dev and test,
+ * an empty URL in production, where the RedirectResponse then fails: a 500)
  */
 class DotSegmentRedirectTest extends BaseT
 {

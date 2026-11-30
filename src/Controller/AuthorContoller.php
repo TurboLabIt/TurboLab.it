@@ -21,8 +21,8 @@ class AuthorContoller extends BaseController
     public function appAuthorPage0Or1(string $usernameClean) : Response
     {
         // no username is "." or "..", phpBB wants 3 characters (min_name_chars), and in a path the browser resolves
-        // them away: the redirect led elsewhere (/utenti/../1 to the homepage), and Symfony 8.2's router refuses to
-        // generate it (an exception, or in production an empty URL and a 500)
+        // them away: the redirect led elsewhere (/utenti/../1 to the homepage), and Symfony's router refuses to
+        // generate it since 8.1.12 (an exception, or in production an empty URL and a 500)
         if( in_array($usernameClean, ['.', '..'], true) ) {
             throw $this->createNotFoundException();
         }
