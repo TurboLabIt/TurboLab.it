@@ -1,3 +1,4 @@
+# yaml-language-server: $schema=../schema.json
 security:
     # https://symfony.com/doc/current/security.html#registering-the-user-hashing-passwords
     password_hashers:
@@ -24,6 +25,8 @@ security:
             # on every request and the MIGRATE strategy wiped the CSRF token storage each time.
             # See https://github.com/TurboLabIt/TurboLab.it/issues/56
             stateless: true
+            # no user_checker_on_refresh (security recipe 8.2): Symfony refuses it on a stateless firewall,
+            # which never refreshes the user from a session
             provider: app_user_provider
             custom_authenticator: App\Security\phpBBCookiesAuthenticator
             logout:
@@ -42,14 +45,3 @@ security:
     access_control:
         # - { path: ^/admin, roles: ROLE_ADMIN }
         # - { path: ^/profile, roles: ROLE_USER }
-
-when@test:
-    security:
-        password_hashers:
-            # Password hashers are resource-intensive by design to ensure security.
-            # In tests, it's safe to reduce their cost to improve performance.
-            Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface:
-                algorithm: auto
-                cost: 4 # Lowest possible value for bcrypt
-                time_cost: 3 # Lowest possible value for argon
-                memory_cost: 10 # Lowest possible value for argon
