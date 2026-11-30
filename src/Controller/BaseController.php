@@ -160,14 +160,17 @@ abstract class BaseController extends AbstractController
      * Build a cache key namespaced per controller. The view caches (author/tag/article/…) share the
      * one autowired pool, so a key built straight from URL segments lets different pages collide:
      * an author named "windows-10" and the "windows-10" tag both produced "windows-10/$page" and
-     * poisoned each other's entry (security-audit #31 — Symfony's reserved-char check that would
-     * reject the "/" runs inside an assert(), compiled out in prod with zend.assertions=-1). The
-     * literal namespace prefix keeps controllers' keys distinct; "." also replaces the reserved "/"
-     * so the resulting key is valid.
+     * poisoned each other's entry (security-audit #31). The literal namespace prefix keeps
+     * controllers' keys distinct; "." joins the parts in place of the reserved "/".
+     *
+     * Each part is percent-encoded: a URL segment can hold any character but "/", the others PSR-6
+     * reserves in a key ({}()\@:) included (usernames with an "@" exist), and Symfony Cache checks
+     * every key since 8.1.12, where 8.1.11 did it inside an assert(), compiled out in prod with
+     * zend.assertions=-1: such a page would answer 500. A slug keeps its key, two parts never share one.
      */
     protected function buildViewCacheKey(string $namespace, int|string ...$parts) : string
     {
-        return $namespace . '.' . implode('.', $parts);
+        return $namespace . '.' . implode('.', array_map(fn(int|string $part) => rawurlencode((string)$part), $parts));
     }
 
 
