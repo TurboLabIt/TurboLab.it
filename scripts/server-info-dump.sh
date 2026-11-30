@@ -16,7 +16,8 @@ sudo -u ${EXPECTED_USER} lsb_release -a > "${DUMP_DIR}lsb_release.txt" 2>&1
 
 
 fxTitle "git commit..."
-sudo -u ${EXPECTED_USER} git rev-parse --short HEAD > "${DUMP_DIR}git-commit.txt" 2>&1
+## hash, short hash, date, subject: the format App\Service\GitCommit::fromDump() reads. git's errors go to the log
+sudo -u ${EXPECTED_USER} git log -1 --format='%H%n%h%n%cI%n%s' > "${DUMP_DIR}git-commit.txt"
 
 
 source "${SCRIPT_DIR}/script_end.sh"

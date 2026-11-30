@@ -44,6 +44,7 @@ class InfoController extends BaseController
                 'activeMenu'        => null,
                 'FrontendHelper'    => $this->frontendHelper,
                 'CurrentUser'       => $currentUser,
+                'AppInfo'           => $currentUser ? $serverInfo->getAppInfo() : [],
                 'ServerInfo'        => $currentUser ? $serverInfo->getServerInfo() : [],
                 'IssueReportGuide'  => $this->factory->createArticle()->load(Article::ID_ISSUE_REPORT),
                 'SideArticles'      => $this->factory->createArticleCollection()->loadLatestPublished()

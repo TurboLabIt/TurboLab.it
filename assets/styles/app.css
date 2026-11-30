@@ -187,6 +187,19 @@ div.stellarnav.mobile.active ul {
     margin-bottom: 12px;
 }
 
+.tli-server-info td:first-child {
+    width: 35%;
+}
+
+.tli-server-info a {
+    color: #0a6cc9;
+}
+
+.tli-server-info a:hover {
+    color: #1091FF;
+    text-decoration: underline;
+}
+
 
 .post-load-btn a {
     background: #0a6cc9;

@@ -42,11 +42,7 @@
                                     <i class="fa-solid fa-lock"></i> Questa sezione è visibile solo agli utenti registrati
                                 </div>
 
-                                <table class="table table-striped table-hover">
-                                    {% for label,value in ServerInfo %}
-                                        <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
-                                    {% endfor %}
-                                </table>
+                                {% include 'info/server-info.html.twig' %}
 
                             {% else %}
 

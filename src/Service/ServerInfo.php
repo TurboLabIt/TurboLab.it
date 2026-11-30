@@ -4,6 +4,7 @@ namespace App\Service;
 use App\Entity\PhpBB\Forum;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
+use Symfony\Component\HttpKernel\Kernel;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
 use TurboLabIt\BaseCommand\Traits\EnvTrait;
 
@@ -25,27 +26,42 @@ class ServerInfo
     ) {}
 
 
+    /** the "Applicazione" table: some of its values are links, so the template lays it out row by row */
+    public function getAppInfo() : array
+    {
+        return [
+            'env'               => $this->getEnv(),
+            'gitCommit'         => $this->getGitCommit(),
+            'symfonyVersion'    => Kernel::VERSION,
+            'phpBBVersion'      => $this->getPhpBBVersion(),
+            // empty since the extension was removed: the template says so
+            'tapatalkVersion'   => $this->getTapatalkVersion(''),
+        ];
+    }
+
+
+    /** the other tables, title => [label => value] */
     public function getServerInfo() : array
     {
         return [
-            'Sistema operativo'             => $this->getOS(),
-            'Kernel'                        => $this->getKernel(),
-            'Uptime'                        => $this->getUptime(),
-            'Versione PHP'                  => phpversion(),
-            'Versione MySQL'                => $this->getDatabaseVersion(),
-            'Server web'                    => $_SERVER['SERVER_SOFTWARE'] ?? static::DEFAULT,
-            'CPU'                           => $this->getCpuModel(),
-            'Numero core CPU'               => $this->getCpuNumCores(),
-            'Carico CPU'                    => $this->getCpuLoad(),
-            'RAM installata'                => $this->getRamIntalled(),
-            'RAM libera'                    => $this->getRamFree(),
-            'Swap'                          => $this->getSwap(),
-            'Capacità disco'                => $this->getDiskCapacity(),
-            'Spazio su disco disp.'         => $this->getDiskFreeSpace(),
-            'Versione sito (git commit)'    => $this->getGitCommit(),
-            'Ambiente'                      => $this->getEnv(),
-            'Versione phpBB'                => $this->getPhpBBVersion(),
-            'Versione Tapatalk'             => $this->getTapatalkVersion(),
+            'Stack tecnologico' => [
+                'Sistema operativo'     => $this->getOS(),
+                'Kernel'                => $this->getKernel(),
+                'Uptime'                => $this->getUptime(),
+                'Server web'            => $_SERVER['SERVER_SOFTWARE'] ?? static::DEFAULT,
+                'Versione PHP'          => phpversion(),
+                'Versione MySQL'        => $this->getDatabaseVersion(),
+            ],
+            'Hardware' => [
+                'CPU'                   => $this->getCpuModel(),
+                'Numero core CPU'       => $this->getCpuNumCores(),
+                'Carico CPU'            => $this->getCpuLoad(),
+                'RAM installata'        => $this->getRamIntalled(),
+                'RAM libera'            => $this->getRamFree(),
+                'Swap'                  => $this->getSwap(),
+                'Capacità disco'        => $this->getDiskCapacity(),
+                'Spazio su disco disp.' => $this->getDiskFreeSpace(),
+            ],
         ];
     }
 
@@ -282,15 +298,10 @@ class ServerInfo
 
 
     //<editor-fold defaultstate="collapsed" desc="*** 🧾 TLI 2 version ***">
-    public function getGitCommit(?string $default = null) : ?string
+    public function getGitCommit() : ?GitCommit
     {
-        $gitCommit = $this->getDumpedFile("git-commit.txt");
-
-        if( empty($gitCommit) ) {
-            return $default ?? static::DEFAULT;
-        }
-
-        return $gitCommit;
+        $dump = $this->getDumpedFile("git-commit.txt");
+        return empty($dump) ? null : GitCommit::fromDump($dump);
     }
     //</editor-fold>
 

@@ -1,0 +1,37 @@
+<h3 class="mt-20">Applicazione</h3>
+<table class="table table-striped table-hover tli-server-info">
+    <tr><td>Ambiente</td><td>{{ AppInfo.env }}</td></tr>
+    <tr>
+        <td>Versione sito (git commit)</td>
+        <td>
+            {% if AppInfo.gitCommit %}
+                {{ AppInfo.gitCommit.date|date('d/m/Y H:i') }} ·
+                <a href="{{ AppInfo.gitCommit.url }}" target="_blank">{{ AppInfo.gitCommit.shortHash }}</a>
+                <div>{{ AppInfo.gitCommit.messageExcerpt }}</div>
+            {% else %}
+                --
+            {% endif %}
+        </td>
+    </tr>
+    <tr><td>Versione Symfony</td><td>{{ AppInfo.symfonyVersion }}</td></tr>
+    <tr><td>Versione phpBB</td><td>{{ AppInfo.phpBBVersion }}</td></tr>
+    <tr>
+        <td>Versione Tapatalk</td>
+        <td>
+            {% if AppInfo.tapatalkVersion is empty %}
+                <a href="https://turbolab.it/forum/viewtopic.php?p=106516#p106516">Rimosso</a>
+            {% else %}
+                {{ AppInfo.tapatalkVersion }}
+            {% endif %}
+        </td>
+    </tr>
+</table>
+
+{% for tableTitle, arrRows in ServerInfo %}
+    <h3 class="mt-20">{{ tableTitle }}</h3>
+    <table class="table table-striped table-hover tli-server-info">
+        {% for label, value in arrRows %}
+            <tr><td>{{ label }}</td><td>{{ value }}</td></tr>
+        {% endfor %}
+    </table>
+{% endfor %}

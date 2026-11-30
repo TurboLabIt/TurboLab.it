@@ -87,6 +87,14 @@ Le tabelle restano tabelle da 992 px in su. Sotto, ogni riga diventa un blocco: 
 Le immagini orfane sono una griglia (`.tli-check-images`): 4 colonne da 992 px in su, 3 da 576, 2 sui telefoni, ognuna con il titolo, l'ID, chi l'ha caricata e la data di cancellazione, in rosso nell'ultimo mese. Il nome di chi l'ha caricata porta alla sua pagina autore: è nero sul grigio della riga, come i link nelle *strip* dei metadati, perché il blu del sito sul grigio non arriva al contrasto di 3:1 che un link deve avere col testo intorno. La miniatura sta intera in un riquadro 4:3 (`object-fit: contain`): ritagliata come nelle card degli articoli, una schermata di telefono o una finestra lunga non si riconoscerebbe. È la misura `reg`, non `max`: la pagina carica tutte le orfane, e a 1920 px ognuna peserebbe troppo. ⚠️ L'`aspect-ratio` non è solo estetica: riserva l'altezza del riquadro prima che l'immagine (`loading="lazy"`) arrivi, e senza la griglia si sposterebbe a ogni caricamento.
 
 
+### /info: tre tabelle con la stessa prima colonna, link in blu
+
+Le tre tabelle di `/info` (Applicazione, Stack tecnologico, Hardware: [templates/info/server-info.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/info/server-info.html.twig)) portano la classe `.tli-server-info`, con due regole in [assets/styles/app.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/app.css):
+
+- la prima colonna è il 35% della tabella, in tutte e tre. Il commit, nella prima, ha un messaggio di 200 caratteri, e con la larghezza automatica il browser restringeva le etichette di quella tabella fino a mandarle a capo, mentre nelle altre due stavano su una riga: le colonne non erano allineate. Al 35% anche "Versione sito (git commit)" sta su una riga su desktop;
+- i link sono `#0a6cc9`, come nelle card di `/scarica/da-controllare`. Il tema colora ogni `a` di `#17222B`, quasi il nero delle celle, e il link al commit su GitHub e "Rimosso" sembravano testo. Il blu ha un contrasto di 4:1 col nero intorno e di 5,25:1 sul bianco.
+
+
 ### Logo: 360 px, sui telefoni stretti si restringe in proporzione
 
 Il logo dell'intestazione e quello del footer (`.logo img`, `.footer-logo img` in [assets/styles/app.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/app.css)) sono larghi 360 px e alti 62, con `all: revert`: toglie la regola del tema `img { max-width: 100% }`, che con l'altezza fissa schiacciava il logo quando la colonna era più stretta (con lo zoom del browser). Sotto i 576 px, però, la colonna è larga quanto lo schermo meno 24 px, e su un telefono più stretto di 384 px il logo ne usciva: a 360 px, una larghezza comune su Android, ogni pagina del sito era larga 373 px e scorreva di lato.
