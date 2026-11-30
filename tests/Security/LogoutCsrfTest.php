@@ -20,7 +20,7 @@ use Twig\Environment;
  * A third-party page could therefore repeatedly log a visitor out of both site AND forum.
  *
  * Fix: `enable_csrf: true` on the logout firewall block (security.yaml). The `logout` id is declared
- * stateless (csrf.yaml), so Symfony validates it with SameOriginCsrfTokenManager — the token is the
+ * stateless (csrf_protection.yaml), so Symfony validates it with SameOriginCsrfTokenManager — the token is the
  * non-secret constant "csrf-token" (cache-safe for the per-user-cached, AJAX-loaded userbar) and the
  * real check is same-origin (Sec-Fetch-Site / Origin / Referer). The userbar logout is now a
  * same-origin POST form carrying that token, so legit logout works while cross-site logout is refused.
