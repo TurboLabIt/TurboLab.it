@@ -23,6 +23,8 @@ Per questo [nginx.conf](https://github.com/TurboLabIt/TurboLab.it/blob/main/conf
 
 Il kernel di test non passa da nginx: `SearchTest::testFileLookingTermReachesSymfony` verifica questi termini via HTTP reale.
 
+I redirect che portano il termine nel path (quello da `/cerca?query=…`, che usa anche il form di `/scrivi`, e il fallback non-AJAX di `/cerca/ajax/serp/`) lo mettono in un solo segmento codificato con `rawurlencode()`, come fa `search.js` con `encodeURIComponent()`: [SearchController::generateSearchUrl()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/SearchController.php). Passando dai parametri del router, un `/` nel termine resta un separatore e il `.` o `..` di `./configure` o `cd ../..` diventa un segmento del path: il browser lo risolve anche scritto `%2E` (la ricerca perdeva il termine, o finiva sulla homepage), e da Symfony 8.1.12 il router si rifiuta di generarlo (`Parameter "termToSearch" for route "app_search" must not add "." or ".." segments to the path`): un'eccezione in dev e test, un URL vuoto in produzione, dove `RedirectResponse` lancia `Cannot redirect to an empty URL.`, cioè un 500. Un termine fatto solo di uno o due punti porta alla pagina di ricerca senza termine. Test: [DotSegmentRedirectTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/DotSegmentRedirectTest.php).
+
 
 ## Aggiornamento
 

@@ -23,7 +23,7 @@ class SearchController extends BaseController
         $legacyQueryStringParam = trim( $this->request->query->getString('query') );
 
         if( !empty($legacyQueryStringParam) ){
-            return $this->redirectToRoute('app_search', ['termToSearch' => $legacyQueryStringParam], Response::HTTP_MOVED_PERMANENTLY);
+            return $this->redirect( $this->generateSearchUrl($legacyQueryStringParam), Response::HTTP_MOVED_PERMANENTLY);
         }
 
         return
@@ -46,7 +46,7 @@ class SearchController extends BaseController
 
         } catch(AjaxOnlyException){
 
-            return $this->redirectToRoute('app_search', ['termToSearch' => $termToSearch]);
+            return $this->redirect( $this->generateSearchUrl($termToSearch) );
         }
 
         return $this->searchResultResponse('search/results.html.twig', $termToSearch);
@@ -151,5 +151,21 @@ class SearchController extends BaseController
 
             return $this->textErrorResponse($ex);
         }
+    }
+
+
+    /**
+     * The term goes in as one encoded segment, as search.js puts it. Through the router, a "/" in the term stays a
+     * separator, so the "." or ".." of "./configure" or "cd ../.." became a path segment that the browser resolves
+     * away, even as %2E (the search lost its term, or led to the homepage), and that Symfony's router refuses to
+     * generate since 8.1.12: an exception, or in production an empty URL and a 500
+     */
+    protected function generateSearchUrl(string $termToSearch) : string
+    {
+        $searchUrl  = $this->generateUrl('app_search');
+        $segment    = rawurlencode($termToSearch);
+
+        // a term made of one or two dots can't travel in the path at all
+        return in_array($segment, ['', '.', '..'], true) ? $searchUrl : "$searchUrl/$segment";
     }
 }
