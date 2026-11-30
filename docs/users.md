@@ -100,8 +100,10 @@ Per incoraggiare gli utenti a spuntare l'opzione "Remember me", [la casella è o
 
 Se l'utente esegue [logout dal forum](https://turbolab.it/forum/ucp.php?mode=logout), phpBB invalida i cookie di login => quando il sito prova a leggerli, l'autenticazione fallisce.
 
-Se l'utente esegue [logout dal sito](https://turbolab.it/logout):
+Se l'utente esegue logout dal sito (il pulsante "Esci (logout)" della userbar: un form POST a `/logout` col token CSRF `logout`; una GET non fa nulla):
 
-1. poiché [Security/phpBBCookiesAuthenticator](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Security/phpBBCookiesAuthenticator.php) ha un listener per `LogoutEvent` (metodo `getSubscribedEvents()`), viene invocato il relativo metodo `removeAllCookies`
-2. `removeAllCookies` si occupa di cancellare tutti i cookie, compresi quelli di phpBB
-3. senza cookie, il sistema di login non funziona e l'utente si ritrova non-loggato
+1. il firewall `tli_phpbb_cookies` risponde alla route `_logout_tli_phpbb_cookies`, creata dal route loader del security bundle, e lancia `LogoutEvent`, che [Security/phpBBCookiesAuthenticator](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Security/phpBBCookiesAuthenticator.php) ascolta con `onLogout()`
+2. `onLogout()` inoltra i cookie del browser alla special page [logout.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/public/special-pages/logout.php) (`POST /ajax/logout/`, solo da loopback), che chiama `session_kill()` di phpBB: spariscono la riga in `phpbb_sessions` e la autologin key del "ricordami"
+3. `removeAllCookies()` cancella tutti i cookie, compresi quelli di phpBB, e il firewall rimanda alla home: senza cookie, l'utente si ritrova non-loggato
+
+Test: [LogoutKillsPhpBBSessionTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Security/LogoutKillsPhpBBSessionTest.php) (sessione phpBB terminata, cookie scaduti), [LogoutCsrfTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Security/LogoutCsrfTest.php) (solo un POST same-origin esegue il logout).
