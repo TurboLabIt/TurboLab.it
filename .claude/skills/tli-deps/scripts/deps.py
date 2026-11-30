@@ -4,16 +4,25 @@ The state of the project's dependencies (Composer and Yarn). Run with `python3 -
   deps.py status            the cooldown in force, whether vendor/ is there, and what the locks changed since the
                             last commit: each package, old → new
   deps.py lock-diff [REV]   the same list, against another commit (deps.py lock-diff HEAD~3)
-  deps.py resolve-check     would a full Composer resolve work right now? Tried on a copy of composer.json in a
-                            temporary folder: nothing of the project is touched
+  deps.py resolve-check     would a full Composer resolve work right now, and take plain versions? Tried on a copy
+                            of composer.json in a temporary folder: nothing of the project is touched
 
 On a dev box `scripts/cache-clear.sh` removes vendor/ and composer.lock BEFORE resolving again. When a security
 release is younger than the cooldown, that resolve fails (the fix is held back, the older versions are blocked), and
 the box is left without vendor/: resolve-check tells in advance.
+
+A Composer package marked ⚠ moved to a version that is no plain bump: a dev or pre-release version (ours, turbolabit/*,
+are dev-main by design), one older than before, or a Symfony one outside extra.symfony.require. The first two are what
+a resolve takes in the minutes when only part of a release is past the cooldown and the advisories already block what
+came before it (2026-11-30, 09:24-09:31 UTC: Symfony 7.4.24, 8.1.x-dev, 8.2.0-BETA2); the third is what a fresh
+install keeps when Flex's filtered second run fails, which it does silently. Such a lock is never committed.
 """
 import json, os, re, shutil, subprocess, sys, tempfile
 
 PROJECT_DIR = os.path.abspath(os.path.join(os.path.dirname(os.path.realpath(__file__)), '..', '..', '..', '..'))
+
+# Composer's stable releases: "v8.1.12", "3.31.1", "1.0.0-p1"; never "dev-main", "8.1.x-dev", "v8.2.0-RC1"
+STABLE_RELEASE = re.compile(r'^v?\d+(?:\.\d+)*(?:-?(?:p|pl|patch)\d*)?$', re.I)
 
 
 def fail(message: str, code: int = 1) -> None:
@@ -68,9 +77,63 @@ def changes(old: dict, new: dict) -> list:
             if old.get(name) != new.get(name)]
 
 
-def lock_diff(revision: str) -> int:
-    """Prints what composer.lock and yarn.lock changed since that commit; returns how many packages moved."""
-    total = 0
+def release(version):
+    """(8, 1, 12, 0) for a stable release; None for anything else, or for no version."""
+    if not version or not STABLE_RELEASE.match(version):
+        return None
+    numbers = [int(n) for n in re.findall(r'\d+', version.split('-')[0])]
+    return tuple(numbers + [0] * (4 - len(numbers)))
+
+
+def symfony_pin():
+    """(8, 1) when composer.json holds Flex's Symfony components to one minor ("8.1.*"); None otherwise (@stable)."""
+    try:
+        composer = json.loads(disk_file('composer.json') or '{}')
+    except ValueError:
+        return None
+    constraint = ((composer.get('extra') or {}).get('symfony') or {}).get('require') or ''
+    pinned = re.fullmatch(r'\s*v?(\d+)\.(\d+)\.\*\s*', str(constraint))
+    return (int(pinned.group(1)), int(pinned.group(2))) if pinned else None
+
+
+def concern(name: str, before, after, pin):
+    """Why a Composer package's move is no plain bump: (kind, text), or None when it is one."""
+    if after is None or name.startswith('turbolabit/'):
+        return None
+    new = release(after)
+    if new is None:
+        return 'unstable', 'not a stable release'
+    old = release(before)
+    if old is not None and new < old:
+        return 'older', 'older than before'
+    # Flex holds the components of symfony/symfony; the other symfony/* packages (flex, the bundles released on
+    # their own, the polyfills, the contracts) have majors of their own, which never match the pin's
+    if pin and name.startswith('symfony/') and new[0] == pin[0] and new[:2] != pin:
+        return 'pin', f'outside extra.symfony.require ({pin[0]}.{pin[1]}.*)'
+    return None
+
+
+def print_moved(moved: list, pin, limit=None) -> list:
+    """Prints old → new for each package, ⚠ and the reason after those that aren't a plain bump (always printed);
+    returns the concerns found, as (name, kind)."""
+    found, printed = [], 0
+    for name, before, after in moved:
+        why = concern(name, before, after, pin)
+        if why:
+            found.append((name, why[0]))
+        elif limit is not None and printed >= limit:
+            continue
+        printed += 1
+        print(f"  {shown(name)}: {shown(before or 'new')} → {shown(after or 'removed')}" + (f"   ⚠ {why[1]}" if why else ''))
+    if limit is not None and len(moved) > printed:
+        print(f"  … and {len(moved) - printed} more")
+    return found
+
+
+def lock_diff(revision: str):
+    """Prints what composer.lock and yarn.lock changed since that commit; returns how many packages moved, and the
+    Composer packages whose move is no plain bump, as (name, kind)."""
+    total, found = 0, []
     for path, parse in (('composer.lock', composer_packages), ('yarn.lock', yarn_packages)):
         old, new = git_file(revision, path), disk_file(path)
         if new is None:
@@ -82,9 +145,12 @@ def lock_diff(revision: str) -> int:
             print(f"{path}: " + ("new" if not old else "no package changed" if old != new else "as in the commit"))
             continue
         print(f"{path}: {len(moved)} package(s) changed")
-        for name, before, after in moved:
-            print(f"  {shown(name)}: {shown(before or 'new')} → {shown(after or 'removed')}")
-    return total
+        if path == 'composer.lock':
+            found += print_moved(moved, symfony_pin())
+        else:
+            for name, before, after in moved:
+                print(f"  {shown(name)}: {shown(before or 'new')} → {shown(after or 'removed')}")
+    return total, found
 
 
 def cmd_status() -> None:
@@ -98,12 +164,18 @@ def cmd_status() -> None:
     installed = os.path.isfile(os.path.join(PROJECT_DIR, '.pnp.cjs'))
     print("Yarn: " + ("installed" if installed else "not installed (no .pnp.cjs)"))
 
-    moved = lock_diff('HEAD')
+    moved, found = lock_diff('HEAD')
     files = ['composer.json', 'composer.lock', 'package.json', 'yarn.lock', 'symfony.lock', '.yarnrc.yml']
     status = subprocess.run(['git', '-C', PROJECT_DIR, 'status', '--porcelain', '--', *files],
                             capture_output=True, text=True).stdout
     touched = [line[3:] for line in status.splitlines()]
-    if not touched:
+    if found:
+        print(f"→ NOT A PLAIN BUMP: {len(found)} Composer package(s) marked ⚠ above. Don't commit composer.lock. A dev, "
+              "pre-release or older version is what a resolve takes while part of a release is still in the cooldown; "
+              "a Symfony version outside extra.symfony.require is what stays when Flex's filtered run fails (silently). "
+              "`git checkout composer.lock && composer install` brings back what production runs; resolve-check says "
+              "when a full resolve takes plain versions again")
+    elif not touched:
         print("nothing to commit in the manifests or the locks")
     elif moved and not {'composer.json', 'package.json'} & set(touched):
         print(f"→ a lock bump ({', '.join(touched)}): commit it now, alone, as the tli-commit skill says")
@@ -124,10 +196,25 @@ def cmd_resolve_check() -> None:
         if result.returncode == 0:
             locked = composer_packages(open(os.path.join(box, 'composer.lock'), encoding='utf-8').read())
             moved = changes(composer_packages(disk_file('composer.lock')), locked)
-            print(f"OK: a full resolve works right now ({len(locked)} packages). Against today's composer.lock it "
-                  f"would change {len(moved)} package(s)" + (':' if moved else '.'))
-            for name, before, after in moved[:60]:
-                print(f"  {shown(name)}: {shown(before or 'new')} → {shown(after or 'removed')}")
+            pin = symfony_pin()
+            kinds = [concern(name, before, after, pin) for name, before, after in moved]
+            bad = sum(1 for why in kinds if why and why[0] != 'pin')
+            if bad:
+                print(f"A FULL RESOLVE WORKS RIGHT NOW, BUT IT ISN'T A PLAIN BUMP: {bad} package(s) marked ⚠ (a dev "
+                      "or pre-release version, or an older one), which is what it takes while part of a release is "
+                      "still in the cooldown. Don't run scripts/cache-clear.sh until this check passes cleanly: the "
+                      "lock it would leave can't be committed.")
+            else:
+                print(f"OK: a full resolve works right now ({len(locked)} packages). Against today's composer.lock it "
+                      f"would change {len(moved)} package(s)" + (':' if moved else '.'))
+            print_moved(moved, pin, limit=60)
+            outside = sum(1 for why in kinds if why and why[0] == 'pin')
+            if outside:
+                print(f"note: {outside} Symfony package(s) outside extra.symfony.require. This check runs without "
+                      "Flex; on a fresh install Flex runs the install a second time, restricted to it, and that run "
+                      "moves them back (when it can: if it fails, it does so silently, and status marks the lock)")
+            if bad:
+                sys.exit(1)
             return
         print("A FULL RESOLVE FAILS RIGHT NOW. Don't run scripts/cache-clear.sh on a dev box until it passes: it "
               "removes vendor/ and composer.lock first, and would leave the box without them.")

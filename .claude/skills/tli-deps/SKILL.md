@@ -29,8 +29,11 @@ Three rules, by the project's choice:
 D=.claude/skills/tli-deps/scripts/deps.py
 python3 -I $D status           # the cooldown in force, vendor/ present or not, what the locks changed since the last commit
 python3 -I $D lock-diff <rev>  # the same list of packages, old → new, against another commit
-python3 -I $D resolve-check    # would a full Composer resolve work right now? (on a copy: nothing is touched)
+python3 -I $D resolve-check    # would a full Composer resolve work right now, and take plain versions? (on a copy)
 ```
+
+All three mark with ⚠ a Composer package that moved to a version that is no plain bump: below, "A resolve that
+passes, but isn't a bump".
 
 ## Locks that change by themselves
 
@@ -45,7 +48,7 @@ On a dev box the dependencies are re-resolved from scratch as part of normal wor
 So `composer.lock` and `yarn.lock` showing new versions in `git status` is routine, whoever caused it. `status`
 lists what moved. **Commit it at once, alone** (`composer update`, `yarn update` or `composer+yarn update`),
 with `package.json` when its ranges moved too: the `tli-commit` skill. Don't leave it lying, and don't raise it
-with the user.
+with the user. The exception is a package `status` marks ⚠: then the lock isn't committed at all (below).
 
 ## Adding or upgrading one
 
@@ -75,6 +78,17 @@ fails. `scripts/cache-clear.sh` has removed `vendor/` and the lock by then, and 
 - If the box is already without `vendor/`: `git checkout composer.lock && composer install` brings back what
   production runs. Or `composer update --no-cooldown`, which takes the fix although it is young (`install` has
   no such option): then look at what it picked before committing the lock.
+
+**A resolve that passes, but isn't a bump.** A release reaches Packagist a few packages at a time, over minutes, so
+its cooldown also ends a few packages at a time. In between, the advisories already block what came before it, and
+the resolver takes whatever else fits: `minimum-stability` is `dev` (for our own `dev-main` packages), so only the
+root requirements are held to stable releases. On 2026-11-30, from about 09:24 to 09:31 UTC, a full resolve passed
+with Symfony 7.4.24, `8.1.x-dev` and 8.2.0-BETA2. A second case: Flex applies `extra.symfony.require` to a fresh
+install through a second run, filtered, and when that run can't resolve it fails silently (Composer exits 0) and the
+first resolve stays, outside the constraint. `resolve-check`, `status` and `lock-diff` mark ⚠ a dev or pre-release
+version (ours aside), one older than before, and a Symfony version outside `extra.symfony.require`; `resolve-check`
+then fails, and `status` says not to commit. Wait until `resolve-check` passes cleanly; a lock already changed goes
+back with `git checkout composer.lock && composer install`.
 
 **Yarn** has no such lockout: it never drops a vulnerable version while resolving, so the fix simply arrives
 with the first dev build after its cooldown. A release that is too young fails only when no older version fits
