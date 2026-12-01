@@ -11,6 +11,7 @@ use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\BrowserKit\Cookie;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -220,7 +221,7 @@ class ArticleEditorMenusTest extends BaseT
     }
 
 
-    public function testTheAdministratorGetsThePickerWithTheDateToTheMinute() : void
+    public function testTheAdministratorGetsTheDateThatOpensThePicker() : void
     {
         $articleId = $this->createPublishedArticleOfTheTester();
         $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
@@ -228,16 +229,31 @@ class ArticleEditorMenusTest extends BaseT
         $crawler = static::$client->request('GET', static::getFactory()->createArticle()->load($articleId)->getUrl());
         $this->assertSame(Response::HTTP_OK, static::$client->getResponse()->getStatusCode());
 
-        $picker = $crawler->filter('#tli-article-meta-strip form.tli-published-at');
+        $picker = $crawler->filter('#tli-article-meta-strip .tli-published-at');
         $this->assertCount(1, $picker, "The administrator must get the publishing date picker in the meta strip");
-        $this->assertSame($this->setPublishedAtUrl($articleId, UrlGeneratorInterface::ABSOLUTE_PATH), $picker->attr('action'));
 
-        $input = $picker->filter('input[type="datetime-local"][name="publishedAt"]');
-        $this->assertCount(1, $input);
-        $this->assertSame('2006-05-04T03:02', $input->attr('value'));
+        // the date as everyone sees it, with a pencil: the picker opens on click (article-edit-publishable.js)
+        $this->assertSame('04/05/2006, 03:02', $picker->filter('button.tli-published-at-open')->text());
+        $this->assertCount(1, $picker->filter('button.tli-published-at-open .fa-pen'));
 
-        // the button shows only once the date changes (article-edit-publishable.js)
-        $this->assertNotNull( $picker->filter('button[type="submit"]')->attr('hidden') );
+        $form = $picker->filter('form');
+        $this->assertNotNull($form->attr('hidden'), "The picker must stay closed until the date is clicked");
+        $this->assertSame($this->setPublishedAtUrl($articleId, UrlGeneratorInterface::ABSOLUTE_PATH), $form->attr('action'));
+        $this->assertSame('2006-05-04T03:02', $form->attr('data-value'));
+        $this->assertSame('2006-05-04', $form->filter('input[type="date"][name="date"]')->attr('value'));
+
+        // 24 hours, whatever the browser's language, from 08: the night's hours come last
+        $this->assertSame(
+            array_map(fn(int $hour) => sprintf('%02d', $hour), [...range(8, 23), ...range(0, 7)]),
+            $form->filter('select[name="hour"] option')->each(fn(Crawler $option) => $option->attr('value'))
+        );
+        $this->assertSame('03', $form->filter('select[name="hour"] option[selected]')->attr('value'));
+
+        $this->assertCount(60, $form->filter('select[name="minute"] option'));
+        $this->assertSame('02', $form->filter('select[name="minute"] option[selected]')->attr('value'));
+
+        // "Salva" shows only once the date changes
+        $this->assertNotNull( $form->filter('button[type="submit"]')->attr('hidden') );
     }
 
 
@@ -266,7 +282,7 @@ class ArticleEditorMenusTest extends BaseT
             'window.TLI_EDITOR_AVAILABLE_PUBLISHING_STATUSES', (string)static::$client->getResponse()->getContent()
         );
 
-        $this->assertCount(0, $crawler->filter('form.tli-published-at, input[type="datetime-local"]'));
+        $this->assertCount(0, $crawler->filter('.tli-published-at, .tli-published-at-open, input[type="date"]'));
         $this->assertStringContainsString('Pubblicato: 04/05/2006, 03:02', $crawler->filter('#tli-article-meta-strip')->text());
     }
 
@@ -283,7 +299,7 @@ class ArticleEditorMenusTest extends BaseT
         $this->assertSame(PublishingStatus::PUBLISHED->value, $this->storedValue($articleId, 'publishing_status'));
 
         // ArticleMeta.update() puts the strip back with the new date in the picker
-        $this->assertStringContainsString('value="2005-06-07T08:09"', $json['strip']);
+        $this->assertStringContainsString('data-value="2005-06-07T08:09"', $json['strip']);
     }
 
 

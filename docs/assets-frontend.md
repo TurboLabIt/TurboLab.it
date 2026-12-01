@@ -95,6 +95,14 @@ Le tre tabelle di `/info` (Applicazione, Stack tecnologico, Hardware: [templates
 - i link sono `#0a6cc9`, come nelle card di `/scarica/da-controllare`. Il tema colora ogni `a` di `#17222B`, quasi il nero delle celle, e il link al commit su GitHub e "Rimosso" sembravano testo. Il blu ha un contrasto di 4:1 col nero intorno e di 5,25:1 sul bianco.
 
 
+### Data di pubblicazione: per gli amministratori si apre in un selettore a 24 ore
+
+Agli amministratori, nella *strip* sotto il titolo di un articolo pubblicato, la data è un pulsante ([templates/article/editor/published-at-picker.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/editor/published-at-picker.html.twig)): lo stesso testo che vedono tutti, `#17222B` come i link della strip e con una matita, che al clic lascia il posto al selettore (giorno, ora, minuti, "Salva" e ✕), gestito da [assets/js/article-edit-publishable.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/article-edit-publishable.js), con gli stili in [assets/styles/article-edit.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/article-edit.css).
+
+- Non è un `<input type="datetime-local">`: quello mostra l'ora come la lingua del browser (AM/PM in un browser inglese), e la sua lista delle ore parte dalle 00. Ora e minuti sono due `<select>`, sempre a 24 ore, con le ore dalle 08 alle 23 e poi dalle 00 alle 07. Il giorno resta un `<input type="date">`, col calendario del browser, che però lo scrive nel formato della sua lingua (in un browser inglese, prima il mese). Lo script ricompone giorno, ora e minuti nel formato che l'endpoint legge.
+- ⚠️ Il `display: inline-flex` del form sta in article-edit.css, non nella classe `d-inline-flex`: le utility di Bootstrap sono `!important` come `[hidden] { display: none !important }` del suo reboot, e venendo dopo vincono, quindi il form chiuso resterebbe visibile.
+
+
 ### Logo: 360 px, sui telefoni stretti si restringe in proporzione
 
 Il logo dell'intestazione e quello del footer (`.logo img`, `.footer-logo img` in [assets/styles/app.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/app.css)) sono larghi 360 px e alti 62, con `all: revert`: toglie la regola del tema `img { max-width: 100% }`, che con l'altezza fissa schiacciava il logo quando la colonna era più stretta (con lo zoom del browser). Sotto i 576 px, però, la colonna è larga quanto lo schermo meno 24 px, e su un telefono più stretto di 384 px il logo ne usciva: a 360 px, una larghezza comune su Android, ogni pagina del sito era larga 373 px e scorreva di lato.

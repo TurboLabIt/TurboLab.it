@@ -1,12 +1,48 @@
-<form class="tli-published-at d-inline-flex flex-wrap align-items-center gap-2"
-      action="{{ path('app_editor_article_set-published-at', {articleId: Article.id}) }}" method="post">
+{# the date as everyone sees it, with a pencil: a click opens the picker (article-edit-publishable.js) #}
+<span class="tli-published-at">
 
-    <input type="datetime-local" name="publishedAt" class="form-control form-control-sm w-auto" required
-           value="{{ Article.publishedAt|date( constant('App\\Controller\\Editor\\ArticleEditorController::PUBLISHED_AT_INPUT_FORMAT') ) }}"
-           aria-label="Data e ora di pubblicazione">
-
-    <button type="submit" class="btn btn-sm btn-success text-nowrap" hidden>
-        <i class="fa-solid fa-floppy-disk"></i> Salva
+    <button type="button" class="tli-published-at-open" title="Modifica la data e l'ora di pubblicazione">
+        {{ Article.publishedAt|friendlyDate }} <i class="fa-solid fa-pen"></i>
     </button>
 
-</form>
+    {# a day and two lists, not a datetime-local: that one shows the time as the browser's language does (AM/PM in an
+       English one), and its hours can't start from 08. The script puts them together in the format the endpoint reads #}
+    <form action="{{ path('app_editor_article_set-published-at', {articleId: Article.id}) }}" method="post" hidden
+          data-value="{{ Article.publishedAt|date( constant('App\\Controller\\Editor\\ArticleEditorController::PUBLISHED_AT_INPUT_FORMAT') ) }}">
+
+        <input type="date" name="date" class="form-control form-control-sm w-auto" required
+               value="{{ Article.publishedAt|date('Y-m-d') }}" aria-label="Giorno di pubblicazione">
+
+        <span class="d-inline-flex align-items-center gap-1">
+
+            <select name="hour" class="form-select form-select-sm w-auto" aria-label="Ora di pubblicazione">
+                {% for hour in range(8, 23)|merge(range(0, 7)) %}
+                    {% set value = '%02d'|format(hour) %}
+                    <option value="{{ value }}"{% if value == Article.publishedAt|date('H') %} selected{% endif %}>{{ value }}</option>
+                {% endfor %}
+            </select>
+            :
+            <select name="minute" class="form-select form-select-sm w-auto" aria-label="Minuti di pubblicazione">
+                {% for minute in 0..59 %}
+                    {% set value = '%02d'|format(minute) %}
+                    <option value="{{ value }}"{% if value == Article.publishedAt|date('i') %} selected{% endif %}>{{ value }}</option>
+                {% endfor %}
+            </select>
+
+        </span>
+
+        <span class="d-inline-flex gap-2">
+
+            <button type="submit" class="btn btn-sm btn-success text-nowrap" hidden>
+                <i class="fa-solid fa-floppy-disk"></i> Salva
+            </button>
+
+            <button type="button" class="btn btn-sm btn-outline-secondary tli-published-at-cancel" title="Annulla" aria-label="Annulla">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+        </span>
+
+    </form>
+
+</span>

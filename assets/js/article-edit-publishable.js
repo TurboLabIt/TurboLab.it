@@ -33,21 +33,59 @@ $(document).on('click', '.tli-publishing-status-ready', (event) => {
 })
 
 
-// (admin) the publishing date picker of the meta strip, which comes again with the strip after every save. It saves on
-// submit only: a datetime-local input changes at every digit typed, a year typed as 2027 going through 0002, 0020, 0202
-$(document).on('input change', '.tli-published-at input', function() {
+// (admin) the publishing date of the meta strip, which comes again with the strip after every save: the date opens the
+// picker, whose day, hour and minute go to the endpoint as one value. It saves on submit only, since the day changes at
+// every digit typed (a year typed as 2027 goes through 0002, 0020, 0202), and "Salva" shows once the date changes
+function publishedAtValue(form)
+{
+    return form.elements['date'].value + 'T' + form.elements['hour'].value + ':' + form.elements['minute'].value;
+}
 
-    jQuery(this).closest('form').find('button').prop('hidden', this.value === this.defaultValue);
+
+// back to the date as text, the picker as it was
+function closePublishedAtPicker(form)
+{
+    form.reset();
+    form.hidden = true;
+    jQuery(form).find('[type="submit"]').prop('hidden', true);
+    jQuery(form).closest('.tli-published-at').find('.tli-published-at-open').prop('hidden', false).trigger('focus');
+}
+
+
+$(document).on('click', '.tli-published-at-open', function() {
+
+    this.hidden = true;
+    jQuery(this).closest('.tli-published-at').find('form').prop('hidden', false).find('[name="date"]').trigger('focus');
 });
 
 
-$(document).on('submit', '.tli-published-at', function(event) {
+$(document).on('input change', '.tli-published-at form', function() {
+
+    jQuery(this).find('[type="submit"]').prop('hidden', publishedAtValue(this) === this.dataset.value);
+});
+
+
+$(document).on('click', '.tli-published-at-cancel', function() {
+
+    closePublishedAtPicker(this.form);
+});
+
+
+$(document).on('keydown', '.tli-published-at form', function(event) {
+
+    if( event.key === 'Escape' ) {
+        closePublishedAtPicker(this);
+    }
+});
+
+
+$(document).on('submit', '.tli-published-at form', function(event) {
 
     event.preventDefault();
 
-    let input = this.elements['publishedAt'];
-    if( input.value !== input.defaultValue ) {
-        setPublishedAt( jQuery(this).attr('action'), input.value );
+    let publishedAt = publishedAtValue(this);
+    if( publishedAt !== this.dataset.value ) {
+        setPublishedAt( jQuery(this).attr('action'), publishedAt );
     }
 });
 

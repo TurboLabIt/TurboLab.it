@@ -232,6 +232,30 @@ body.tli-article-deleted {
 }
 
 
+.tli-published-at-open {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #17222b;
+    font: inherit;
+}
+
+.tli-published-at-open:hover, .tli-published-at-open:focus-visible {
+    color: #1091ff;
+}
+
+.tli-published-at-open .fa-pen {
+    font-size: .8em;
+}
+
+.tli-published-at form {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: .5rem;
+}
+
+
 .tli-cover-prompt-front, .tli-cover-prompt-back {
     display: block;
     width: 100%;
