@@ -53,6 +53,15 @@ class ArticleSentinel extends BaseSentinel
     }
 
 
+    // the date picker of the meta strip: the administrators, on a published article (a scheduled one included). The
+    // other statuses have no date to show: the planner gives one at publication
+    public function canSetPublishedAt(?Article $article = null) : bool
+    {
+        $article ??= $this->article;
+        return $article->isPublished() && ( $this->getCurrentUser()?->isAdmin() ?? false );
+    }
+
+
     protected function isAuthor(?Article $article = null) : bool
     {
         $article ??= $this->article;
@@ -94,6 +103,16 @@ class ArticleSentinel extends BaseSentinel
     public function enforceCanDelete(?Article $article = null, string $errorMessage = "You're not authorized to delete this article") : static
     {
         if( empty( $this->canDelete($article) ) ) {
+            throw new AccessDeniedException($errorMessage);
+        }
+
+        return $this;
+    }
+
+
+    public function enforceCanSetPublishedAt(?Article $article = null, string $errorMessage = "You're not authorized to set the publishing date of this article") : static
+    {
+        if( empty( $this->canSetPublishedAt($article) ) ) {
             throw new AccessDeniedException($errorMessage);
         }
 

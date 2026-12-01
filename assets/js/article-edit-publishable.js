@@ -33,6 +33,25 @@ $(document).on('click', '.tli-publishing-status-ready', (event) => {
 })
 
 
+// (admin) the publishing date picker of the meta strip, which comes again with the strip after every save. It saves on
+// submit only: a datetime-local input changes at every digit typed, a year typed as 2027 going through 0002, 0020, 0202
+$(document).on('input change', '.tli-published-at input', function() {
+
+    jQuery(this).closest('form').find('button').prop('hidden', this.value === this.defaultValue);
+});
+
+
+$(document).on('submit', '.tli-published-at', function(event) {
+
+    event.preventDefault();
+
+    let input = this.elements['publishedAt'];
+    if( input.value !== input.defaultValue ) {
+        setPublishedAt( jQuery(this).attr('action'), input.value );
+    }
+});
+
+
 // --------------- //
 
 var articlePublishingRequest = null;
@@ -64,6 +83,29 @@ function setPublishingStatus(status, onSuccessCallback)
             if( status != PUBLISHING_STATUS_KO ) {
                 ArticleAdvise.runQuiet();
             }
+
+        }, 'json')
+
+            .fail(function(jqXHR, responseText) {
+                StatusBar.setError(jqXHR, responseText);
+            });
+}
+
+
+var articlePublishedAtRequest = null;
+function setPublishedAt(endpoint, publishedAt)
+{
+    StatusBar.setSaving();
+
+    if( articlePublishedAtRequest != null ) {
+        articlePublishedAtRequest.abort();
+    }
+
+    articlePublishedAtRequest =
+        jQuery.post(endpoint, {"publishedAt": publishedAt}, function(json) {
+
+            StatusBar.setSaved(json.message);
+            ArticleMeta.update(json);
 
         }, 'json')
 

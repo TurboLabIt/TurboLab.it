@@ -8,6 +8,7 @@ use App\Exception\TopicHasRepliesException;
 use App\Service\Cms\ArticleAdvisor;
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\ArticlePlanner;
+use DateTimeImmutable;
 use Doctrine\DBAL\Exception\UniqueConstraintViolationException;
 use Error;
 use Exception;
@@ -20,6 +21,11 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class ArticleEditorController extends ArticleEditBaseController
 {
+    // the value of the publishing date picker, an <input type="datetime-local">: the site's wall clock to the minute, as
+    // published_at keeps it. templates/article/editor/published-at-picker.html.twig renders the stored date in it
+    const string PUBLISHED_AT_INPUT_FORMAT = 'Y-m-d\TH:i';
+
+
     #[Route('/ajax/editor/article/{articleId<[1-9]+[0-9]*>}/update/', name: 'app_editor_article_update', methods: ['POST'])]
     public function update(int $articleId) : JsonResponse|Response
     {
@@ -156,6 +162,43 @@ class ArticleEditorController extends ArticleEditBaseController
                     ->handleNotification($mailer, $jsonOkMessage)
                     ->createCommentsTopicPlaceholder($jsonOkMessage)
                     ->jsonOKResponse($jsonOkMessage);
+
+        } catch(Exception|Error $ex) { return $this->textErrorResponse($ex); }
+    }
+
+
+    // an administrator's own date for a published article, kept as given: none of the planner's rules (business days,
+    // the news' slots), no e-mail to the authors
+    #[Route('/ajax/editor/article/{articleId<[1-9]+[0-9]*>}/set-published-at', name: 'app_editor_article_set-published-at', methods: ['POST'])]
+    public function setPublishedAt(int $articleId) : JsonResponse|Response
+    {
+        try {
+            $this->loadArticleEditor($articleId);
+            $this->sentinel->enforceCanSetPublishedAt();
+
+            $previousPublishedAt    = $this->articleEditor->getPublishedAt();
+            $txtPublishedAt         = (string)$this->request->request->get('publishedAt');
+            $publishedAt            = DateTimeImmutable::createFromFormat('!' . static::PUBLISHED_AT_INPUT_FORMAT, $txtPublishedAt);
+
+            // the picker sends a date in its own format: anything else is a hand-made request, the client's mistake. A
+            // date that doesn't exist (31 February, the hour the clock skips in March) comes back as another one
+            if( $publishedAt === false || $publishedAt->format(static::PUBLISHED_AT_INPUT_FORMAT) !== $txtPublishedAt ) {
+                throw new BadRequestHttpException("Data di pubblicazione non valida.");
+            }
+
+            // the picker shows the minute: the stored seconds stay until the minute changes
+            if( $previousPublishedAt?->format(static::PUBLISHED_AT_INPUT_FORMAT) === $txtPublishedAt ) {
+                return $this->jsonOKResponse('La data di pubblicazione è già quella desiderata. Nessuna modifica necessaria');
+            }
+
+            $this->articleEditor
+                ->setPublishedAt($publishedAt)
+                ->save();
+
+            return
+                $this
+                    ->clearCachedArticle($previousPublishedAt)
+                    ->jsonOKResponse("Data di pubblicazione modificata: " . $publishedAt->format('d/m/Y H:i'));
 
         } catch(Exception|Error $ex) { return $this->textErrorResponse($ex); }
     }

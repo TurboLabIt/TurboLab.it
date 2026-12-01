@@ -34,7 +34,7 @@
                 <i class="fa-solid fa-pen-to-square"></i>
                 Aggiornato: {{ Article.updatedAt|friendlyDate }}
             </li>
-            <li>{% include('article/publishing-status.html.twig') %}</li>
+            <li>{% include 'article/publishing-status.html.twig' with {withPublishedAtPicker: Sentinel.canSetPublishedAt} %}</li>
         </ul>
 
 

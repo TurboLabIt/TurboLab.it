@@ -1,0 +1,12 @@
+<form class="tli-published-at d-inline-flex flex-wrap align-items-center gap-2"
+      action="{{ path('app_editor_article_set-published-at', {articleId: Article.id}) }}" method="post">
+
+    <input type="datetime-local" name="publishedAt" class="form-control form-control-sm w-auto" required
+           value="{{ Article.publishedAt|date( constant('App\\Controller\\Editor\\ArticleEditorController::PUBLISHED_AT_INPUT_FORMAT') ) }}"
+           aria-label="Data e ora di pubblicazione">
+
+    <button type="submit" class="btn btn-sm btn-success text-nowrap" hidden>
+        <i class="fa-solid fa-floppy-disk"></i> Salva
+    </button>
+
+</form>

@@ -15,7 +15,12 @@
     <span style="color: #17804f;">
         <i class="fa-solid fa-book"></i> Pubblicato:
     </span>
-    <span> {{ Article.publishedAt|friendlyDate }}</span>
+    {# only the article's own meta strip passes it, for the administrators #}
+    {% if withPublishedAtPicker ?? false %}
+        {% include 'article/editor/published-at-picker.html.twig' %}
+    {% else %}
+        <span> {{ Article.publishedAt|friendlyDate }}</span>
+    {% endif %}
 
 {% elseif Article.isKo %}
 

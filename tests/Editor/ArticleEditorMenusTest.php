@@ -7,21 +7,25 @@ use App\Security\phpBBCookiesAuthenticator;
 use App\Service\Cms\Article;
 use App\Service\User;
 use App\Tests\BaseT;
+use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 
 /**
- * The editor's format and publishing-status menus, through HTTP as their JavaScript calls them (format.js,
- * publishing-status.js, article-edit-publishable.js): the choices the status menu gets with the article page, what a
- * change answers (StatusBar shows the message, ArticleMeta.update() reads the rest of the JSON), and the refusals: 403
- * for what the user may not do, 400 for a request the menus never send. The planner and the Sentinel behind them have
- * their own tests (ArticlePlannerTest, CommentsTopicModerationBypassTest...).
+ * The editor's format and publishing-status menus, and the administrators' publishing date picker, through HTTP as
+ * their JavaScript calls them (format.js, publishing-status.js, article-edit-publishable.js): the choices the status
+ * menu gets with the article page, who gets the picker, what a change answers (StatusBar shows the message,
+ * ArticleMeta.update() reads the rest of the JSON), and the refusals: 403 for what the user may not do, 400 for a request
+ * the menus never send. The planner and the Sentinel behind them have their own tests (ArticlePlannerTest,
+ * CommentsTopicModerationBypassTest...).
  *
- * The article is a draft of the tester, a plain registered user, created for each test and deleted after it. Nothing
- * here publishes: no e-mail goes out, no comments topic is opened. Logged in through forged phpBB cookies, as in
+ * The article is a draft of the tester, a plain registered user, created for each test and deleted after it; the
+ * picker's is published, saved so without the planner, in 2006: no list of the latest articles shows it. Nothing here
+ * publishes: no e-mail goes out, no comments topic is opened. Logged in through forged phpBB cookies, as in
  * StaffNoAdsTest: a KernelBrowser login doesn't reach the stateless firewall
  */
 class ArticleEditorMenusTest extends BaseT
@@ -31,6 +35,9 @@ class ArticleEditorMenusTest extends BaseT
 
     // what ArticleMeta.update() reads, besides the "message" of the status bar
     private const array JSON_KEYS = ['message', 'path', 'title', 'strip', 'views', 'commentsNum', 'files', 'tags', 'bios'];
+
+    // the published article's date: its seconds are kept by a save that doesn't change the minute
+    private const string PUBLISHED_AT = '2006-05-04 03:02:01';
 
     private array $arrArticleIds    = [];
     private array $arrForgedUserIds = [];
@@ -187,7 +194,8 @@ class ArticleEditorMenusTest extends BaseT
 
     public function testWithoutLoginTheMenusAreForbiddenWhateverTheyAsk() : void
     {
-        $articleId = $this->createDraftOfTheTester();
+        $articleId          = $this->createDraftOfTheTester();
+        $publishedArticleId = $this->createPublishedArticleOfTheTester();
 
         // a fresh browser, no phpBB cookies: the login comes first, before the value is even read
         static::ensureKernelShutdown();
@@ -197,7 +205,9 @@ class ArticleEditorMenusTest extends BaseT
             [$this->changeFormatUrl($articleId, ArticleFormat::NEWS->value), []],
             [$this->changeFormatUrl($articleId, 9), []],
             [$this->setPublishingStatusUrl($articleId), ['status' => PublishingStatus::READY_FOR_REVIEW->value]],
-            [$this->setPublishingStatusUrl($articleId), ['status' => 'abc']]
+            [$this->setPublishingStatusUrl($articleId), ['status' => 'abc']],
+            [$this->setPublishedAtUrl($publishedArticleId), ['publishedAt' => '2005-06-07T08:09']],
+            [$this->setPublishedAtUrl($publishedArticleId), ['publishedAt' => 'abc']]
         ] as [$url, $arrParameters]) {
 
             static::$client->request('POST', $url, $arrParameters);
@@ -206,6 +216,154 @@ class ArticleEditorMenusTest extends BaseT
 
         $this->assertSame(ArticleFormat::ARTICLE->value, $this->storedValue($articleId, 'format'));
         $this->assertSame(PublishingStatus::DRAFT->value, $this->storedValue($articleId, 'publishing_status'));
+        $this->assertSame(self::PUBLISHED_AT, $this->storedPublishedAt($publishedArticleId));
+    }
+
+
+    public function testTheAdministratorGetsThePickerWithTheDateToTheMinute() : void
+    {
+        $articleId = $this->createPublishedArticleOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+
+        $crawler = static::$client->request('GET', static::getFactory()->createArticle()->load($articleId)->getUrl());
+        $this->assertSame(Response::HTTP_OK, static::$client->getResponse()->getStatusCode());
+
+        $picker = $crawler->filter('#tli-article-meta-strip form.tli-published-at');
+        $this->assertCount(1, $picker, "The administrator must get the publishing date picker in the meta strip");
+        $this->assertSame($this->setPublishedAtUrl($articleId, UrlGeneratorInterface::ABSOLUTE_PATH), $picker->attr('action'));
+
+        $input = $picker->filter('input[type="datetime-local"][name="publishedAt"]');
+        $this->assertCount(1, $input);
+        $this->assertSame('2006-05-04T03:02', $input->attr('value'));
+
+        // the button shows only once the date changes (article-edit-publishable.js)
+        $this->assertNotNull( $picker->filter('button[type="submit"]')->attr('hidden') );
+    }
+
+
+    public static function noAdministratorProvider() : array
+    {
+        return [
+            // the article's own author, a plain registered user
+            'author'    => ['author'],
+            // the staff edits every article, but only the administrators date them
+            'editor'    => ['editor']
+        ];
+    }
+
+
+    #[DataProvider('noAdministratorProvider')]
+    public function testWhoIsNoAdministratorGetsTheDateAsText(string $who) : void
+    {
+        $articleId = $this->createPublishedArticleOfTheTester();
+        $this->loginWithForgedPhpBBCookies( $this->findUserWhoIsNoAdministrator($who) );
+
+        $crawler = static::$client->request('GET', static::getFactory()->createArticle()->load($articleId)->getUrl());
+        $this->assertSame(Response::HTTP_OK, static::$client->getResponse()->getStatusCode());
+
+        // the editor is there: the picker is missing for who they are, not because they aren't logged in
+        $this->assertStringContainsString(
+            'window.TLI_EDITOR_AVAILABLE_PUBLISHING_STATUSES', (string)static::$client->getResponse()->getContent()
+        );
+
+        $this->assertCount(0, $crawler->filter('form.tli-published-at, input[type="datetime-local"]'));
+        $this->assertStringContainsString('Pubblicato: 04/05/2006, 03:02', $crawler->filter('#tli-article-meta-strip')->text());
+    }
+
+
+    public function testTheAdministratorSetsTheDate() : void
+    {
+        $articleId = $this->createPublishedArticleOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+
+        $json = $this->postOk( $this->setPublishedAtUrl($articleId), ['publishedAt' => '2005-06-07T08:09'] );
+        $this->assertStringStartsWith("✅ OK! Data di pubblicazione modificata: 07/06/2005 08:09", $json['message']);
+
+        $this->assertSame('2005-06-07 08:09:00', $this->storedPublishedAt($articleId));
+        $this->assertSame(PublishingStatus::PUBLISHED->value, $this->storedValue($articleId, 'publishing_status'));
+
+        // ArticleMeta.update() puts the strip back with the new date in the picker
+        $this->assertStringContainsString('value="2005-06-07T08:09"', $json['strip']);
+    }
+
+
+    public function testTheSameMinuteKeepsTheStoredSeconds() : void
+    {
+        $articleId = $this->createPublishedArticleOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+
+        $json = $this->postOk( $this->setPublishedAtUrl($articleId), ['publishedAt' => '2006-05-04T03:02'] );
+        $this->assertStringStartsWith(
+            "✅ OK! La data di pubblicazione è già quella desiderata. Nessuna modifica necessaria", $json['message']
+        );
+
+        $this->assertSame(self::PUBLISHED_AT, $this->storedPublishedAt($articleId));
+    }
+
+
+    #[DataProvider('noAdministratorProvider')]
+    public function testWhoIsNoAdministratorMayNotSetTheDate(string $who) : void
+    {
+        $articleId = $this->createPublishedArticleOfTheTester();
+        $this->loginWithForgedPhpBBCookies( $this->findUserWhoIsNoAdministrator($who) );
+
+        static::$client->request('POST', $this->setPublishedAtUrl($articleId), ['publishedAt' => '2005-06-07T08:09']);
+
+        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 You're not authorized to set the publishing date of this article");
+        $this->assertSame(self::PUBLISHED_AT, $this->storedPublishedAt($articleId));
+    }
+
+
+    public function testADraftHasNoDateToSet() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+
+        static::$client->request('POST', $this->setPublishedAtUrl($articleId), ['publishedAt' => '2005-06-07T08:09']);
+
+        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 You're not authorized to set the publishing date of this article");
+        $this->assertNull($this->storedPublishedAt($articleId));
+        $this->assertSame(PublishingStatus::DRAFT->value, $this->storedValue($articleId, 'publishing_status'));
+    }
+
+
+    public static function noDateProvider() : array
+    {
+        return [
+            'a word'                    => [['publishedAt' => 'abc']],
+            'empty'                     => [['publishedAt' => '']],
+            'missing'                   => [[]],
+            'a space for the T'         => [['publishedAt' => '2005-06-07 08:09']],
+            'with the seconds'          => [['publishedAt' => '2005-06-07T08:09:10']],
+            'no such day'               => [['publishedAt' => '2005-02-31T08:09']],
+            // the last Sunday of March in Rome: the clock goes from 02:00 to 03:00
+            'the hour that is skipped'  => [['publishedAt' => '2005-03-27T02:30']]
+        ];
+    }
+
+
+    #[DataProvider('noDateProvider')]
+    public function testAValueThatIsNoDateIsTheClientsMistake(array $arrParameters) : void
+    {
+        $articleId = $this->createPublishedArticleOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+
+        static::$client->request('POST', $this->setPublishedAtUrl($articleId), $arrParameters);
+
+        $this->assertTextResponse(Response::HTTP_BAD_REQUEST, "🚨 Data di pubblicazione non valida.");
+        $this->assertSame(self::PUBLISHED_AT, $this->storedPublishedAt($articleId));
+    }
+
+
+    public function testAListWhereOneDateIsDueIsTheClientsMistake() : void
+    {
+        $articleId = $this->createPublishedArticleOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+
+        static::$client->request('POST', $this->setPublishedAtUrl($articleId), ['publishedAt' => ['2005-06-07T08:09']]);
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, static::$client->getResponse()->getStatusCode());
+        $this->assertSame(self::PUBLISHED_AT, $this->storedPublishedAt($articleId));
     }
 
 
@@ -219,6 +377,12 @@ class ArticleEditorMenusTest extends BaseT
     private function setPublishingStatusUrl(int $articleId) : string
     {
         return $this->generateUrl('app_editor_article_set-publishing-status', ['articleId' => $articleId]);
+    }
+
+
+    private function setPublishedAtUrl(int $articleId, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
+    {
+        return $this->generateUrl('app_editor_article_set-published-at', ['articleId' => $articleId], $urlType);
     }
 
 
@@ -254,6 +418,14 @@ class ArticleEditorMenusTest extends BaseT
     {
         return (int)$this->getConnection()->fetchOne("SELECT `$column` FROM article WHERE id = ?", [$articleId]);
     }
+
+
+    private function storedPublishedAt(int $articleId) : ?string
+    {
+        $publishedAt = $this->getConnection()->fetchOne("SELECT published_at FROM article WHERE id = ?", [$articleId]);
+        $this->assertNotFalse($publishedAt, "Article $articleId not found");
+        return $publishedAt;
+    }
     //</editor-fold>
 
 
@@ -270,6 +442,56 @@ class ArticleEditorMenusTest extends BaseT
                 ->save();
 
         return $this->arrArticleIds[] = $article->getId();
+    }
+
+
+    private function createPublishedArticleOfTheTester() : int
+    {
+        $factory = static::getFactory();
+
+        $article =
+            $factory->createArticleEditor()
+                ->setTitle( uniqid(self::FIXTURE_TITLE_PREFIX) )
+                ->setFormat(ArticleFormat::ARTICLE)
+                ->setPublishingStatus(PublishingStatus::PUBLISHED)
+                ->setPublishedAt( new DateTimeImmutable(self::PUBLISHED_AT) )
+                ->addAuthor( $factory->createUser()->load(User::ID_TESTER) )
+                ->save();
+
+        return $this->arrArticleIds[] = $article->getId();
+    }
+
+
+    // the tester, author of the articles here, or a member of the staff who isn't an administrator, from the copy of the
+    // forum: the groups of App\Entity\PhpBB\User::getRoles(), read as the login reads them
+    private function findUserWhoIsNoAdministrator(string $who) : int
+    {
+        if( $who === 'author' ) {
+            return User::ID_TESTER;
+        }
+
+        $memberOf = fn(string $groupNames) => "
+            SELECT 1 FROM " . $this->forumTable('user_group') . " AS user_group
+            INNER JOIN " . $this->forumTable('groups') . " AS `groups` ON `groups`.group_id = user_group.group_id
+            WHERE user_group.user_id = users.user_id AND user_group.user_pending = 0 AND `groups`.group_name IN($groupNames)
+        ";
+
+        // user_type 0: a normal user, no founder (3), whom the login takes
+        $userId =
+            $this->getConnection()->fetchOne("
+                SELECT users.user_id FROM " . $this->forumTable('users') . " AS users
+                WHERE
+                    users.user_type = 0 AND
+                    EXISTS(" . $memberOf("'TLI-Staff', 'GLOBAL_MODERATORS'") . ") AND
+                    NOT EXISTS(" . $memberOf("'ADMINISTRATORS'") . ")
+                ORDER BY users.user_id LIMIT 1
+            ");
+
+        if( $userId === false ) {
+            $this->markTestSkipped("The forum has no member of the staff who isn't an administrator");
+        }
+
+        return (int)$userId;
     }
 
 
