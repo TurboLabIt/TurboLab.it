@@ -65,6 +65,24 @@ $(document).on('input change', '.tli-published-at form', function() {
 });
 
 
+// fills the picker with the current time, on the site's wall clock (Rome) whatever the browser's time zone: no save,
+// "Salva" shows as for any change
+$(document).on('click', '.tli-published-at-now', function() {
+
+    let parts = {};
+    new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    }).formatToParts(new Date()).forEach(part => parts[part.type] = part.value);
+
+    let form = this.form;
+    form.elements['date'].value     = parts.year + '-' + parts.month + '-' + parts.day;
+    form.elements['hour'].value     = parts.hour;
+    form.elements['minute'].value   = parts.minute;
+    jQuery(form).trigger('change');
+});
+
+
 $(document).on('click', '.tli-published-at-cancel', function() {
 
     closePublishedAtPicker(this.form);

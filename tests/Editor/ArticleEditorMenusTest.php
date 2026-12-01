@@ -252,6 +252,9 @@ class ArticleEditorMenusTest extends BaseT
         $this->assertCount(60, $form->filter('select[name="minute"] option'));
         $this->assertSame('02', $form->filter('select[name="minute"] option[selected]')->attr('value'));
 
+        // "Adesso" only fills the picker: a plain button, never a submit
+        $this->assertSame('button', $form->filter('button.tli-published-at-now')->attr('type'));
+
         // "Salva" shows only once the date changes
         $this->assertNotNull( $form->filter('button[type="submit"]')->attr('hidden') );
     }
