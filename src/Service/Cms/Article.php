@@ -56,11 +56,6 @@ class Article extends BaseCmsService
     const int PUBLISHING_ACTION_PUBLISH_URGENTLY    = 55;
     const int FORMAT_ACTION_SPONSOR                 = 22;
 
-    // an edit counts as an update of a published article only this long after its publication date: the save that
-    // publishes it "now" stamps updated_at a moment after published_at (the planner reads the clock first, Gedmo at
-    // the flush), a second later when the flush crosses one
-    const int UPDATED_AFTER_PUBLISHING_MARGIN_SECONDS = 60;
-
 
     use AuthorableTrait, VisitableServiceTrait;
 
@@ -492,8 +487,7 @@ class Article extends BaseCmsService
         $updatedAt  = $this->getUpdatedAt();
         $dateLimit  = now('-2 months');
 
-        // an edit before the publication date (a scheduled article, edited the day before) is no update to announce
-        if( !$this->isPublished() || $updatedAt < $dateLimit || !$this->isUpdatedAfterPublishing() ) {
+        if( !$this->isPublished() || $updatedAt < $dateLimit) {
             return $title;
         }
 
@@ -647,17 +641,6 @@ class Article extends BaseCmsService
     public function getMetaRobots() : string
     {
         return $this->isPublished() ? 'index,follow,max-image-preview:large' : 'noindex,nofollow';
-    }
-
-
-    public function isUpdatedAfterPublishing() : bool
-    {
-        $publishedAt    = $this->getPublishedAt();
-        $updatedAt      = $this->getUpdatedAt();
-
-        return
-            !empty($publishedAt) && !empty($updatedAt) &&
-            $updatedAt->getTimestamp() - $publishedAt->getTimestamp() > static::UPDATED_AFTER_PUBLISHING_MARGIN_SECONDS;
     }
 
 
