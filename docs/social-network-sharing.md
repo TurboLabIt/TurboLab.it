@@ -102,3 +102,18 @@ Un run legge quindi una lista che può essere vecchia, e per i video non usa una
 - `--dry-run` e `--service` non lo aggiornano: il video resta al run successivo, che lo condivide su tutti i servizi (anche, di nuovo, su quelli scelti a mano);
 - se YouTube non risponde, e non c'è una risposta salvata, il run condivide comunque gli articoli: i video aspettano il run successivo;
 - il file sta in `var/`, che il deploy conserva; la cache, lista compresa, viene invece svuotata a ogni deploy.
+
+
+## LinkedIn: un post con l'immagine, non con il link - LinkedInPageMessenger::sendUrlWithAttachedImage()
+
+Dal 2024 LinkedIn mostra ogni post organico (non a pagamento) con un link a un altro sito come una scheda piccola, qualunque sia l'immagine: miniatura a sinistra, titolo a destra. Solo i post sponsorizzati, o promossi a pagamento, hanno ancora la scheda grande ([LinkedIn Help](https://www.linkedin.com/help/lms/answer/a1689427)). Facebook invece mostra ancora grandi i post con link: ecco perché la stessa immagine lì esce grande.
+
+Per avere l'immagine a tutta larghezza, [ShareOnSocialCommand](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ShareOnSocialCommand.php) pubblica su LinkedIn un post con immagine: [LinkedInPageMessenger::sendUrlWithAttachedImage()](https://github.com/TurboLabIt/php-symfony-messenger/blob/main/src/LinkedInPageMessenger.php) carica la spotlight (dimensione `max`) e scrive nel testo il titolo e, a capo, l'URL dell'articolo. Fino al 2026-12-02 il comando usava `sendUrl()`, cioè il post con link e la scheda piccola.
+
+- un clic sull'immagine apre il visualizzatore di LinkedIn, non l'articolo: all'articolo porta solo il link nel testo;
+- il link sta subito sotto il titolo, senza riga vuota: LinkedIn piega un testo lungo dopo le prime righe ("…altro");
+- il testo di un post è in formato ["little"](https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/little-text-format), dove `| { } @ [ ] ( ) < > # \ * _ ~` sono markup: il pacchetto ne fa l'escape (le parentesi dei titoli, il tag `[DEV]`, un `_` in un URL), quindi gli si passa testo semplice;
+- per i video l'immagine è la miniatura `maxres` di YouTube (1280x720), quando c'è: la `high` è un 480x360 con due bande nere, che a tutta larghezza si vedono;
+- fuori da prod il post va sulla stessa pagina LinkedIn (l'ID è solo in `.env`), ma è visibile solo agli utenti loggati (`LOGGED_IN`) e non entra in nessun feed (`feedDistribution: NONE`): per vederlo serve l'URL che il comando stampa.
+
+Ciò che il pacchetto invia a LinkedIn, per entrambi i tipi di post, è verificato senza pubblicare nulla da [tests/ZZ_Commands/ShareOnLinkedInTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/ShareOnLinkedInTest.php).

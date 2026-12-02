@@ -164,7 +164,8 @@ class ShareOnSocialCommand extends AbstractBaseCommand
                 "title"     => $video->title,
                 "url"       => $video->url,
                 "prodUrl"   => $video->url,
-                "spotlight" => $video->thumbnails->high->url,
+                // LinkedIn shows it full width: maxres is 1280x720, high a 480x360 with black bands above and below
+                "spotlight" => ($video->thumbnails->maxres ?? $video->thumbnails->high)->url,
                 "emoji"     => "📺",
                 "cta"       => "GUARDA IL VIDEO"
             ], $arrServices);
@@ -585,7 +586,8 @@ class ShareOnSocialCommand extends AbstractBaseCommand
         try {
             if( $this->isNotDryRun() ) {
 
-                $result = $this->linkedIn->sendUrl($title, $url, $spotlight);
+                // an image post: LinkedIn shows a post with a link as a small card (docs/social-network-sharing.md)
+                $result = $this->linkedIn->sendUrlWithAttachedImage($title, $url, $spotlight);
                 $url    = $this->linkedIn->buildNewMessageUrl($result);
                 $this->io->writeln("<info>$url</info>");
             }

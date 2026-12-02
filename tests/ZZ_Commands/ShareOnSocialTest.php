@@ -759,7 +759,7 @@ class ShareOnSocialTest extends BaseT
         $twitter->method('buildMessageUrl')->willReturn('https://x.com/test-post');
 
         $linkedIn = $this->createStub(LinkedInPageMessenger::class);
-        $linkedIn->method('sendUrl')->willReturnCallback(function(string $title, string $url) use($fxPost) {
+        $linkedIn->method('sendUrlWithAttachedImage')->willReturnCallback(function(string $title, string $url) use($fxPost) {
 
             if( !empty($this->linkedInFailure) && ( empty($this->linkedInFailsOn) || str_contains($title, $this->linkedInFailsOn) ) ) {
                 throw $this->linkedInFailure;
