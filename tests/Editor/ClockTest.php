@@ -1,8 +1,11 @@
 <?php
 namespace App\Tests\Editor;
 
+use App\Entity\Cms\Article as ArticleEntity;
 use App\Entity\Cms\Image as ImageEntity;
+use App\Enum\ArticleFormat;
 use App\Enum\ImageSize;
+use App\Enum\PublishingStatus;
 use App\Repository\Cms\ImageRepository;
 use App\Tests\BaseT;
 use DateTimeImmutable;
@@ -67,6 +70,39 @@ class ClockTest extends BaseT
 
         static::mockTime( $updatedAt->modify('+3 months') );
         $this->assertSame($article->getTitle(), $article->getTitleWithFreshUpdatedAt());
+    }
+
+
+    /** [the last edit, from the publication date; the title] */
+    public static function updateAfterPublishingProvider() : iterable
+    {
+        yield 'edited the evening before, then scheduled'   => ['-9 hours',     'Notizia'];
+        yield 'the save that published it'                  => ['+1 second',    'Notizia'];
+        yield 'edited within the minute'                    => ['+60 seconds',  'Notizia'];
+        yield 'edited a minute later'                       => ['+61 seconds',  'Notizia (aggiornato: 11 marzo 2036, ore 06:31)'];
+        yield 'edited two hours later'                      => ['+2 hours',     'Notizia (aggiornato: 11 marzo 2036, ore 08:30)'];
+    }
+
+
+    // a news scheduled by the planner comes out hours after its last edit: until 2026-12-02 its title announced that
+    // edit as an update, older than the news itself ("aggiornato: 1 dicembre 2026, ore 21:17" on a news of the 2nd)
+    #[DataProvider('updateAfterPublishingProvider')]
+    public function testTitleAnnouncesOnlyAnUpdateAfterThePublication(string $updatedFromPublication, string $expectedTitle) : void
+    {
+        $publishedAt = new DateTimeImmutable('2036-03-11 06:30:00');
+
+        $article =
+            static::getFactory()->createArticle(
+                new ArticleEntity()
+                    ->setTitle('Notizia')
+                    ->setFormat(ArticleFormat::NEWS)
+                    ->setPublishingStatus(PublishingStatus::PUBLISHED)
+                    ->setPublishedAt($publishedAt)
+                    ->setUpdatedAt( $publishedAt->modify($updatedFromPublication) )
+            );
+
+        static::mockTime( $publishedAt->modify('+3 hours') );
+        $this->assertSame($expectedTitle, $article->getTitleWithFreshUpdatedAt());
     }
 
 
