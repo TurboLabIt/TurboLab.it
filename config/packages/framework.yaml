@@ -15,6 +15,16 @@ framework:
 
     disallow_search_engine_index: false
 
+    # an uncaught 4xx is an error again, as up to Symfony 8.1: 8.2 logs it as a warning, below the action_level of
+    # prod's fingers_crossed handler, and prod.log lost it. The first class that matches wins, also over an exception's
+    # own #[WithLogLevel], so AjaxOnlyException (bots calling an AJAX endpoint) stays at info. 404 and 405 stay out of
+    # prod.log anyway (monolog.yaml, excluded_http_codes)
+    exceptions:
+        App\Exception\AjaxOnlyException:
+            log_level: info
+        Symfony\Component\HttpKernel\Exception\HttpException:
+            log_level: error
+
 when@test:
     framework:
         test: true
