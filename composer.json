@@ -111,7 +111,7 @@
     "extra": {
         "symfony": {
             "allow-contrib": "true",
-            "require": "8.2.*",
+            "require": "@stable",
             "docker": "false"
         }
     },
