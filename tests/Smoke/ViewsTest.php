@@ -30,31 +30,48 @@ class ViewsTest extends BaseT
     #[DataProvider('trendingWindowProvider')]
     public function testTrendingRanksByViewsPerDay(int $maxDaysAgo) : void
     {
-        $arrExpectedIds =
-            static::getEntityManager()->getConnection()->fetchFirstColumn("
-                SELECT id FROM article
-                WHERE publishing_status = :published AND published_at <= NOW() AND published_at >= :daysAgo
-                ORDER BY (
-                    SELECT COUNT(*) FROM visit WHERE visit.article_id = article.id AND visit.updated_at >= article.published_at
-                ) * 1440 / GREATEST(TIMESTAMPDIFF(MINUTE, published_at, NOW()), 1440) DESC, published_at DESC, id DESC
-            ", [
-                'published' => PublishingStatus::PUBLISHED->value,
-                // PHP's own time, not Symfony's clock, as findTrending() binds it: the rest of both queries reads MySQL's clock
-                'daysAgo'   => new DateTimeImmutable("-$maxDaysAgo days")->format('Y-m-d H:i:s')
-            ]);
+        // the other ParaTest workers publish, delete and visit articles while this test reads, so the expected ranking
+        // and loadTrending() read one snapshot of the database (a REPEATABLE READ transaction: its first read fixes what
+        // the following ones see), with MySQL's clock held on one second. The isolation level applies to this transaction only
+        $conn = static::getEntityManager()->getConnection();
+        $conn->executeStatement('SET timestamp = UNIX_TIMESTAMP()');
+        $conn->executeStatement('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ');
+        $conn->beginTransaction();
+
+        try {
+            $arrExpectedIds =
+                $conn->fetchFirstColumn("
+                    SELECT id FROM article
+                    WHERE publishing_status = :published AND published_at <= NOW() AND published_at >= :daysAgo
+                    ORDER BY (
+                        SELECT COUNT(*) FROM visit WHERE visit.article_id = article.id AND visit.updated_at >= article.published_at
+                    ) * 1440 / GREATEST(TIMESTAMPDIFF(MINUTE, published_at, NOW()), 1440) DESC, published_at DESC, id DESC
+                ", [
+                    'published' => PublishingStatus::PUBLISHED->value,
+                    // PHP's own time, not Symfony's clock, as findTrending() binds it: the rest of both queries reads MySQL's clock
+                    'daysAgo'   => new DateTimeImmutable("-$maxDaysAgo days")->format('Y-m-d H:i:s')
+                ]);
+
+            $arrPages = [];
+            foreach([1, 2] as $page) {
+
+                $articles = static::getArticleCollection()->loadTrending($page, $maxDaysAgo);
+                $arrPages[$page] = [$articles->countTotalBeforePagination(), array_keys( $articles->getAll() )];
+            }
+
+        } finally {
+
+            $conn->rollBack();
+            $conn->executeStatement('SET timestamp = DEFAULT');
+        }
 
         $arrExpectedIds     = array_map(intval(...), $arrExpectedIds);
         $articlesPerPage    = static::getService(Paginator::class)->getItemsPerPageNum();
 
-        foreach([1, 2] as $page) {
+        foreach($arrPages as $page => [$totalNum, $arrIds]) {
 
-            $articles = static::getArticleCollection()->loadTrending($page, $maxDaysAgo);
-
-            $this->assertSame(count($arrExpectedIds), $articles->countTotalBeforePagination());
-            $this->assertSame(
-                array_slice($arrExpectedIds, $articlesPerPage * ($page - 1), $articlesPerPage),
-                array_keys( $articles->getAll() )
-            );
+            $this->assertSame(count($arrExpectedIds), $totalNum);
+            $this->assertSame( array_slice($arrExpectedIds, $articlesPerPage * ($page - 1), $articlesPerPage), $arrIds );
         }
     }
 
