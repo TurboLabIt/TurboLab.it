@@ -32,8 +32,8 @@ python3 -I $D lock-diff <rev>  # the same list of packages, old → new, against
 python3 -I $D resolve-check    # would a full Composer resolve work right now, and take plain versions? (on a copy)
 ```
 
-All three mark with ⚠ a Composer package that moved to a version that is no plain bump: below, "A resolve that
-passes, but isn't a bump".
+All three mark with ⚠ a Composer package that moved to a version that is no plain bump, and a lock whose Symfony
+components sit on more than one minor: below, "A resolve that passes, but isn't a bump".
 
 ## Locks that change by themselves
 
@@ -85,9 +85,12 @@ the resolver takes whatever else fits: `minimum-stability` is `dev` (for our own
 root requirements are held to stable releases. On 2026-11-30, from about 09:24 to 09:31 UTC, a full resolve passed
 with Symfony 7.4.24, `8.1.x-dev` and 8.2.0-BETA2. A second case: Flex applies `extra.symfony.require` to a fresh
 install through a second run, filtered, and when that run can't resolve it fails silently (Composer exits 0) and the
-first resolve stays, outside the constraint. `resolve-check`, `status` and `lock-diff` mark ⚠ a dev or pre-release
-version (ours aside), one older than before, and a Symfony version outside `extra.symfony.require`; `resolve-check`
-then fails, and `status` says not to commit. Wait until `resolve-check` passes cleanly; a lock already changed goes
+first resolve stays, outside the constraint. A third: with `extra.symfony.require` at `@stable` nothing holds the
+Symfony components together, so in the minutes when a new minor (or major) clears the cooldown a resolve takes its
+`.0` for some components and keeps the previous minor for the rest. `resolve-check`, `status` and `lock-diff` mark
+⚠ a dev or pre-release version (ours aside), one older than before, a Symfony version outside
+`extra.symfony.require`, and a lock whose Symfony components (the `symfony/*` packages within one major of
+`framework-bundle`'s) sit on more than one minor; `resolve-check` then fails, and `status` says not to commit. Wait until `resolve-check` passes cleanly; a lock already changed goes
 back with `git checkout composer.lock && composer install`.
 
 **Yarn** has no such lockout: it never drops a vulnerable version while resolving, so the fix simply arrives

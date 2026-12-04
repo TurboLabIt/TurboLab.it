@@ -15,7 +15,10 @@ A Composer package marked ⚠ moved to a version that is no plain bump: a dev or
 are dev-main by design), one older than before, or a Symfony one outside extra.symfony.require. The first two are what
 a resolve takes in the minutes when only part of a release is past the cooldown and the advisories already block what
 came before it (2026-11-30, 09:24-09:31 UTC: Symfony 7.4.24, 8.1.x-dev, 8.2.0-BETA2); the third is what a fresh
-install keeps when Flex's filtered second run fails, which it does silently. Such a lock is never committed.
+install keeps when Flex's filtered second run fails, which it does silently. A lock whose Symfony components sit on
+more than one minor gets a ⚠ of its own: with extra.symfony.require at @stable nothing else holds them together, and a
+resolve in the minutes when a new minor (or major) is only partly past the cooldown takes its .0 for some components
+and keeps the previous one for the rest. Such a lock is never committed.
 """
 import json, os, re, shutil, subprocess, sys, tempfile
 
@@ -113,6 +116,26 @@ def concern(name: str, before, after, pin):
     return None
 
 
+def mixed_symfony_minors(packages: dict):
+    """The minors of Symfony's components, as text, when a lock (name → version) has them on more than one; None when
+    they all share one. The components are the symfony/* packages within one major of symfony/framework-bundle's,
+    which a release ships together: the others (flex, the contracts, the polyfills, the bundles released on their
+    own) have majors of their own, far below. A patch release that skips some components is no mix: same minor."""
+    anchor = release(packages.get('symfony/framework-bundle'))
+    if anchor is None:
+        return None
+    minors = {}
+    for name, version in packages.items():
+        found = release(version) if name.startswith('symfony/') else None
+        if found is not None and found[0] >= anchor[0] - 1:
+            minors.setdefault(found[:2], []).append(name.removeprefix('symfony/'))
+    if len(minors) < 2:
+        return None
+    return '; '.join(
+        f"{major}.{minor}: {len(names)} ({', '.join(sorted(names)[:4])}{', …' if len(names) > 4 else ''})"
+        for (major, minor), names in sorted(minors.items(), reverse=True))
+
+
 def print_moved(moved: list, pin, limit=None) -> list:
     """Prints old → new for each package, ⚠ and the reason after those that aren't a plain bump (always printed);
     returns the concerns found, as (name, kind)."""
@@ -147,6 +170,10 @@ def lock_diff(revision: str):
         print(f"{path}: {len(moved)} package(s) changed")
         if path == 'composer.lock':
             found += print_moved(moved, symfony_pin())
+            mixed = mixed_symfony_minors(parse(new))
+            if mixed:
+                print(f"  ⚠ Symfony's components on more than one minor: {mixed}")
+                found.append(('symfony/*', 'mixed'))
         else:
             for name, before, after in moved:
                 print(f"  {shown(name)}: {shown(before or 'new')} → {shown(after or 'removed')}")
@@ -170,11 +197,14 @@ def cmd_status() -> None:
                             capture_output=True, text=True).stdout
     touched = [line[3:] for line in status.splitlines()]
     if found:
-        print(f"→ NOT A PLAIN BUMP: {len(found)} Composer package(s) marked ⚠ above. Don't commit composer.lock. A dev, "
-              "pre-release or older version is what a resolve takes while part of a release is still in the cooldown; "
-              "a Symfony version outside extra.symfony.require is what stays when Flex's filtered run fails (silently). "
-              "`git checkout composer.lock && composer install` brings back what production runs; resolve-check says "
-              "when a full resolve takes plain versions again")
+        marked = sum(1 for _, kind in found if kind != 'mixed')
+        what = ([f"{marked} Composer package(s) marked ⚠ above"] if marked else []) + \
+               (["Symfony's components on more than one minor"] if marked < len(found) else [])
+        print(f"→ NOT A PLAIN BUMP: {' and '.join(what)}. Don't commit composer.lock. A dev, pre-release or older "
+              "version, or Symfony's components on two minors, is what a resolve takes while part of a release is still "
+              "in the cooldown; a Symfony version outside extra.symfony.require is what stays when Flex's filtered run "
+              "fails (silently). `git checkout composer.lock && composer install` brings back what production runs; "
+              "resolve-check says when a full resolve takes plain versions again")
     elif not touched:
         print("nothing to commit in the manifests or the locks")
     elif moved and not {'composer.json', 'package.json'} & set(touched):
@@ -199,21 +229,27 @@ def cmd_resolve_check() -> None:
             pin = symfony_pin()
             kinds = [concern(name, before, after, pin) for name, before, after in moved]
             bad = sum(1 for why in kinds if why and why[0] != 'pin')
-            if bad:
-                print(f"A FULL RESOLVE WORKS RIGHT NOW, BUT IT ISN'T A PLAIN BUMP: {bad} package(s) marked ⚠ (a dev "
-                      "or pre-release version, or an older one), which is what it takes while part of a release is "
-                      "still in the cooldown. Don't run scripts/cache-clear.sh until this check passes cleanly: the "
-                      "lock it would leave can't be committed.")
+            # with a pin, Flex's second run of a fresh install holds every component on that minor (the notes below)
+            mixed = None if pin else mixed_symfony_minors(locked)
+            if bad or mixed:
+                what = ([f"{bad} package(s) marked ⚠ (a dev or pre-release version, or an older one)"] if bad else []) + \
+                       (["Symfony's components on more than one minor"] if mixed else [])
+                print(f"A FULL RESOLVE WORKS RIGHT NOW, BUT IT ISN'T A PLAIN BUMP: {' and '.join(what)}, which is "
+                      "what it takes while part of a release is still in the cooldown. Don't run "
+                      "scripts/cache-clear.sh until this check passes cleanly: the lock it would leave can't be "
+                      "committed.")
             else:
                 print(f"OK: a full resolve works right now ({len(locked)} packages). Against today's composer.lock it "
                       f"would change {len(moved)} package(s)" + (':' if moved else '.'))
             print_moved(moved, pin, limit=60)
+            if mixed:
+                print(f"  ⚠ Symfony's components on more than one minor: {mixed}")
             outside = sum(1 for why in kinds if why and why[0] == 'pin')
             if outside:
                 print(f"note: {outside} Symfony package(s) outside extra.symfony.require. This check runs without "
                       "Flex; on a fresh install Flex runs the install a second time, restricted to it, and that run "
                       "moves them back (when it can: if it fails, it does so silently, and status marks the lock)")
-            if bad:
+            if bad or mixed:
                 sys.exit(1)
             return
         print("A FULL RESOLVE FAILS RIGHT NOW. Don't run scripts/cache-clear.sh on a dev box until it passes: it "
