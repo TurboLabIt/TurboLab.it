@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% block metaTitle %}Iscrizione alla newsletter{% endblock %}
-{% block metaRobots %}noindex,follow{% endblock %}
+{% block metaRobots %}noindex,nofollow{% endblock %}
 
 {% block bodyMainContent %}
 
@@ -43,8 +43,11 @@
 
                 <p>
                     <strong><i class="fa-solid fa-rotate-left"></i> Ti sei iscritto per sbaglio?</strong>
-                    Puoi dis-iscriverti subito <a href="{{ User.newsletterUnsubscribeUrl }}">cliccando qui</a>.
+                    Puoi dis-iscriverti subito:
                 </p>
+                <form method="post" action="{{ User.newsletterUnsubscribeUrl }}" class="mb-3">
+                    <button type="submit" class="btn btn-outline-secondary">Dis-iscrivimi dalla newsletter</button>
+                </form>
 
             {% endif %}
 

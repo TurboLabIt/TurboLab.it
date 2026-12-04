@@ -2,6 +2,7 @@
 namespace App\Tests\Security;
 
 use App\Tests\BaseT;
+use Symfony\Component\HttpFoundation\Request;
 
 
 /**
@@ -41,7 +42,8 @@ class NewsletterCapabilityPageTrackersTest extends BaseT
         // subscribe capability page — "already subscribed" error branch
         $user->subscribeToNewsletter();
         $this->getEntityManager()->flush();
-        $this->assertPageHasNoTrackers($user->getNewsletterSubscribeUrl(), 'subscribe page (#38)');
+        // reached through a button (POST only): a GET would check Symfony's 405 page instead
+        $this->assertPageHasNoTrackers($user->getNewsletterSubscribeUrl(), 'subscribe page (#38)', Request::METHOD_POST);
 
         // restore: leave the test user unsubscribed
         $user->unsubscribeFromNewsletter();
@@ -49,9 +51,9 @@ class NewsletterCapabilityPageTrackersTest extends BaseT
     }
 
 
-    private function assertPageHasNoTrackers(string $url, string $where) : void
+    private function assertPageHasNoTrackers(string $url, string $where, string $method = Request::METHOD_GET) : void
     {
-        $this->browse($url);
+        $this->browse($url, $method);
         $html = mb_strtolower( (string)static::$client->getResponse()->getContent() );
 
         $this->assertNotEmpty($html, "$where should still render a page.");

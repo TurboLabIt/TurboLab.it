@@ -73,7 +73,10 @@ class NewsletterController extends BaseController
                 ->buildForOne($user)
                 ->getEmail();
 
-        return $this->render( $email->getHtmlTemplate(), $email->getContext() );
+        // it carries its reader's unsubscribe link (System's, for whoever isn't logged in): no crawler goes past it
+        $response = $this->render( $email->getHtmlTemplate(), $email->getContext() );
+        $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
+        return $response;
     }
 
 
@@ -113,7 +116,8 @@ class NewsletterController extends BaseController
     }
 
 
-    #[Route('/' . self::SECTION_SLUG . '/disiscrizione/{encryptedSubscriberData}', name: 'app_newsletter_unsubscribe')]
+    // GET is the one-click link in the e-mails (and their List-Unsubscribe header); POST is the button on the subscribe page
+    #[Route('/' . self::SECTION_SLUG . '/disiscrizione/{encryptedSubscriberData}', name: 'app_newsletter_unsubscribe', methods: ['GET', 'POST'])]
     public function unsubscribe(NewsletterService $newsletter, string $encryptedSubscriberData) : Response
     {
         try {
@@ -171,7 +175,10 @@ class NewsletterController extends BaseController
     }
 
 
-    #[Route('/' . self::SECTION_SLUG . '/iscrizione/{encryptedSubscriberData}', name: 'app_newsletter_subscribe')]
+    // POST only, the button on the unsubscribe page: with a link there, crawlers went back and forth between the two
+    // pages, each with a fresh token, and kept subscribing and unsubscribing the same users (tens of thousands of
+    // requests a day from 2026-11-19)
+    #[Route('/' . self::SECTION_SLUG . '/iscrizione/{encryptedSubscriberData}', name: 'app_newsletter_subscribe', methods: ['POST'])]
     public function subscribe(string $encryptedSubscriberData) : Response
     {
         try {

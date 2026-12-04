@@ -49,7 +49,20 @@ L'iscrizione alla newsletter viene attivata per la prima volta al momento della 
 - se l'utente che visualizza la pagina è loggato al sito ➡ la pagina di anteprima utilizza il suo nome utente e la sua email
 - se l'utente NON è loggato ➡ vengono mostrati i dati dell'[utente System](https://turbolab.it/forum/memberlist.php?mode=viewprofile&u=5103). In tal caso, il link di dis-iscrizione non funziona realmente
 
-La pagina di anteprima non invia nessuna email, ma mostra soltanto il contenuto nel browser web.
+La pagina di anteprima non invia nessuna email, ma mostra soltanto il contenuto nel browser web. Risponde con `X-Robots-Tag: noindex, nofollow`, perché contiene il link di dis-iscrizione di chi la guarda.
+
+
+## Link di iscrizione e dis-iscrizione - un clic dall'email ➡ un pulsante sulle pagine
+
+Ogni email contiene il link di dis-iscrizione (due volte nel corpo, più l'header `List-Unsubscribe`): `/newsletter/disiscrizione/{token}`, dove il token è `{"userId": …}` cifrato con l'`Encryptor` (chiave: `APP_SECRET`), diverso a ogni generazione e senza scadenza. Un clic basta a dis-iscriversi, senza conferma: è l'obiettivo **NO SPAM** qui sopra.
+
+Le due pagine di esito, gestite da [NewsletterController](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/NewsletterController.php), offrono l'azione opposta con un **pulsante** (un `<form method="post">`), mai con un link:
+
+- `/newsletter/disiscrizione/{token}` accetta GET (il link dell'email) e POST (il pulsante della pagina di iscrizione)
+- `/newsletter/iscrizione/{token}` accetta solo POST (il pulsante della pagina di dis-iscrizione): un GET riceve `405`
+- entrambe le pagine sono `noindex,nofollow`
+
+⚠️ Fino al 4 dicembre 2026 le due pagine si linkavano a vicenda, ognuna con un token nuovo. Dal 19 novembre alcuni crawler, da reti di hosting e proxy e a ritmo costante giorno e notte, rimbalzavano tra le due: circa 30.000 richieste al giorno, che iscrivevano e dis-iscrivevano di continuo gli stessi utenti, il cui stato al momento dell'invio era quindi casuale. Un nuovo link che cambia lo stato di un utente deve portare a una pagina con un pulsante, non agire al GET.
 
 
 ## Comando di invio
@@ -165,6 +178,6 @@ La procedura salva poi una entry relativa all'invio nella tabella `newsletter_ex
 La procedura `NewsletterUnsubscribeInactiveCommand` (da creare) si occuperà periodicamente di estrarre tutti gli utenti che abbiano una entry nella tabella `newsletter_expiring_warn` più vecchia di [APP_NEWSLETTER_SUBSCRIPTION_EXPIRE_AFTER_WARN_MONTHS](https://github.com/TurboLabIt/TurboLab.it/blob/main/.env). Ognuno di questi utenti:
 
 - viene dis-iscritto dalla newsletter
-- riceve una email che lo informa della dis-iscrizione e offre un link per ri-iscriversi
+- riceve una email che lo informa della dis-iscrizione e offre un link per ri-iscriversi (⚠️ `/newsletter/iscrizione/{token}` accetta solo POST: il link deve portare a una pagina con il pulsante, vedi *Link di iscrizione e dis-iscrizione*)
 
 Come parte della procedura di dis-iscrizione vengono inoltre eliminate tutte le righe relative dalle tabelle `newsletter_opener` e `newsletter_expiring_warn`.

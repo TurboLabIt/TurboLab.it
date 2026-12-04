@@ -1,7 +1,7 @@
 {% extends 'base.html.twig' %}
 
 {% block metaTitle %}Annullamento dell'iscrizione alla newsletter{% endblock %}
-{% block metaRobots %}noindex,follow{% endblock %}
+{% block metaRobots %}noindex,nofollow{% endblock %}
 
 {% block bodyMainContent %}
 
@@ -46,8 +46,11 @@
 
                 <p>
                     <strong><i class="fa-solid fa-rotate-left fa-shake" style="color: #e01b24;"></i> Ti sei dis-iscritto per sbaglio?</strong>
-                    Puoi ri-iscriverti subito <a href="{{ User.newsletterSubscribeUrl }}">cliccando qui</a> (è sempre gratis!).
+                    Puoi ri-iscriverti subito (è sempre gratis!):
                 </p>
+                <form method="post" action="{{ User.newsletterSubscribeUrl }}" class="mb-3">
+                    <button type="submit" class="btn btn-primary">Ri-iscrivimi alla newsletter</button>
+                </form>
                 <p>
                     In alternativa, ci farebbe piacere <strong>sapere perché ti sei dis-iscritto</strong> e come possiamo migliorare: se ti va,
                     puoi raccontarcelo scrivendo a <a href="mailto:info@turbolab.it?subject=Feedback newsletter">info@turbolab.it</a>.
