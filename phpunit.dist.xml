@@ -32,6 +32,13 @@
         <include>
             <directory>src</directory>
         </include>
+        <!-- a deprecation that Symfony's DebugClassLoader reports about one of our classes in src/ (a deprecated parent,
+             a return type its parent will add, an interface method coming in the next major) counts as ours, and fails
+             the suite: without this, PHPUnit sees DebugClassLoader, in vendor/, raise it, and ignoreIndirectDeprecations
+             hides it. One about a class of a third-party package stays indirect, and ignored -->
+        <issueTriggerResolvers>
+            <issueTriggerResolver className="Symfony\Bridge\PhpUnit\DebugClassLoaderIssueTriggerResolver" />
+        </issueTriggerResolvers>
     </source>
 
     <extensions>

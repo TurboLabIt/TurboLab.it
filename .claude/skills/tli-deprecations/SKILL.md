@@ -17,7 +17,12 @@ Four things hide them:
 - **The suite only fails on those raised in `src/`.** With `ignoreIndirectDeprecations`, a deprecation raised in
   `vendor/` or in one of our packages stays silent even when a line of the project caused it: a float passed to a
   package method that wants an int, a string where Doctrine wants an enum. That setting is deliberate and stays
-  as it is: this skill is how to look past it when you need to, not a reason to change the configuration.
+  as it is: this skill is how to look past it when you need to, not a reason to change the configuration. The one
+  exception: what Symfony's DebugClassLoader reports about a class of `src/` (a deprecated parent, a return type
+  its parent will add, an interface method of the next major) counts as ours and fails the suite, through 8.2's
+  `DebugClassLoaderIssueTriggerResolver` in `phpunit.dist.xml` (2026-12-04); about a class outside `src/`, ours
+  in `php-packages` included, it stays silent. The suite only checks the classes it loads: to check them all,
+  load every class under `DebugClassLoader::enable()`, with a control class that extends a deprecated one.
 - **Doctrine reports each kind once per process.** A log names the first offender; fix it and the next one
   appears. One reported mapping once turned out to be 9 mappings and 40 query-builder calls.
 - **The dev log is never rotated.** It reaches back months, so a line found in it may have been fixed long ago.
