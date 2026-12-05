@@ -176,8 +176,9 @@ class NewsletterController extends BaseController
 
 
     // POST only, the button on the unsubscribe page: with a link there, crawlers went back and forth between the two
-    // pages, each with a fresh token, starting from the preview's link (System's): up to 110,000 requests a day,
-    // subscribing and unsubscribing System, from 2026-10-14 at least (docs/newsletter.md)
+    // pages, each with a fresh token, on the System tokens the preview gives anonymous visitors: up to 110,000 requests
+    // a day from 2026-10-14 at least, which changed nothing (System's flag is never saved) but loaded the server
+    // (docs/newsletter.md)
     #[Route('/' . self::SECTION_SLUG . '/iscrizione/{encryptedSubscriberData}', name: 'app_newsletter_subscribe', methods: ['POST'])]
     public function subscribe(string $encryptedSubscriberData) : Response
     {

@@ -47,9 +47,9 @@ L'iscrizione alla newsletter viene attivata per la prima volta al momento della 
 È possibile visualizzare in anteprima la prossima uscita della newsletter tramite la pagina [/newsletter/anteprima](https://turbolab.it/newsletter/anteprima):
 
 - se l'utente che visualizza la pagina è loggato al sito ➡ la pagina di anteprima utilizza il suo nome utente e la sua email
-- se l'utente NON è loggato ➡ vengono mostrati i dati dell'[utente System](https://turbolab.it/forum/memberlist.php?mode=viewprofile&u=5103). In tal caso il link di dis-iscrizione è quello di System: non tocca nessun utente reale, ma cambia lo stato di System, che il controller iscrive prima di dis-iscriverlo, così la pagina di esito riesce sempre
+- se l'utente NON è loggato ➡ vengono mostrati i dati dell'[utente System](https://turbolab.it/forum/memberlist.php?mode=viewprofile&u=5103). In tal caso il link di dis-iscrizione è quello di System, che il controller tratta a parte: la pagina di esito dice sempre che l'operazione è riuscita, ma l'iscrizione di System non viene mai salvata, e System resta non iscritto
 
-La pagina di anteprima non invia nessuna email, ma mostra soltanto il contenuto nel browser web. Risponde con `X-Robots-Tag: noindex, nofollow`, perché contiene il link di dis-iscrizione di chi la guarda.
+La pagina di anteprima non invia nessuna email, ma mostra soltanto il contenuto nel browser web. È linkata nel footer di ogni pagina del sito (*Anteprima newsletter*). Risponde con `X-Robots-Tag: noindex, nofollow`, perché contiene il link di dis-iscrizione di chi la guarda: per chi non è loggato, crawler compresi, quello di System, con un token nuovo a ogni visita; anche i link agli articoli passano da `/newsletter/open` con un token di System.
 
 
 ## Link di iscrizione e dis-iscrizione - un clic dall'email ➡ un pulsante sulle pagine
@@ -62,7 +62,7 @@ Le due pagine di esito, gestite da [NewsletterController](https://github.com/Tur
 - `/newsletter/iscrizione/{token}` accetta solo POST (il pulsante della pagina di dis-iscrizione): un GET riceve `405`
 - entrambe le pagine sono `noindex,nofollow`
 
-⚠️ Fino al 4 dicembre 2026 le due pagine si linkavano a vicenda, ognuna con un token nuovo, quindi con un indirizzo sempre nuovo. Alcuni crawler, da reti di hosting e proxy e a ritmo costante giorno e notte, partivano dal link di dis-iscrizione dell'anteprima (quello di System) e rimbalzavano tra le due pagine: nei log di produzione, dal 14 ottobre 2026 (il più vecchio conservato) al 5 dicembre, sono 3,2 milioni di richieste, fino a 110.000 al giorno, tutte con i token di System o con token non validi, che non cambiano nulla. System veniva quindi iscritto e dis-iscritto di continuo, e riceveva l'invio settimanale a caso. Nessun utente reale è stato coinvolto: nello stesso periodo ognuno compare solo con la dis-iscrizione partita dall'email. Un nuovo link che cambia lo stato di un utente deve portare a una pagina con un pulsante, non agire al GET.
+⚠️ Fino al 4 dicembre 2026 le due pagine si linkavano a vicenda, ognuna con un token nuovo, quindi con un indirizzo sempre nuovo: una trappola per crawler. Con i token di System, che l'anteprima dà a chiunque non sia loggato, alcuni crawler rimbalzavano tra le due pagine: nei log di produzione, dal 14 ottobre 2026 (il più vecchio conservato) al 5 dicembre, sono 3,2 milioni di richieste, fino a 110.000 al giorno, a ritmo costante giorno e notte, da reti di hosting e proxy, quasi tutte con lo stesso schema (cinque versioni di Chrome per smartphone in parti uguali; referer assenti o finti: pagine del sito che non hanno quei link, o cinque motori di ricerca in parti uguali). Erano tutte con i token di System o con token non validi, e nessuna ha cambiato lo stato di qualcuno: System resta non iscritto (vedi sopra), e i token non validi ricevono `400`. Nessun utente reale è stato coinvolto: nello stesso periodo ognuno compare solo con la dis-iscrizione partita dall'email. Il danno era solo il carico sul server. Un nuovo link che cambia lo stato di un utente deve portare a una pagina con un pulsante, non agire al GET.
 
 
 ## Comando di invio
