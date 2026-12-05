@@ -142,3 +142,6 @@ __pycache__/
 /public/immagini
 /assets/images/social-icons
 /docs/security-audit.md
+# the HTTP exchanges that #[UseRecord] records for the tests (tests/Smoke/YouTubeChannelApiTest.php): they stay on the
+# box that recorded them, never in the repository
+*.har
