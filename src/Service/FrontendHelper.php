@@ -55,6 +55,10 @@ class FrontendHelper
                     'build/images/social-icons/rss.svg', 'fa fa-square-rss'
                 ),
                 'youtube'   => $this->buildLink("YouTube", 'https://www.youtube.com/c/turbolabit?sub_confirmation=1'),
+                'google'    => $this->buildLink(
+                    "Aggiungici ai preferiti di Google", 'https://www.google.com/preferences/favorites?q=turbolab.it', true,
+                    'build/images/social-icons/google.svg', 'fab fa-google'
+                ),
                 'telegram'  => $this->buildLink("Telegram", 'https://t.me/turbolab'),
                 'facebook'  => $this->buildLink("Facebook", 'https://www.facebook.com/TurboLab.it'),
                 'x'         => $this->buildLink(

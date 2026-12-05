@@ -17,6 +17,8 @@ Ciò detto: le presenze social devono comunque essere alimentate.
 
 La lista completa dei nostri canali social è esposta [in cima alla colonna della homepage](https://turbolab.it/) (sono le icone nella sezione `Seguici`).
 
+Tra quelle icone c'è anche "Aggiungici ai preferiti di Google": da dicembre 2026 Google ha unito le "Fonti preferite" e i "Segui" di Discover nei **Preferiti**, e dà più spazio ai siti scelti dall'utente nelle Notizie principali, nelle risposte AI e in Discover. È un semplice link a `https://www.google.com/preferences/favorites?q=turbolab.it`, non il pulsante di Google, che richiederebbe uno script di `news.google.com` sulle nostre pagine. Le voci di `Seguici`, che sono anche le icone del footer, sono in [FrontendHelper::getFollowUsLinks()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/FrontendHelper.php). 📚 [Favorites](https://developers.google.com/search/docs/appearance/favorites)
+
 
 ## Lista dei canali di test
 

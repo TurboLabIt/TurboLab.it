@@ -32,6 +32,7 @@ const ICONS = {
     'slack.svg':     { fa: 'brands/slack',         color: '4A154B' },
     'email.svg':     { fa: 'solid/envelope',       color: 'C10000' },
     'youtube.svg':   { si: 'siYoutube' },
+    'google.svg':    { si: 'siGoogle' },
     'rss.svg':       { fa: 'solid/rss',            color: si.siRss.hex },
     'github.svg':    { si: 'siGithub' },
 };
