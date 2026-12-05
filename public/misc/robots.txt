@@ -13,6 +13,8 @@ Sitemap: https://turbolab.it/sitemap/news.xml
 Disallow: /scarica/*
 Disallow: /ajax/*
 Disallow: /editor/*
+Disallow: /newsletter/anteprima
+Disallow: /newsletter/open
 Disallow: /forum/memberlist.php
 Disallow: /forum/ucp.php
 Disallow: /forum/thankslist

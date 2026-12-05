@@ -183,6 +183,81 @@ class NewsletterTest extends BaseT
     }
 
 
+    public function testRobotsTxtKeepsCrawlersOffThePreviewAndItsOpenerLinks() : void
+    {
+        // the preview gives whoever isn't logged in System's links, and its article links go through the opener
+        // redirect with System's token: crawlers that read robots.txt stay off both. /newsletter, a redirect, stays
+        $this->assertTrue( $this->isDisallowedByRobotsTxt( $this->getPreviewUrl() ) );
+
+        // an opener link is /newsletter/open?opener=…&url=…: "Disallow: /newsletter/open/" would miss it
+        $openerUrl = static::getUser(User::ID_SYSTEM)->getNewsletterOpenerUrl('https://turbolab.it/');
+        $this->assertTrue( $this->isDisallowedByRobotsTxt($openerUrl) );
+
+        $this->assertFalse( $this->isDisallowedByRobotsTxt( $this->generateUrl('app_newsletter') ) );
+    }
+
+
+    // RFC 9309, the "*" group: the longest rule that matches the path and query decides, and Allow wins a tie
+    private function isDisallowedByRobotsTxt(string $url) : bool
+    {
+        $query  = parse_url($url, PHP_URL_QUERY);
+        $target = parse_url($url, PHP_URL_PATH) . ( empty($query) ? '' : "?$query" );
+
+        $robotsTxt = (string)file_get_contents( static::getProjectFilePath('public/misc/robots.txt') );
+
+        // consecutive User-agent lines share the rules after them
+        $groups  = [];
+        $current = -1;
+        foreach( explode("\n", $robotsTxt) as $line ) {
+
+            if( !preg_match('/^\s*(user-agent|allow|disallow)\s*:\s*([^#\s]*)/i', $line, $match) ) {
+                continue;
+            }
+
+            $field = strtolower($match[1]);
+            if( $field === 'user-agent' ) {
+
+                if( $current < 0 || !empty($groups[$current]['rules']) ) {
+                    $groups[++$current] = ['agents' => [], 'rules' => []];
+                }
+
+                $groups[$current]['agents'][] = strtolower($match[2]);
+
+            } elseif( $current >= 0 && $match[2] !== '' ) {
+
+                $groups[$current]['rules'][] = ['field' => $field, 'pattern' => $match[2]];
+            }
+        }
+
+        $decision = null;
+        foreach($groups as $group) {
+
+            if( !in_array('*', $group['agents'], true) ) {
+                continue;
+            }
+
+            foreach($group['rules'] as $rule) {
+
+                // "*" is any sequence, a final "$" the end of the address
+                $pattern = $rule['pattern'];
+                $regex =
+                    '~^' . str_replace('\*', '.*', preg_quote(rtrim($pattern, '$'), '~')) .
+                    ( str_ends_with($pattern, '$') ? '$' : '' ) . '~';
+
+                $length = strlen($pattern);
+                if(
+                    preg_match($regex, $target) &&
+                    ( $decision === null || $length > $decision['length'] || ($length === $decision['length'] && $rule['field'] === 'allow') )
+                ) {
+                    $decision = ['field' => $rule['field'], 'length' => $length];
+                }
+            }
+        }
+
+        return $decision !== null && $decision['field'] === 'disallow';
+    }
+
+
     // from the database: the entity manager of the requests isn't this one
     private function isTesterSubscribed() : bool
     {

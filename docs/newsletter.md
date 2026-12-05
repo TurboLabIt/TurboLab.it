@@ -51,6 +51,8 @@ L'iscrizione alla newsletter viene attivata per la prima volta al momento della 
 
 La pagina di anteprima non invia nessuna email, ma mostra soltanto il contenuto nel browser web. È linkata nel footer di ogni pagina del sito (*Anteprima newsletter*). Risponde con `X-Robots-Tag: noindex, nofollow`, perché contiene il link di dis-iscrizione di chi la guarda: per chi non è loggato, crawler compresi, quello di System, con un token nuovo a ogni visita; anche i link agli articoli passano da `/newsletter/open` con un token di System.
 
+Per lo stesso motivo [robots.txt](https://github.com/TurboLabIt/TurboLab.it/blob/main/public/misc/robots.txt) tiene i crawler lontani da `/newsletter/anteprima` e da `/newsletter/open`, scritto senza barra finale: i link sono `/newsletter/open?opener=…&url=…`, e `Disallow: /newsletter/open/` non li bloccherebbe. `/newsletter`, il redirect alla guida, resta aperto ai crawler. ⚠️ Google non legge una pagina bloccata da robots.txt, quindi non ne vede nemmeno il `noindex`: se l'aveva già indicizzata, può lasciarla nei risultati senza descrizione.
+
 
 ## Link di iscrizione e dis-iscrizione - un clic dall'email ➡ un pulsante sulle pagine
 
