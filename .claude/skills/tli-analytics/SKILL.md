@@ -28,7 +28,13 @@ php $G article 3281 --days 28        # one article: views by day, then its click
 php $G ga4                           # the most viewed pages, last 28 days
 php $G realtime                      # who is on the site now, by page
 php $G gsc                           # the searches that bring the most clicks
+php $G sitemaps                      # the sitemaps Search Console has: when it read them, errors, warnings
+php $G inspect <url> [<url>…]        # what Google knows of a page: indexed or not and why, last crawl,
+                                     # Google's canonical and ours, rich-result errors (2,000 addresses a day)
 ```
+
+For the site's traffic as a whole, or why it changed, the `tli-seo` skill runs the full analysis; its
+`scripts/trend.py` reads one of these daily series for level shifts and spikes in a few seconds.
 
 `ga4` and `gsc` take the same kind of options:
 
@@ -39,7 +45,7 @@ php $G gsc                           # the searches that bring the most clicks
 | `--metrics a,b` | default `screenPageViews,activeUsers` | always clicks, impressions, CTR, position |
 | `--filter 'NAME=@text'` | on a dimension; repeat it to require several | the same |
 | `--order -NAME`, `--limit N` | `-` is descending; default: biggest first, 25 rows | `--limit` only |
-| `--type` | | `web` (default), `discover`, `googleNews`, `image`, `video` |
+| `--type` | | `web` (default), `discover`, `googleNews`, `news` (the News tab), `image`, `video`, `webMultimodal` |
 
 Dates are `YYYY-MM-DD`, `today`, `yesterday` or `NdaysAgo`. A filter is `NAME==value` (is), `NAME=@text`
 (contains), `NAME=^text` (starts with), `NAME=$text` (ends with) or `NAME=~regex`: keep it in single quotes.
@@ -50,7 +56,8 @@ The names that come up most:
   `sessionSource`, `deviceCategory`, `country`. **Metrics**: `screenPageViews`, `activeUsers`, `newUsers`,
   `sessions`, `engagementRate`, `averageSessionDuration`. Google's "GA4 dimensions & metrics" reference has the
   rest, and the error message for a wrong name suggests the right one.
-- **Search Console dimensions**: `query`, `page`, `date`, `device`, `country`, `searchAppearance`.
+- **Search Console dimensions**: `query`, `page`, `date`, `device`, `country`, `searchAppearance`,
+  `brandedClassification` (BRANDED or NON_BRANDED queries).
 
 ## Questions it answers
 
@@ -95,6 +102,22 @@ the article's format and dates are there, not in Analytics.
   most likely came from the old ShareThis bar.
 - **dev0 and staging send their visits to the same property** (`hostName` `dev0.turbolab.it`,
   `next.turbolab.it`, under 1% of the views): filter `hostName==turbolab.it` where a few events matter, as clicks.
+- **Analytics totals carry bots** that run JavaScript, which its own bot filter misses: from December 2025 they
+  were up to a quarter of a month's sessions (November 2026), mostly from US data centres. Read a trend on
+  `country==Italy` with `hostName==turbolab.it`, or on organic or engaged sessions, and leave these out of any
+  total: 2025-12-04..2026-01-31 (about 1.5 million bot sessions in December), 2026-03-30..04-12 and
+  2026-05-10..05-31 (floods of "direct" sessions on forum pages, up to 50,000 a day), the `aocr.org` referrer (a
+  fake, from 2026-10-29), and the two outages, 2026-02-13 19:00..02-14 11:00 and 2026-05-12 10:00..16:00.
+- **Year on year is misleading before September 2026**: Google traffic slid about 70% from March to August 2025
+  (in Analytics, which has data since July 2023; Search Console keeps only 16 months). Compare January-August 2026
+  with 2024 or with the months before, and check the season on 2024 and 2025 alike.
+- **Search Console before 2025-09-13** isn't comparable for impressions, CTR and position (clicks are): Google's end
+  of `&num=100` removed rank trackers' impressions at positions 30-40. 13-30 September 2025 is the TLI2 launch dip.
+- **Engagement time per article view** changed at the TLI2 launch (2025-09-14) and halved when the Clickio ads
+  reached the articles (2026-05-03): don't compare it across those days.
+- **AI Overviews and AI Mode** aren't in the API: Search Console's Generative AI report (impressions, and clicks
+  and CTR since 2026-12-01) is in its interface only. What the API shows is their effect, the CTR at the same
+  position, which the tli-seo skill's `compare.py` measures.
 - **Links in the newsletter and on the social pages carry no campaign tags**, so that traffic shows as direct or
   as a referral, not as a campaign.
 - **Search Console's position** is an average over impressions: a page shown mostly for a brand query looks

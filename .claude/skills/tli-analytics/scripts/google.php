@@ -10,6 +10,9 @@
  *   php google.php gsc [--from 30daysAgo] [--to 3daysAgo] [--dimensions query] [--type web|discover|googleNews]
  *                      [--filter 'page=@/windows-10/'] [--limit 25]
  *   php google.php article ID [--days 28]      one article: its views by day, and what Google Search sends to it
+ *   php google.php sitemaps                    the sitemaps Search Console has: when read, errors, warnings, URLs
+ *   php google.php inspect URL [URL ...]       what Google knows of a page: indexed or not and why, last crawl,
+ *                                              its canonical and ours, structured data found (2000 a day at most)
  *
  * Filters, repeatable (all must hold): NAME==value (is), NAME=@text (contains), NAME=^text (starts with),
  * NAME=$text (ends with), NAME=~regex (matches). Put them in single quotes.
@@ -25,9 +28,10 @@ const TOKEN_URL    = 'https://oauth2.googleapis.com/token';
 const GA4_URL      = 'https://analyticsdata.googleapis.com/v1beta/properties/';
 const GSC_URL      = 'https://www.googleapis.com/webmasters/v3/sites/';
 const GSC_SITE     = 'sc-domain:turbolab.it';
+const INSPECT_URL  = 'https://searchconsole.googleapis.com/v1/urlInspection/index:inspect';
 const SCOPE_GA4    = 'https://www.googleapis.com/auth/analytics.readonly';
 const SCOPE_GSC    = 'https://www.googleapis.com/auth/webmasters.readonly';
-const GOOGLE_HOSTS = ['oauth2.googleapis.com', 'analyticsdata.googleapis.com', 'www.googleapis.com'];
+const GOOGLE_HOSTS = ['oauth2.googleapis.com', 'analyticsdata.googleapis.com', 'www.googleapis.com', 'searchconsole.googleapis.com'];
 
 function fail(string $message, int $code = 1) : never
 {
@@ -79,15 +83,18 @@ function propertyId() : string
     return $id;
 }
 
-function request(string $url, string $body, array $headers) : array
+/** A POST with that body, or a GET without one. */
+function request(string $url, ?string $body, array $headers) : array
 {
     if (parse_url($url, PHP_URL_SCHEME) !== 'https' || !in_array(parse_url($url, PHP_URL_HOST), GOOGLE_HOSTS, true)) {
         fail("refusing to call " . shown($url) . ": not one of Google's API hosts");
     }
-    $context = stream_context_create(['http' => [
-        'method' => 'POST', 'header' => implode("\r\n", $headers), 'content' => $body, 'timeout' => 60,
-        'ignore_errors' => true, 'follow_location' => 0,
-    ]]);
+    $http = ['method' => $body === null ? 'GET' : 'POST', 'header' => implode("\r\n", $headers), 'timeout' => 60,
+             'ignore_errors' => true, 'follow_location' => 0];
+    if ($body !== null) {
+        $http['content'] = $body;
+    }
+    $context = stream_context_create(['http' => $http]);
     $answer = @file_get_contents($url, false, $context);
     $first  = (http_get_last_response_headers() ?? [])[0] ?? '';
     $status = preg_match('/\s(\d{3})\s/', $first, $match) ? (int) $match[1] : 0;
@@ -127,9 +134,10 @@ function accessToken(string $scope) : string
     return is_string($answer['access_token'] ?? null) ? $answer['access_token'] : fail("Google gave no access token");
 }
 
-function api(string $url, string $scope, array $body) : array
+function api(string $url, string $scope, ?array $body) : array
 {
-    return request($url, json_encode($body), ['Content-Type: application/json', 'Authorization: Bearer ' . accessToken($scope)]);
+    return request($url, $body === null ? null : json_encode($body),
+        ['Content-Type: application/json', 'Authorization: Bearer ' . accessToken($scope)]);
 }
 
 /** [name, operator, value] of each --filter. */
@@ -255,6 +263,51 @@ switch ($command) {
         echo "\nThe queries that led to it:\n";
         gsc(['filter' => ["page=~-$id/?\$"], 'from' => ($days + 3) . 'daysAgo', 'limit' => '15'], ['dimensions' => 'query']);
         break;
+    case 'sitemaps':
+        $data = api(GSC_URL . rawurlencode(GSC_SITE) . '/sitemaps', SCOPE_GSC, null);
+        $rows = array_map(static fn(array $map) => [
+            $map['path'] ?? '', substr($map['lastSubmitted'] ?? '-', 0, 10), substr($map['lastDownloaded'] ?? '-', 0, 16),
+            empty($map['isPending']) ? 'no' : 'yes', empty($map['isSitemapsIndex']) ? 'list' : 'index',
+            $map['errors'] ?? 0, $map['warnings'] ?? 0,
+            implode(' ', array_map(static fn(array $content) => ($content['type'] ?? '?') . ':' . ($content['submitted'] ?? '?'),
+                $map['contents'] ?? [])),
+        ], $data['sitemap'] ?? []);
+        printTable(['path', 'submitted', 'last read', 'pending', 'kind', 'errors', 'warnings', 'URLs (type:submitted)'], $rows);
+        break;
+    case 'inspect':
+        if (!$arguments) {
+            fail("inspect takes one or more addresses of the site", 2);
+        }
+        foreach ($arguments as $url) {
+            $host = parse_url($url, PHP_URL_HOST);
+            if (parse_url($url, PHP_URL_SCHEME) !== 'https' || !is_string($host)
+                    || ($host !== 'turbolab.it' && !str_ends_with($host, '.turbolab.it'))) {
+                fail("«" . shown($url) . "» isn't an https address of turbolab.it", 2);
+            }
+            $result = api(INSPECT_URL, SCOPE_GSC, ['inspectionUrl' => $url, 'siteUrl' => GSC_SITE, 'languageCode' => 'it'])['inspectionResult'] ?? [];
+            $index  = $result['indexStatusResult'] ?? [];
+            echo shown($url), "\n";
+            foreach (['verdict', 'coverageState', 'indexingState', 'robotsTxtState', 'pageFetchState', 'lastCrawlTime',
+                      'crawledAs', 'googleCanonical', 'userCanonical'] as $field) {
+                echo "  $field: ", shown((string) ($index[$field] ?? '-')), "\n";
+            }
+            echo "  sitemaps: ", shown(implode(' ', $index['sitemap'] ?? []) ?: '-'), "\n";
+            $rich  = $result['richResultsResult'] ?? [];
+            $found = [];
+            foreach ($rich['detectedItems'] ?? [] as $item) {
+                $issues = [];
+                foreach ($item['items'] ?? [] as $entry) {
+                    foreach ($entry['issues'] ?? [] as $problem) {
+                        $issues[] = ($problem['severity'] ?? '?') . ' ' . ($problem['issueMessage'] ?? '?');
+                    }
+                }
+                // Google leaves the type empty for some (a discussion forum's posting): the item's name says which
+                $name    = mb_substr((string) ($item['items'][0]['name'] ?? ''), 0, 60);
+                $found[] = (($item['richResultType'] ?? '') ?: "«{$name}»") . ($issues ? ' (' . implode('; ', array_unique($issues)) . ')' : '');
+            }
+            echo "  rich results: ", shown(($rich['verdict'] ?? '-') . ($found ? ': ' . implode(', ', $found) : '')), "\n";
+        }
+        break;
     default:
-        fail("which report: ga4, realtime, gsc or article? The top of this file lists the options", 2);
+        fail("which report: ga4, realtime, gsc, article, sitemaps or inspect? The top of this file lists the options", 2);
 }
