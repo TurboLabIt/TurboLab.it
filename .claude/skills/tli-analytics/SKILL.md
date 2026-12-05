@@ -62,6 +62,11 @@ php $G ga4 --dimensions pagePathPlusQueryString --filter 'pagePath==/forum/viewt
 php $G gsc --dimensions page --type discover --from 14daysAgo                               # what Discover showed
 php $G gsc --dimensions query --filter 'page=@/windows-10/'                                 # searches for a section
 php $G gsc --dimensions date --filter 'query==turbolab'                                     # one query over time
+php $G ga4 --dimensions linkDomain --metrics eventCount --filter 'eventName==click' --filter 'hostName==turbolab.it'
+                                                    # clicks on links to other sites, by site ("Seguici" included)
+php $G ga4 --dimensions linkUrl,pagePath --metrics eventCount --filter 'eventName==click' \
+    --filter 'linkUrl=~(sharer|intent/post|t\.me/share|shareActive|reddit\.com/submit|teams\.microsoft|web\.whatsapp)'
+                                                    # the "Condividi su…" buttons, and on which page
 ```
 
 An article's address ends with `-<its ID>`, whatever its tag and its title, which is what `article` and the
@@ -77,6 +82,15 @@ the article's format and dates are there, not in Analytics.
 - **Today and yesterday are incomplete** in Analytics for some hours; Search Console has nothing for the last two
   or three days.
 - **Every forum topic is `/forum/viewtopic.php`** in `pagePath`: the topic is in the query string.
+- **Clicks exist from 2026-12-05 only**, when Zane turned on the outbound clicks of GA4's enhanced measurement:
+  the `click` event, with `linkUrl` and `linkDomain`. It counts clicks on links to other sites: the "Seguici"
+  icons that lead off the site, the "Condividi su…" buttons (their address carries the shared article's short
+  URL) and the links in the articles' text. Not a link within turbolab.it ("Forum e newsletter", "Feed RSS"),
+  and the footer's icon can't be told from the same link in "Seguici". Before that date there are no clicks
+  at all: the share events up to August 2025 (`whatsapp`, `telegram`, `email`, `facebook`… as event names)
+  most likely came from the old ShareThis bar.
+- **dev0 and staging send their visits to the same property** (`hostName` `dev0.turbolab.it`,
+  `next.turbolab.it`, under 1% of the views): filter `hostName==turbolab.it` where a few events matter, as clicks.
 - **Links in the newsletter and on the social pages carry no campaign tags**, so that traffic shows as direct or
   as a referral, not as a campaign.
 - **Search Console's position** is an average over impressions: a page shown mostly for a brand query looks
