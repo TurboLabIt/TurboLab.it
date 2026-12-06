@@ -25,6 +25,16 @@ class RobotsTxtTest extends BaseT
     }
 
 
+    public function testEndpointsStayBlocked() : void
+    {
+        // what the pages and the editor call, and TLI1's editor: never in Google's results (Search Console, 2026-12-06),
+        // so nothing to drop first. They answer noindex as well (NoindexTest)
+        foreach(['/ajax/userbar', '/ajax/commenti/1', '/ajax/editor/article/1/update/', '/editor/'] as $path) {
+            $this->assertTrue( $this->isDisallowedByRobotsTxt($path), "Not blocked by robots.txt: $path" );
+        }
+    }
+
+
     public function testNewsletterOpenerLinksStayBlocked() : void
     {
         // the preview's article links go through the opener redirect with System's token. An opener link is

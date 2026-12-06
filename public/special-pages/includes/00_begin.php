@@ -3,6 +3,9 @@ define('TLI_SITE_URL', 'https://' . $_SERVER["SERVER_NAME"]);
 
 header('Content-Type: text/plain; charset=utf-8');
 
+// no search engine should list them: login, logout and comments are under /ajax/, the rest are the app's own calls
+header('X-Robots-Tag: noindex');
+
 set_exception_handler(function(Throwable $exception) {
 
     if( method_exists($exception, 'getStatusCode') ) {
