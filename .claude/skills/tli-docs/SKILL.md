@@ -56,6 +56,16 @@ Cut, because it goes stale or says nothing:
 - **Functional emoji are fine**: ➡ for "becomes" or "leads to", ⚠️ for a warning, 📚 for an external reference,
   🛑 for "don't".
 - **Be exact about who did what**: "modificato da Newspark", not "da noi", when that is the case.
+- **Labels as the page writes them, in backticks**: a menu, a button, a notice, a status (`Stato di pubblicazione`,
+  `Pronto e finito`, `Pubblicato`). Older docs have them in bold or italics: new text uses backticks.
+- **The staff are "membri del team/staff"** (`isEditor()`: administrators, TLI-Staff, global moderators), "un
+  membro del team/staff": never "redattore", nor "editor", the word for the article editor. An administrator
+  (`isAdmin()`) is a role of its own and keeps that name.
+- **A page of the site the reader can open links to it on production**:
+  `[/viste/bozze](https://turbolab.it/viste/bozze)`, `[articolo #5075](https://turbolab.it/5075)`. An address with a
+  placeholder stays in backticks: `/pc-642/articolo-non-disponibile-{id}`.
+- **A bullet ends without a period**, even when it holds more than one sentence. Older docs, `assets-frontend.md`
+  included, still end theirs with one.
 
 ## When editing an existing doc
 
@@ -65,6 +75,12 @@ Cut, because it goes stale or says nothing:
 - When the maintainer corrects something, apply that correction and its close relatives, then stop.
 - A record of the past (an audit entry, a migration that is over) stays as written: add what happened next,
   don't rewrite history.
+- **Fix without asking, then say what you fixed**: a broken link (a file that moved, a page that answers 404, such
+  as `https://turbolab.it//sitemap/news.xml` with its slash too many), a misspelled word, a doubled space, a missing
+  word ("o un amministratore" for "o da un amministratore"), a verb that doesn't agree with its subject. Wherever you
+  meet them in a doc, not only in the part you were asked about.
+- **Duplicates and repetitions are the maintainer's call**: point them out, with their line numbers, and leave them
+  as they are.
 
 ## What doesn't go in docs/
 
@@ -85,3 +101,6 @@ python3 -I .claude/skills/tli-docs/scripts/check-docs.py docs/bug.md  # one
 It reports a title that doesn't link to its own document, and every link to a file or folder of the repository
 that isn't there any more: the usual fate of a doc after a rename. It reads the working tree and nothing else.
 Run it after renaming or deleting a file too: some doc probably links it.
+
+It fetches nothing: a link to a page of the site, or to any other web page, is checked with a request
+(`curl -s -o /dev/null -w '%{http_code}\n' <url>`), and one that answers 404 is a broken link to fix.

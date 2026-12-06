@@ -8,24 +8,24 @@ e si cambiano dal menu `Stato di pubblicazione` dell'editor.
 
 ## I quattro stati: chi legge l'articolo, cosa riceve Google
 
-In questo contesto, **"il pubblico" è il visitatore che non può modificare l'articolo**: 
+In questo contesto, **"il pubblico" è il visitatore che non può modificare l'articolo**:
 
 - bot e crawler
-- chi non è loggato
-- chi lo è ma non è né un autore dell'articolo, né un membro del team/staff
+- chi NON è loggato
+- chi È loggato ma non è né un autore dell'articolo, né un membro del team/staff
 
-Gli autori hanno sempre accesso in lettura e modifica ai propri articoli, ma non necessairamente a quelli degli altri.
+Gli autori hanno sempre accesso in lettura e modifica ai propri articoli, ma non necessariamente a quelli degli altri.
 
-I membri del team/staff hanno sempre accesso a tutti gli articoli, indipentemente dallo stato.
+I membri del team/staff hanno sempre accesso a tutti gli articoli, indipendentemente dallo stato.
 
-Il codice di risposta HTTP e il "meta robots" varia a seconda dello stato di pubblicazione, ma è sempre lo stesso per tutti.
+Il codice di risposta HTTP e il "meta robots" variano a seconda dello stato di pubblicazione, ma sono sempre gli stessi per tutti.
 
 | Stato | Significato | Visibile al pubblico | Codice HTTP | Meta robots |
 |---|---|---|---|---|
-| **Bozza** (`DRAFT`, 0) | L'autore ci sta lavorando. Un articolo nuovo, da `/scrivi`, parte da qui | No: la pagina mostra titolo, autori e l'avviso "Articolo in lavorazione (bozza)", senza il testo. Il titolo compare in [/viste/bozze](https://turbolab.it/viste/bozze) | 503, con `Retry-After: 86400` (un giorno) | `noindex,nofollow` |
-| **In revisione** (`READY_FOR_REVIEW`, 3) | L'autore l'ha segnato come `Pronto e finito` dal menu e aspetta che un amministratore lo pubblichi. Una news segnata come finita da un  membro del team/staff, invece, passa subito a `Pubblicato`, con la data in coda alle altre news | Sì, a chi ha il link, testo compreso, con l'avviso `Articolo non ancora pubblicato`. Non compare in homepage né nelle pagine dei tag: lo elencano [/viste/finiti](https://turbolab.it/viste/finiti) e il feed [/feed/nuovi-finiti](https://turbolab.it/feed/nuovi-finiti) | 200 | `noindex,nofollow` |
-| **Pubblicato** (`PUBLISHED`, 5) | Approvato e online. La data di uscita è determinata da [ArticlePlanner](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ArticlePlanner.php), o un amministratore a mano (vedi sotto) | Sì, subito, anche con la data nel futuro: la data determina solo l'uscita in homepage, nelle liste e sui social | 200 | `index,follow,max-image-preview:large`, anche con la data nel futuro |
-| **Bloccato/rimosso** (`KO`, 7) | Tolto dal sito da un amministratore | No: titolo e indirizzo diventano "Articolo non disponibile", senza il testo | 410, dopo un 301 dal vecchio indirizzo a `/pc-642/articolo-non-disponibile-{id}` | `noindex,nofollow` |
+| **Bozza** (`DRAFT`, 0) | L'autore ci sta lavorando. Un articolo nuovo, da `/scrivi`, parte da qui | No: la pagina mostra titolo, autori e l'avviso `Articolo in lavorazione (bozza)`, senza il testo. Il titolo compare in [/viste/bozze](https://turbolab.it/viste/bozze) | 503, con `Retry-After: 86400` (un giorno) | `noindex,nofollow` |
+| **In revisione** (`READY_FOR_REVIEW`, 3) | L'autore l'ha segnato come `Pronto e finito` dal menu e aspetta che un amministratore lo pubblichi. Una news segnata come finita da un membro del team/staff, invece, passa subito a `Pubblicato`, con la data in coda alle altre news | Sì, a chi ha il link, testo compreso, con l'avviso `Articolo non ancora pubblicato`. Non compare in homepage né nelle pagine dei tag: lo elencano [/viste/finiti](https://turbolab.it/viste/finiti) e il feed [/feed/nuovi-finiti](https://turbolab.it/feed/nuovi-finiti) | 200 | `noindex,nofollow` |
+| **Pubblicato** (`PUBLISHED`, 5) | Approvato e online. La data di uscita è determinata da [ArticlePlanner](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ArticlePlanner.php), o da un amministratore a mano (vedi sotto) | Sì, subito, anche con la data nel futuro | 200 | `index,follow,max-image-preview:large` |
+| **Bloccato/rimosso** (`KO`, 7) | Tolto dal sito da un amministratore | No: titolo e indirizzo diventano `Articolo non disponibile`, senza il testo | 410, dopo un 301 dal vecchio indirizzo a `/pc-642/articolo-non-disponibile-{id}` | `noindex,nofollow` |
 
 
 La disponibilità dell'articolo è determinata da [ArticleSentinel::canView()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Sentinel/ArticleSentinel.php):
@@ -35,7 +35,7 @@ Il codice HTTP viene da [ArticleController::buildHtml()](https://github.com/Turb
 i meta robots da [Article::getMetaRobots()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Article.php).
 
 
-## La regola: pubblicato vuol dire visibile e indicizzato subito
+## La regola: "pubblicato" vuol dire "visibile e indicizzato subito"
 
 Un articolo nello stato `Pubblicato` è visibile a tutti e indicizzabile subito, anche se la sua data di
 pubblicazione è nel futuro. La data serve solo a scaglionare le uscite in homepage e sui social: non decide se
@@ -46,7 +46,7 @@ l'articolo è online.
   guarda solo lo stato, non la data
 - **Google la trova presto**: tramite il topic dei commenti, che si apre alla pubblicazione (vedi
   [comments.md](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/comments.md)), tramite la pagina dell'autore e
-  dalla sitemap notturna. Ad esempio: l'[articolo #5075](https://turbolab.it/5075), in uscita il 7 dicembre 2026, era già indicizzato il 4 dicembre
+  la sitemap notturna. Ad esempio: l'[articolo #5075](https://turbolab.it/5075), in uscita il 7 dicembre 2026, era già indicizzato il 4 dicembre
 - 🛑 **Niente `noindex` fino alla data**: sarebbe il contrario della regola
 
 Un articolo `In revisione` è già visitabile da chi ha il link (`PublishingStatus::VISIBLE`), ma con `noindex,nofollow`.
@@ -61,12 +61,12 @@ default: `publishedAt <= CURRENT_TIMESTAMP()`). Le eccezioni passano `false` esp
 | Dove | Prima della data |
 |---|---|
 | Homepage, [/news](https://turbolab.it/news), pagine dei tag, [feed RSS](https://turbolab.it/feed) | assente |
-| Sitemap di Google News ([/sitemap/news.xml](https://turbolab.it//sitemap/news.xml)) | assente: prende gli articoli degli ultimi due giorni fino ad adesso |
+| Sitemap di Google News ([/sitemap/news.xml](https://turbolab.it/sitemap/news.xml)) | assente: prende gli articoli degli ultimi due giorni fino ad adesso |
 | Social | assente: [ShareOnSocialCommand](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ShareOnSocialCommand.php) condivide un articolo quando la sua data è passata |
 | Newsletter | assente: prende la settimana prima dell'invio, fino ad adesso (`findLatestForNewsletter()`) |
 | `datePublished` nei dati strutturati (JSON-LD) e `article:published_time` | assenti: il JSON-LD c'è da subito, senza la data ([Article::getStructuredData()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Article.php), con `isUpcoming()`), e `dateModified` è l'ultima modifica; [templates/article/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/index.html.twig) stampa `article:published_time` solo dalla data |
 | Pagina dell'autore | presente (`findByAuthor()`), con la data dell'ultima modifica al posto di quella futura |
-| Calendario | assente (`getByPublishedDateInterval()`): i suoi eventi non riconoscono l'utente (`AUTH_IGNORED_ROUTES`), quindi non potrebbero mostrarlo al solo staff |
+| Calendario | assente (`getByPublishedDateInterval()`): i suoi eventi non riconoscono l'utente (`AUTH_IGNORED_ROUTES`), quindi non potrebbero mostrarlo ai soli membri del team/staff |
 | Sitemap notturna | presente (`findAllPublished()`), con `lastmod` uguale all'ultima modifica, mai una data futura |
 
 
@@ -75,15 +75,15 @@ default: `publishedAt <= CURRENT_TIMESTAMP()`). Le eccezioni passano `false` esp
 La data di pubblicazione viene impostata da [ArticlePlanner](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ArticlePlanner.php)
 quando lo stato cambia dal menu dell'editor:
 
-- **Una data dell'articolo ancora nel futuro resta**; una data passata viene scartata.
+- **Una data dell'articolo ancora nel futuro resta**; una data passata viene scartata
 - **News**: distribuite nella giornata, weekend compresi. La prima alle 06:30 (o adesso), la seconda alle 08:05, poi
   un'ora e un quarto in più per ogni news già in coda quel giorno, mai oltre le 21:30 (poi il giorno dopo alle 06:30).
-  Una news urgente esce adesso.
+  Una news urgente esce adesso
 - **Gli altri formati** (guide comprese): un giorno lavorativo a testa, senza weekend né festività italiane. Oggi fino
   alle 12:59, dalle 13:00 il primo giorno libero a mezzanotte. Lo stesso vale per una guida già uscita da anni e
-  ripubblicata dopo un aggiornamento.
+  ripubblicata dopo un aggiornamento
 - **Gli amministratori** possono scegliere la data a mano, fuori da queste regole (il selettore nella barra dei metadati
-  dell'articolo).
+  dell'articolo)
 
 Quindi un articolo resta online con la data nel futuro da qualche ora (news) a qualche giorno (guide, quando la coda è
 lunga).
@@ -99,7 +99,7 @@ La regola: **chi non è loggato non deve vedere una data di pubblicazione futura
 Chi non può modificare l'articolo, quindi anche chi non è loggato, vede `Pubblicato` senza data finché la data è
 nel futuro: [templates/article/publishing-status.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/publishing-status.html.twig)
 la mostra solo se `Article::isUpcoming()` è falso o se l'articolo è modificabile (`Article::isEditable()`). Autori e
-redattori la vedono: la pagina dell'articolo non passa dalla cache per chi è loggato. Nelle schede delle liste (la
+membri del team/staff la vedono: la pagina dell'articolo non passa dalla cache per chi è loggato. Nelle schede delle liste (la
 pagina dell'autore, le viste) c'è invece per tutti la data dell'ultima modifica: le viste sono una copia in cache
 uguale per ogni visitatore.
 
