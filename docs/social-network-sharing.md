@@ -50,7 +50,7 @@ Il token per l'accesso a Facebook è particolamente delicato, in quanto tende a 
 
 La condivisione sulle piattaforme esterne avviene tramite il comando [social-share.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/social-share.sh), che invoca a sua volta [ShareOnSocialCommand](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ShareOnSocialCommand.php).
 
-Il cron lo lancia senza parametri: credenziali ed endpoint vengono letti dal `.env` corrente. A mano servono `--dry-run` (non invia e non registra nulla), `--id=<ID articolo>` (solo quell'articolo) e `--service=<servizio>` (solo i servizi indicati: `telegram`, `facebook`, `x`, `linkedin`).
+Il cron lo lancia senza parametri: credenziali ed endpoint vengono letti dal `.env` corrente. A mano servono `--dry-run` (non invia e non registra nulla), `--id=<ID articolo>` (solo quell'articolo) e `--service=<servizio>` (solo i servizi indicati: `telegram`, `facebook`, `x`, `linkedin`, `indexnow`).
 
 Fuori da prod, se non c'è nulla di nuovo, il comando condivide 2 articoli e 1 video a caso (sui canali di test), per vedere com'è un post; in prod mai. L'opzione `--cron`, che lo impediva quando anche staging lo lanciava dal cron, non esiste più: una riga di cron vecchia fallisce con `The "--cron" option does not exist.`
 
@@ -119,3 +119,14 @@ Per avere l'immagine a tutta larghezza, [ShareOnSocialCommand](https://github.co
 - fuori da prod il post va sulla stessa pagina LinkedIn (l'ID è solo in `.env`), ma è visibile solo agli utenti loggati (`LOGGED_IN`) e non entra in nessun feed (`feedDistribution: NONE`): per vederlo serve l'URL che il comando stampa.
 
 Ciò che il pacchetto invia a LinkedIn, per entrambi i tipi di post, è verificato senza pubblicare nulla da [tests/ZZ_Commands/ShareOnLinkedInTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/ShareOnLinkedInTest.php).
+
+
+## IndexNow: gli articoli del run ai motori di ricerca - App\Service\IndexNow
+
+[IndexNow](https://www.indexnow.org) avvisa i motori di ricerca che aderiscono (Bing, Yandex, Seznam, Naver, Yep, Amazon; Google no) che un indirizzo è nuovo o cambiato, invece di aspettare che il loro crawler ripassi. Conta soprattutto Bing: il suo indice serve anche DuckDuckGo, Yahoo, Ecosia e le ricerche di Copilot e ChatGPT.
+
+[ShareOnSocialCommand](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ShareOnSocialCommand.php) manda gli articoli di ogni run in una sola richiesta ([App\Service\IndexNow](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/IndexNow.php), endpoint `api.indexnow.org`, che la gira a tutti i motori), dopo i social e prima dei video, che sono indirizzi di YouTube. Quindi un articolo arriva ai motori quando arriva sui social, dal primo run dopo la sua data. Solo in prod: altrove sono indirizzi di un sito che i motori non raggiungono, con una chiave che non possono leggere. `--dry-run` non invia nulla, `--service=indexnow` invia solo a IndexNow. Una risposta diversa da 200 (ricevuto) o 202 (ricevuto, chiave ancora da verificare: la prima volta) arriva nel canale Telegram degli errori, e il run prosegue; quegli articoli non vengono rimandati, perché il record è già andato avanti.
+
+La chiave che dimostra che il sito è nostro non va configurata: è un HMAC del `APP_SECRET` dell'ambiente (`IndexNow::getKey()`), quindi ogni ambiente ha la sua e nessuna sta nel repository. Il sito la pubblica a `/{chiave}.txt` ([IndexNowController](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/IndexNowController.php)), con `X-Robots-Tag: noindex`: i motori la leggono lì a ogni invio. Una chiave diversa risponde 404. ⚠️ Se cambia `APP_SECRET`, cambia anche la chiave: nessun problema, i motori verificano la nuova al primo invio. 📚 La chiave API di Bing Webmaster Tools non c'entra: serve solo a leggere i report di Bing.
+
+Test: [tests/ZZ_Commands/ShareOnSocialTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/ShareOnSocialTest.php) (una richiesta per run con gli articoli e non il video, le opzioni, solo prod, un rifiuto che avvisa e non ferma il run) e [tests/Smoke/IndexNowTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/IndexNowTest.php) (il file della chiave, anche attraverso nginx, e la forma della richiesta).

@@ -31,7 +31,7 @@ trait phpBBCookiesAuthenticatorTrait
         'app_views_multi_page_0-1', 'app_article_shorturl', 'app_article_comments_legacy',
         'app_tag_legacy', 'app_newsletter', 'app_newsletter_opener',
         // user-free machine endpoints (shared-cached output)
-        'app_manifest', 'app_calendar_events',
+        'app_manifest', 'app_calendar_events', 'app_indexnow_key',
     ];
 
     protected Encryptor $encryptor;

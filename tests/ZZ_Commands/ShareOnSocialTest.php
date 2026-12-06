@@ -4,6 +4,7 @@ namespace App\Tests\ZZ_Commands;
 use App\Command\ShareOnSocialCommand;
 use App\Enum\ArticleFormat;
 use App\Enum\PublishingStatus;
+use App\Service\IndexNow;
 use App\Service\YouTubeChannelApi;
 use App\Tests\BaseT;
 use DateTimeImmutable;
@@ -24,6 +25,7 @@ use Symfony\Component\Filesystem\Exception\IOExceptionInterface;
 use Symfony\Component\Filesystem\Filesystem;
 use Symfony\Component\HttpClient\MockHttpClient;
 use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 use TurboLabIt\BaseCommand\Service\ProjectDir;
 use TurboLabIt\MessengersBundle\FacebookPageMessenger;
 use TurboLabIt\MessengersBundle\LinkedInPageMessenger;
@@ -78,6 +80,9 @@ class ShareOnSocialTest extends BaseT
     private ?string $linkedInFailsOn = null;
     // the marker in the title of each article published by the test (so in every post of it) => its ID
     private array $articleIds = [];
+    // what IndexNow was sent (the time, the method, the endpoint, the JSON), and what it answers
+    private array $indexNowRequests = [];
+    private int $indexNowStatus = 200;
 
 
     #[\Override]
@@ -637,6 +642,88 @@ class ShareOnSocialTest extends BaseT
     }
 
 
+    public function testTheArticlesOfARunGoToIndexNowInOneRequest() : void
+    {
+        $first  = $this->publishArticle('2041-06-12 12:05');
+        $second = $this->publishArticle('2041-06-12 12:10');
+
+        // the new video goes out with them: YouTube's address, not ours
+        $this->play([
+            ['2041-06-12 12:00', 'run'],
+            ['2041-06-12 12:05', 'publish'],
+            ['2041-06-12 12:15', 'run'],
+            ['2041-06-12 12:30', 'run'],
+        ]);
+
+        $this->assertCount(1, $this->indexNowRequests, "One request, from the run that shared the articles: none from the runs with nothing new");
+        $request = $this->indexNowRequests[0];
+        $this->assertSame('2041-06-12 12:15', $request['at']);
+        $this->assertSame('POST', $request['method']);
+        $this->assertSame(IndexNow::ENDPOINT, $request['url']);
+
+        $urls = $request['json']['urlList'];
+        $this->assertCount(2, $urls, "The two articles, and not the video");
+        $this->assertStringContainsString($first, $urls[0]);
+        $this->assertStringContainsString($second, $urls[1]);
+
+        // the key the site serves, at its root, on the host of the articles
+        $host = parse_url($urls[0], PHP_URL_HOST);
+        $this->assertSame($host, $request['json']['host']);
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', $request['json']['key']);
+        $this->assertSame("https://$host/" . $request['json']['key'] . '.txt', $request['json']['keyLocation']);
+
+        $this->assertSame(['2041-06-12 12:15'], $this->sharedAt($first), "The social networks get the articles as before");
+    }
+
+
+    public function testIndexNowFollowsTheOptionsAndProductionOnly() : void
+    {
+        $article = $this->publishArticle('2041-06-12 12:05');
+
+        // neither --dry-run nor --service move the record: the article stays for the next runs
+        $this->play([
+            ['2041-06-12 12:00', 'run'],
+            ['2041-06-12 12:15', 'dry-run'],
+            ['2041-06-12 12:20', 'telegram-only'],
+        ]);
+        $this->assertSame([], $this->indexNowRequests, "Neither a dry run nor a run limited to Telegram submits to IndexNow");
+
+        static::mockTime( new DateTimeImmutable('2041-06-12 12:25') );
+        $this->runShareOnSocial(['--service' => [IndexNow::SERVICE_NAME]]);
+        $this->assertCount(1, $this->indexNowRequests, "--service=" . IndexNow::SERVICE_NAME . " submits to IndexNow alone");
+        $this->assertStringContainsString($article, implode(' ', $this->getIndexNowUrls(0)));
+        $this->assertSame(['2041-06-12 12:20'], $this->sharedAt($article), "... and posts nothing");
+
+        // off production a run with nothing new shares random articles, which aren't submitted
+        static::mockTime( new DateTimeImmutable('2041-06-12 12:30') );
+        $this->runShareOnSocial(['--id' => $this->articleIds[$article]], $this->getTestParameters());
+        $this->assertCount(1, $this->indexNowRequests, "Only production submits: the engines can't reach another environment");
+    }
+
+
+    public function testAnIndexNowFailureIsReportedAndTheRunGoesOn() : void
+    {
+        $this->indexNowStatus = 422;
+        $article = $this->publishArticle('2041-06-12 12:05');
+
+        // the 12:15 run would read the list cached at 12:00, without the video: the 12:30 one gets both
+        $this->play([
+            ['2041-06-12 12:00', 'run'],
+            ['2041-06-12 12:05', 'publish'],
+            ['2041-06-12 12:30', 'run'],
+            ['2041-06-12 12:45', 'run'],
+        ]);
+
+        $this->assertSame(['2041-06-12 12:30'], $this->sharedAt($article), "The article goes out on the social networks anyway, once");
+        $this->assertSame(['2041-06-12 12:30'], $this->sharedAt(self::NEW_VIDEO_URL), "The run goes on to the videos");
+        $this->assertCount(1, $this->indexNowRequests, "Sent once: an engine that refused isn't asked again on the next runs");
+
+        $alerts = array_filter($this->posted, fn(array $post) => $post['service'] == 'telegram-errors' && str_contains($post['text'], 'IndexNow'));
+        $this->assertCount(1, $alerts, "The refusal reaches the errors channel");
+        $this->assertStringContainsString('422', (string)current($alerts)['text']);
+    }
+
+
     public function testShareOnSocialCommand() : void
     {
         $command = static::getService(ShareOnSocialCommand::class);
@@ -673,6 +760,13 @@ class ShareOnSocialTest extends BaseT
         $this->assertSame(ShareOnSocialCommand::SUCCESS, $result, $txtOutput);
 
         return $txtOutput;
+    }
+
+
+    /** the addresses IndexNow got in its $n-th request (a run reads the property again: an assertion's narrowing can't) */
+    private function getIndexNowUrls(int $n) : array
+    {
+        return $this->indexNowRequests[$n]['json']['urlList'] ?? [];
     }
 
 
@@ -770,10 +864,31 @@ class ShareOnSocialTest extends BaseT
         });
         $linkedIn->method('buildNewMessageUrl')->willReturn('https://www.linkedin.com/feed/update/urn:li:share:1');
 
+        // the real service, on a client that writes down what it's sent: nothing reaches the endpoint
+        $router = static::getService('router.default');
+        if( !$router instanceof UrlGeneratorInterface ) {
+            $this->fail("The router can't build the key's address");
+        }
+
+        $indexNow = new IndexNow(
+            new MockHttpClient(function(string $method, string $url, array $options) : MockResponse {
+
+                $this->indexNowRequests[] = [
+                    'at'        => now()->format('Y-m-d H:i'),
+                    'method'    => $method,
+                    'url'       => $url,
+                    'json'      => json_decode((string)$options['body'], true, 512, JSON_THROW_ON_ERROR)
+                ];
+
+                return new MockResponse('', ['http_code' => $this->indexNowStatus]);
+            }),
+            $router, 'ShareOnSocialTest'
+        );
+
         // every service the command talks to is a stub: a new one must be too
         return new ShareOnSocialCommand(
             static::getEntityManager(), $parameters, static::getFactory()->createArticleCollection(), $this->youTube,
-            $telegram, $facebook, $twitter, $linkedIn, $this->stateFilePath
+            $telegram, $facebook, $twitter, $linkedIn, $indexNow, $this->stateFilePath
         );
     }
 

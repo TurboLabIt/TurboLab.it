@@ -4,6 +4,7 @@ namespace App\Command;
 use App\Enum\ImageSize;
 use App\Service\Cms\Article;
 use App\Service\HtmlProcessorBase;
+use App\Service\IndexNow;
 use App\Service\YouTubeChannelApi;
 use App\ServiceCollection\Cms\ArticleCollection;
 use DateInterval;
@@ -68,7 +69,7 @@ class ShareOnSocialCommand extends AbstractBaseCommand
         protected EntityManagerInterface $em, #[\Override] protected ParameterBagInterface $parameters,
         protected ArticleCollection $articleCollection, protected YouTubeChannelApi $YouTubeChannel,
         protected TelegramMessenger $telegram, protected FacebookPageMessenger $facebook,
-        protected TwitterMessenger $twitter, protected LinkedInPageMessenger $linkedIn,
+        protected TwitterMessenger $twitter, protected LinkedInPageMessenger $linkedIn, protected IndexNow $indexNow,
         // in var/, which a deploy keeps: the cache, the YouTube list included, is emptied at each one
         #[Autowire('%kernel.project_dir%/var/share-on-social.json')] protected string $stateFilePath
     )
@@ -140,10 +141,12 @@ class ShareOnSocialCommand extends AbstractBaseCommand
             $this->arrYouTubeVideos = [ $arrVideos[$randomKey] ];
         }
 
+        $arrIndexNowUrls = [];
         foreach($this->articleCollection as $article) {
 
             // recorded before sharing, as the videos: a run that dies halfway must not share it again on the next one
             $this->recordArticleShared($article);
+            $arrIndexNowUrls[] = $article->getUrl();
 
             $this->shareOnAll([
                 "title"     => $article->getTitle(),
@@ -154,6 +157,8 @@ class ShareOnSocialCommand extends AbstractBaseCommand
                 "cta"       => "LEGGI TUTTO"
             ], $arrServices);
         }
+
+        $this->submitToIndexNow($arrIndexNowUrls, $arrServices);
 
         foreach($this->arrYouTubeVideos as $video) {
 
@@ -596,6 +601,50 @@ class ShareOnSocialCommand extends AbstractBaseCommand
 
             $this->io->writeln("<error>ERROR: " . $ex->getMessage()  . "</error>");
             $this->sendAlert("LinkedIn", $ex, $title, $url);
+        }
+
+        return $this;
+    }
+
+
+    /**
+     * The articles of the run go to IndexNow (App\Service\IndexNow) in one request, after the social networks: the
+     * search engines that take part, Bing first (DuckDuckGo, Yahoo, Ecosia, Copilot's and ChatGPT's searches use its
+     * index), hear of them at once instead of when their crawler comes back. Production only: elsewhere they're the
+     * addresses of a site the engines can't reach, with a key they can't read. Not the videos: YouTube's addresses
+     */
+    protected function submitToIndexNow(array $arrUrls, array $arrServiceFilter) : static
+    {
+        if( empty($arrUrls) ) {
+            return $this;
+        }
+
+        $this->fxTitle("🔎 IndexNow");
+        foreach($arrUrls as $url) {
+            $this->io->writeln("🔗 $url");
+        }
+
+        $arrServiceFilter = array_map(strtolower(...), $arrServiceFilter);
+        if( !empty($arrServiceFilter) && !in_array(IndexNow::SERVICE_NAME, $arrServiceFilter) ) {
+            return $this->fxWarning('IndexNow skipped due to --' . static::CLI_OPT_SERVICES);
+        }
+
+        if( !$this->isProd() ) {
+            return $this->fxWarning("IndexNow skipped: production only, the search engines can't reach these addresses");
+        }
+
+        if( !$this->isNotDryRun() ) {
+            return $this->fxWarning("IndexNow skipped due to --dry-run");
+        }
+
+        try {
+            $status = $this->indexNow->submit($arrUrls);
+            $this->fxOK("IndexNow: $status, " . count($arrUrls) . " address(es) submitted");
+
+        } catch(Exception $ex) {
+
+            $this->io->writeln("<error>ERROR: " . $ex->getMessage()  . "</error>");
+            $this->sendAlert("IndexNow", $ex, count($arrUrls) . " article(s)", implode(' ', $arrUrls));
         }
 
         return $this;
