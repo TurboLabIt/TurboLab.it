@@ -124,7 +124,7 @@ class ShareOnLinkedInTest extends TestCase
             return match(true) {
                 str_ends_with($url, '/rest/images?action=initializeUpload') =>
                     new MockResponse(json_encode(['value' => ['uploadUrl' => static::UPLOAD_URL, 'image' => static::IMAGE_URN]])),
-                $url == static::UPLOAD_URL  => new MockResponse('', ['http_code' => 201]),
+                $url === static::UPLOAD_URL  => new MockResponse('', ['http_code' => 201]),
                 str_ends_with($url, '/rest/posts') =>
                     new MockResponse('', ['http_code' => 201, 'response_headers' => ['x-restli-id' => static::POST_URN]]),
                 default => $this->fail("Unexpected request to LinkedIn: $method $url")
