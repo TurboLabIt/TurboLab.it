@@ -17,3 +17,7 @@ Disallow: /forum/memberlist.php
 Disallow: /forum/ucp.php
 Disallow: /forum/thankslist
 Disallow: /forum/feed/*
+# Google still lists these three, and drops them only by reading their noindex: open until it has
+Allow: /forum/ucp.php?mode=register$
+Allow: /forum/thankslist/givens/121/true$
+Allow: /forum/feed/topic/14500$

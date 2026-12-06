@@ -1,0 +1,7 @@
+services:
+    turbolabit.forumintegration.noindex_listener:
+        class: turbolabit\forumintegration\event\noindex_listener
+        arguments:
+            - '@request'
+        tags:
+            - { name: event.listener }

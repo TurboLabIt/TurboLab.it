@@ -16,11 +16,40 @@ class RobotsTxtTest extends BaseT
             $this->generateUrl('app_newsletter_preview'),
             static::getFile(FileTest::ID_ACCENTED_NAME)->getUrl(),
             static::getFile()->getUrl(),
-            $this->generateUrl('app_file_need-fixing')
+            $this->generateUrl('app_file_need-fixing'),
+            // the forum's three that Google still listed, blocked (2026-12-06): only they are open
+            '/forum/ucp.php?mode=register',
+            '/forum/thankslist/givens/121/true',
+            '/forum/feed/topic/14500'
         ];
 
         foreach($arrUrls as $url) {
             $this->assertFalse( $this->isDisallowedByRobotsTxt($url), "Blocked by robots.txt: $url" );
+        }
+    }
+
+
+    public function testTheForumOpensNothingElse() : void
+    {
+        // the rest of those paths is thousands of phpBB pages (profiles, lists, a feed per topic), and phpBB gives a
+        // crawler it doesn't know a session ID in every link, which makes them endless: their noindex isn't worth it
+        $arrBlocked = [
+            '/forum/ucp.php?mode=login',
+            '/forum/ucp.php?mode=register&agreed=1',
+            '/forum/memberlist.php?mode=viewprofile&u=2',
+            '/forum/thankslist',
+            '/forum/thankslist/givens/121/false',
+            '/forum/thankslist/givens/121/true?sid=1',
+            '/forum/feed/topic/145001'
+        ];
+
+        foreach($arrBlocked as $path) {
+            $this->assertTrue( $this->isDisallowedByRobotsTxt($path), "Not blocked by robots.txt: $path" );
+        }
+
+        // topics and forums, and the service pages robots.txt never blocked, whose noindex Google reads (ForumNoindexTest)
+        foreach(['/forum/', '/forum/viewtopic.php?t=1', '/forum/viewforum.php?f=6', '/forum/search.php', '/forum/help/faq'] as $path) {
+            $this->assertFalse( $this->isDisallowedByRobotsTxt($path), "Blocked by robots.txt: $path" );
         }
     }
 
