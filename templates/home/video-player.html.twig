@@ -11,12 +11,17 @@
                             <div class="video-news-post-thumb">
                                 {# allow="autoplay" is required to autoplay **from thumbnails**, has no effect on page load #}
                                 {# this is the intended behaviour #}
+                                {# no src: YouTube's player is about 1 MB of scripts, far down the page. youtube-integration.js
+                                   loads it when the reader gets near it, or picks a video #}
                                 <iframe
                                     width="100%" style="aspect-ratio: 16/9"
-                                    src="{{ Videos|first.embedUrl|replace({'&autoplay=1': ''}) }}"
+                                    data-src="{{ Videos|first.embedUrl|replace({'&autoplay=1': ''}) }}"
                                     title="YouTube Video Player"
                                     allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen>
                                 </iframe>
+                                <noscript>
+                                    <p><a href="{{ Videos|first.url }}" target="_blank">Guarda il video su YouTube</a></p>
+                                </noscript>
                             </div>
                             <div class="video-news-post-content">
                                 <h3 class="title">{{ Videos|first.title }}</h3>

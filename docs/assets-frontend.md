@@ -56,6 +56,15 @@ Negli elenchi ([templates/archive/index.html.twig](https://github.com/TurboLabIt
 Misurato con Lighthouse su dev0 (mediane, CSS inline ➡ file): articolo su mobile, LCP 1,56 ➡ 1,52 s e TBT 86 ➡ 19 ms; homepage su mobile, LCP 4,43 ➡ 4,21 s; elenco su mobile, FCP 1,56 ➡ 1,51 s e LCP 3,75 ➡ 3,76; su desktop FCP da 0,40-0,70 a 0,36-0,39 s. CLS invariato. 🛑 Chi cambia come arrivano gli stili lo rimisura così, a turni alternati (skill `tli-lighthouse`). [tests/Smoke/StylesheetTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/StylesheetTest.php) controlla che `app.css` resti un file e che il primo disegno di un articolo aspetti il titolo.
 
 
+### Player di YouTube in homepage: si carica quando serve
+
+Il player di [templates/home/video-player.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/home/video-player.html.twig) non ha `src`, ma `data-src`: [assets/js/youtube-integration.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/youtube-integration.js) carica il primo video quando il lettore arriva a meno di 800 px, o subito se sceglie un video dalle miniature, e allora il primo non si carica più. Il player sta da 1,5 schermate (su un monitor da 1920 px) a 6 (su un telefono) sotto la prima, e porta 1,3 MB di file di YouTube che quasi nessuno vedeva. Misurato con Lighthouse su dev0 (mediane, prima ➡ dopo): la homepage scarica 2,1 ➡ 0,8 MB; su mobile TBT 136 ➡ 65 ms e LCP 4,21 ➡ 4,06 s; su desktop FCP 0,62 ➡ 0,37 s. Senza JavaScript resta un link al video.
+
+🛑 Non `loading="lazy"`: il browser caricherebbe il primo video appena il player entra nello schermo, anche sopra quello appena scelto. 🛑 E il JavaScript non imposta mai `src`: anche il primo video si carica con `contentWindow.location.replace()`, perché un indirizzo che entra nella cronologia dell'iframe si ricarica da solo quando il browser la ripristina (nel luglio 2026 un video ripartiva da solo tornando alla pagina).
+
+[tests/Smoke/HomeTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/HomeTest.php) controlla che il player non si carichi con la pagina; come si comporta lo dice solo un browser (skill `tli-browser-test`).
+
+
 ### article.css: agganciare al corpo dell'articolo, non al wrapper
 
 `build/article.css` è caricato anche da pagine che **non** mostrano un articolo: `/scrivi` (`templates/article/editor/new.html.twig`) e `/info`. Entrambe usano il wrapper `.tli-article-main-content` della pagina articolo e ci mettono dentro tabelle Bootstrap (`.table`, `.table-sm`, `thead.table-primary`).

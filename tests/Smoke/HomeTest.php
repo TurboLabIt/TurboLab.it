@@ -3,6 +3,8 @@ namespace App\Tests\Smoke;
 
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\TestWith;
+use Symfony\Component\DomCrawler\Crawler;
+use Twig\Environment;
 
 
 class HomeTest extends BaseT
@@ -56,5 +58,30 @@ class HomeTest extends BaseT
         );
 
         $this->internalPaginatorChecker('/', $expectedTotalPages);
+    }
+
+
+    // the player is 1.3 MB of YouTube's files, screens down the page: with no src it loads nothing, and
+    // youtube-integration.js loads it when the reader gets near it or picks a video. The template alone, with a made-up
+    // video: whether the homepage has videos depends on YouTube (YouTubeFailureTest)
+    public function testTheVideoPlayerWaitsForTheReader() : void
+    {
+        $video = (object)[
+            'url'           => 'https://www.youtube.com/watch?v=tliTestVideo',
+            'embedUrl'      => 'https://www.youtube-nocookie.com/embed/tliTestVideo?rel=0&enablejsapi=1',
+            'title'         => 'Video di prova',
+            'thumbnails'    => (object)['medium' => (object)['url' => 'https://i.ytimg.com/vi/tliTestVideo/mqdefault.jpg']]
+        ];
+
+        $twig = static::getContainer()->get(Environment::class);
+        $this->assertInstanceOf(Environment::class, $twig);
+
+        $player = new Crawler( $twig->render('home/video-player.html.twig', ['Videos' => [$video]]) )->filter('#tli-youtube-video-player');
+        $iframe = $player->filter('iframe');
+        $this->assertCount(1, $iframe);
+        $this->assertNull($iframe->attr('src'), "The player must not load with the page");
+        $this->assertSame($video->embedUrl, $iframe->attr('data-src'), "... but when the reader gets near it: youtube-integration.js reads its address here");
+
+        $this->assertCount(1, $player->filter('noscript a[href="' . $video->url . '"]'), "Without JavaScript the player never loads: the video must be a link");
     }
 }

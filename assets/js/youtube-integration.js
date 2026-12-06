@@ -1,6 +1,38 @@
 //import $ from 'jquery';
 
+// the player loads when the reader gets near it (the iframe has only a data-src), or picks a video: see below
+let firstVideoObserver = null;
+
+const playerIframe = document.querySelector('#tli-youtube-video-player iframe[data-src]');
+if(playerIframe) {
+
+    firstVideoObserver = new IntersectionObserver(function(entries) {
+
+        if( entries.some(entry => entry.isIntersecting) ) {
+
+            stopWaitingForTheFirstVideo();
+            // as for a picked video, replace(): the video's address never enters the history, or it could come back from there
+            playerIframe.contentWindow.location.replace(playerIframe.dataset.src);
+        }
+
+    // a screen or so before it shows: by the time the reader is there, it's ready
+    }, {rootMargin: '800px 0px'});
+
+    firstVideoObserver.observe(playerIframe);
+}
+
+
+function stopWaitingForTheFirstVideo()
+{
+    firstVideoObserver?.disconnect();
+    firstVideoObserver = null;
+}
+
+
 $(document).on('click', '.tli-video-thumb', function(){
+
+    // or the first video would load over this one
+    stopWaitingForTheFirstVideo();
 
     let videoPlayerContainer = $('#tli-youtube-video-player');
     videoPlayerContainer.get(0).scrollIntoView({behavior: 'smooth'});
