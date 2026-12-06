@@ -89,7 +89,7 @@ class AdBlockerBarTest extends BaseT
 
         $button = $bar->filter('button.economics-hide-handstop[type="button"]');
         $this->assertCount(1, $button, "The bar on $url must have its button to hide it");
-        $this->assertStringContainsString('Nascondi per 3 giorni', $button->text(), "The button on $url must say what it does");
+        $this->assertStringContainsString('Nascondi avviso per 3 giorni', $button->text(), "The button on $url must say what it does");
 
         return $bar;
     }
