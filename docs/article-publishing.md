@@ -1,6 +1,6 @@
-# [Pubblicazione degli articoli](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/article-publishing.md)
+# [Stati di pubblicazione degli articoli e news](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/article-publishing.md)
 
-Questo documento tratta gli stati di pubblicazione di un articolo: cosa vuol dire ciascuno, chi può leggere l'articolo,
+Questo documento tratta gli stati di pubblicazione di un "articolo" (inteso come "articolo oppure news"): cosa vuol dire ciascuno, chi può leggere l'articolo,
 cosa ricevono i visitatori e Google, e a cosa serve la data di pubblicazione, anche quando è nel futuro. Gli stati sono
 i casi di [App\Enum\PublishingStatus](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Enum/PublishingStatus.php)
 e si cambiano dal menu `Stato di pubblicazione` dell'editor.
