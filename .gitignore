@@ -129,6 +129,10 @@ phpstan.neon
 /.claude/*
 !/.claude/skills/
 !/.claude/settings.json
+!/.claude/hooks/
+# the Claude Security reports (.claude/hooks/move-security-scan-reports.sh moves them there): never in the repository,
+# whatever the lines above let through
+/.claude/security-scan/
 
 
 ## Python
