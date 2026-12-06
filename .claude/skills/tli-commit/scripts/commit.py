@@ -5,14 +5,18 @@ secrets first. Run with `python3 -I`:
 
   commit.py --message-file M PATH [PATH…]   commit those files (or what changed under those folders), then push
   commit.py --scan PATH [PATH…]             only show what would be committed and what the scan finds
+  commit.py --message-file M --patch P [PATH…]
+                                            your hunks of a file another session is changing too: P is a `git diff`
+                                            against the last commit, applied to it in the private index; the other
+                                            session's hunks stay on disk, for its own commit
 
   --no-push            commit, don't push
   --accept-findings    commit although the scan found something: only after reading every finding
   --branch NAME        commit to NAME instead of main, when the user asked for a branch: the checkout must be on
                        it already, and the first push creates it on the remote
 
-How: the commit is built in a private index from HEAD plus those paths, and the branch moves to it only if nobody
-committed in the meantime. The shared index is touched for those paths only, after the commit, so that `git status`
+How: the commit is built in a private index from HEAD plus those paths (and the patch, if any: refused if it doesn't
+apply to HEAD), and the branch moves to it only if nobody committed in the meantime. The shared index is touched for those paths only, after the commit, so that `git status`
 stays true. Ignored files are refused: what .gitignore keeps local stays local.
 
 Exit codes: 0 done, 1 failed, 2 usage, 3 the scan found something (nothing was committed).
@@ -119,8 +123,26 @@ def repo_paths(given: list, start: str, root: str) -> list:
     return files
 
 
-def build_tree(files: list, index: str) -> str:
-    """The tree of HEAD with those files as they are on disk, built in an index of its own."""
+def patch_paths(patch: str) -> list:
+    """The files a patch changes, relative to the repository; refused if it renames, copies or changes a mode."""
+    paths = []
+    for line in git('apply', '--numstat', '-z', '--', patch, binary=True).decode('utf-8', 'surrogateescape').split('\0'):
+        if not line:
+            continue
+        path = line.split('\t', 2)[2]
+        if not path:
+            fail(f"{shown(patch)}: a rename or a copy, which --patch doesn't take: commit those files whole", 2)
+        paths.append(path)
+    if not paths:
+        fail(f"{shown(patch)}: no change in it", 2)
+    for path in paths:
+        if git('check-ignore', '-q', '--', path, check=False)[0] == 0:
+            fail(f"{shown(path)} is ignored by .gitignore: it stays local")
+    return sorted(set(paths))
+
+
+def build_tree(files: list, index: str, patch: str = None) -> str:
+    """The tree of HEAD with those files as they are on disk, and the patch applied, built in an index of its own."""
     env = dict(os.environ, GIT_INDEX_FILE=index)
     git('read-tree', 'HEAD', env=env)
     for path in files:
@@ -135,6 +157,10 @@ def build_tree(files: list, index: str) -> str:
         mode = tracked[0] if tracked else ('100755' if trust_modes and os.stat(path).st_mode & 0o100 else '100644')
         blob = git('hash-object', '-w', f'--path={path}', '--', path)
         git('update-index', '--add', '--cacheinfo', f'{mode},{blob},{path}', env=env)
+    if patch:
+        code, _, error = git('apply', '--cached', '--', patch, env=env, check=False)
+        if code != 0:
+            fail(f"the patch doesn't apply to the last commit, so nothing was committed: {shown(error)[:300]}")
     return git('write-tree', env=env)
 
 
@@ -262,10 +288,12 @@ def push() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument('paths', nargs='+', metavar='PATH')
+    parser.add_argument('paths', nargs='*', metavar='PATH')
     what = parser.add_mutually_exclusive_group(required=True)
     what.add_argument('--message-file', help='the commit message, in a file')
     what.add_argument('--scan', action='store_true', help='show what would be committed and the scan, commit nothing')
+    parser.add_argument('--patch', help='a git diff against the last commit: your hunks of a file another session '
+                                         'is changing too')
     parser.add_argument('--no-push', action='store_true')
     parser.add_argument('--accept-findings', action='store_true', help='commit although the scan found something')
     parser.add_argument('--branch', default='main', help='the branch to commit to, when the user asked for one '
@@ -284,7 +312,14 @@ def main() -> None:
     if current != BRANCH:
         fail(f"this checkout is on {shown(current)}, not on {BRANCH}: the project commits straight to main, and to "
              "a branch only when the user asked for one (--branch NAME, with the checkout already on it)")
+    if not args.paths and not args.patch:
+        fail("name the files or the folders to commit, or give a --patch", 2)
     files = repo_paths(args.paths, start, root)
+    patch = os.path.join(start, args.patch) if args.patch else None
+    patched = patch_paths(patch) if patch else []
+    if set(files) & set(patched):
+        fail(f"{', '.join(shown(p) for p in sorted(set(files) & set(patched)))}: a file goes in whole or as a patch, "
+             "not both", 2)
 
     message = None
     if not args.scan:
@@ -297,7 +332,7 @@ def main() -> None:
     work = tempfile.mkdtemp(prefix='tli-commit.')
     try:
         base = git('rev-parse', 'HEAD')
-        tree = build_tree(files, os.path.join(work, 'index'))
+        tree = build_tree(files, os.path.join(work, 'index'), patch)
         if tree == git('rev-parse', 'HEAD^{tree}'):
             fail("nothing to commit: those paths are the same as in the last commit")
 
@@ -322,8 +357,8 @@ def main() -> None:
         if code != 0:
             fail("someone else committed in the meantime, so nothing was committed: run it again "
                  f"({shown(error)[:200]})")
-        sync_index(files, commit)
-        print(f"committed {commit[:7]}: {len(files)} file(s)")
+        sync_index(files + patched, commit)
+        print(f"committed {commit[:7]}: {len(files) + len(patched)} file(s)" + (f", {len(patched)} from the patch" if patched else ''))
     finally:
         for name in os.listdir(work):
             os.remove(os.path.join(work, name))

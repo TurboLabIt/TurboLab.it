@@ -28,6 +28,11 @@ What to commit: `$ARGUMENTS`. If that's empty, or not expanded, it's the work yo
 `git status --short` right before committing. Name the files you changed, one by one: a file you never touched is
 someone else's, even when it looks related. Never stash, reset, check out or reformat it.
 
+A file another session is changing too (`git diff` shows hunks that aren't yours) can't be named: its hunks would go
+in with yours. Commit yours as a patch: `git diff` of that file against the last commit, with their hunks taken out,
+given as `--patch <file>` beside your other paths. The helper applies it to the last commit and refuses if it doesn't
+apply; their hunks stay on disk, for their own commit.
+
 ## 2. Write the message
 
 In the style of `git log`: **one descriptive line**, `area: what changed and why`, as long as it needs to be, in
@@ -48,6 +53,7 @@ Save it as a file in your scratchpad.
 C=.claude/skills/tli-commit/scripts/commit.py
 python3 -I $C --scan <path> [<path>…]                       # what would go in, and what the scan finds
 python3 -I $C --message-file <message> <path> [<path>…]     # commit exactly those paths, then push
+python3 -I $C --message-file <message> --patch <diff> [<path>…]   # your hunks of a shared file (step 1), and paths
 ```
 
 A path is a file, or a folder: for a folder, what changed under it. The helper:
