@@ -2,7 +2,12 @@
 namespace App\Tests\ZZ_Commands;
 
 use App\Command\SitemapGeneratorCommand;
+use App\Enum\ArticleFormat;
+use App\Enum\PublishingStatus;
+use App\Service\Cms\Tag;
+use App\Service\User;
 use App\Tests\BaseT;
+use DateTimeImmutable;
 use DOMDocument;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
@@ -39,15 +44,12 @@ class SitemapGeneratorTest extends BaseT
         $arrRealRunDirs = $this->getRealRunDirs();
         $arrBefore      = array_map($this->describeDir(...), $arrRealRunDirs);
 
-        $output = $this->runSitemapGenerator(['--dry-run' => true]);
+        $this->runSitemapGeneratorDry();
 
         $this->assertSame(
             $arrBefore, array_map($this->describeDir(...), $arrRealRunDirs),
             "A dry run must not touch var/sitemaps/ or var/sitemaps_new/"
         );
-
-        $this->assertSame(1, preg_match('/Built in ##([^#]+)##/', $output, $arrMatches), "A dry run must print where it built");
-        $this->dryRunDir = $arrMatches[1];
 
         $this->assertStringStartsWith(
             $this->getSystemTempDir(), $this->dryRunDir, "A dry run must build in the system's temporary folder"
@@ -74,9 +76,50 @@ class SitemapGeneratorTest extends BaseT
     }
 
 
+    /**
+     * Of the tags, the sitemap lists only the ones whose page a search engine can index: a replaced tag's answers a 301,
+     * and one with no article to list says noindex. Until 2026-12-06 it listed them all.
+     *
+     * The test's own tags are rows in a transaction that tearDown() rolls back: the command reads through the same
+     * connection, and the other ParaTest workers never see them. So are their articles: an ArticleEditor would also
+     * index them in Meilisearch, which the rollback doesn't reach
+     */
+    public function testTheSitemapListsOnlyTheTagsWhosePageCanBeIndexed() : void
+    {
+        static::getEntityManager()->getConnection()->beginTransaction();
+
+        $listedTagId    = $this->createTag(PublishingStatus::PUBLISHED);
+        $arrOtherTagIds = [
+            'replaced by another'           => $this->createTag(PublishingStatus::PUBLISHED, replacementId: $listedTagId),
+            'with an article due later'     => $this->createTag(PublishingStatus::PUBLISHED, '+1 day'),
+            'with an article in review'     => $this->createTag(PublishingStatus::READY_FOR_REVIEW),
+            'with a draft'                  => $this->createTag(PublishingStatus::DRAFT),
+            'with a blocked article'        => $this->createTag(PublishingStatus::KO),
+            'without articles'              => $this->createTag(),
+            // TagTest::testNoArticlesTag() reads its page's noindex
+            'without articles, a real one'  => Tag::ID_TEST_NO_ARTICLES
+        ];
+
+        $arrTagIds = $this->getTagIdsFromSitemap( $this->runSitemapGeneratorDry() );
+
+        $this->assertContains(Tag::ID_WINDOWS, $arrTagIds);
+        $this->assertContains($listedTagId, $arrTagIds, "The sitemap must list a tag with an article that is out");
+
+        foreach($arrOtherTagIds as $which => $tagId) {
+            $this->assertNotContains($tagId, $arrTagIds, "The sitemap must not list a tag $which");
+        }
+    }
+
+
     #[\Override]
     protected function tearDown() : void
     {
+        $connection = static::getEntityManager()->getConnection();
+
+        while( $connection->isTransactionActive() ) {
+            $connection->rollBack();
+        }
+
         // the dry run leaves its folder to be inspected: the test's goes
         if(
             !empty($this->dryRunDir) &&
@@ -122,6 +165,68 @@ class SitemapGeneratorTest extends BaseT
         }
 
         return ['inode' => fileinode($path), 'files' => $arrFiles];
+    }
+
+
+    /** A new tag, on an article of its own with that status and date when it's given a status: its ID */
+    private function createTag(?PublishingStatus $articleStatus = null, string $articleDate = '-1 day', ?int $replacementId = null) : int
+    {
+        $connection = static::getEntityManager()->getConnection();
+        $title      = 'tlisitemaptest' . bin2hex( random_bytes(6) );
+        // PHP's own time, not Symfony's clock: the query compares the article's date with MySQL's clock
+        $getDate    = fn(string $date) => new DateTimeImmutable($date)->format('Y-m-d H:i:s');
+        $arrDates   = ['created_at' => $getDate('now'), 'updated_at' => $getDate('now')];
+
+        $connection->insert('tag', ['title' => $title, 'replacement_id' => $replacementId] + $arrDates);
+        $tagId = (int)$connection->lastInsertId();
+
+        if( $articleStatus === null ) {
+            return $tagId;
+        }
+
+        $connection->insert('article', [
+            'title'             => $title,
+            'format'            => ArticleFormat::NEWS->value,
+            'publishing_status' => $articleStatus->value,
+            'published_at'      => $getDate($articleDate)
+        ] + $arrDates);
+
+        $connection->insert('article_tag', [
+            'article_id' => (int)$connection->lastInsertId(), 'tag_id' => $tagId, 'user_id' => User::ID_SYSTEM
+        ] + $arrDates);
+
+        return $tagId;
+    }
+
+
+    private function getTagIdsFromSitemap(string $dir) : array
+    {
+        $arrIds = [];
+        foreach( glob($dir . 'site_*.xml.gz') ?: [] as $filePath ) {
+
+            $doc = new DOMDocument();
+            $this->assertTrue( $doc->loadXML( (string)gzdecode( (string)file_get_contents($filePath) ) ), "Failing file: $filePath" );
+
+            foreach($doc->getElementsByTagName('loc') as $loc) {
+
+                // one segment ending with the ID: in an article's address it's followed by the article's own
+                if( preg_match('#^/[^/]+-(\d+)$#', (string)parse_url($loc->textContent, PHP_URL_PATH), $arrMatches) === 1 ) {
+                    $arrIds[] = (int)$arrMatches[1];
+                }
+            }
+        }
+
+        return $arrIds;
+    }
+
+
+    /** the folder it built the sitemap in */
+    private function runSitemapGeneratorDry() : string
+    {
+        $output = $this->runSitemapGenerator(['--dry-run' => true]);
+        $this->assertSame(1, preg_match('/Built in ##([^#]+)##/', $output, $arrMatches), "A dry run must print where it built");
+
+        return $this->dryRunDir = $arrMatches[1];
     }
 
 

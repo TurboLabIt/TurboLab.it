@@ -104,6 +104,9 @@ class TagTest extends BaseT
 
         $html = $this->fetchHtml($url);
         $this->assertStringContainsString('nessun articolo trovato', $html);
+
+        // so it's not in the sitemap either: TagRepository::findForSitemap()
+        $this->assertSame('noindex,follow', trim( (string)$crawler->filter('meta[name="robots"]')->attr('content') ));
     }
 
 

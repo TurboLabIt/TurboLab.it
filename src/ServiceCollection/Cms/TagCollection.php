@@ -68,6 +68,13 @@ class TagCollection extends BaseServiceEntityCollection
     }
 
 
+    public function loadForSitemap() : static
+    {
+        $arrTags = $this->getRepository()->findForSitemap();
+        return $this->setEntities($arrTags);
+    }
+
+
     public function loadBySearch(string|array $arrTagToSearch, bool $replaceReplacedWithReplacement) : static
     {
         $arrTags = $this->getRepository()->search($arrTagToSearch, $replaceReplacedWithReplacement);

@@ -1,7 +1,9 @@
 <?php
 namespace App\Repository\Cms;
 
+use App\Entity\Cms\ArticleTag;
 use App\Entity\Cms\Tag;
+use App\Enum\PublishingStatus;
 use App\Repository\BaseRepository;
 use Doctrine\DBAL\ParameterType;
 use Doctrine\ORM\QueryBuilder;
@@ -126,6 +128,31 @@ class TagRepository extends BaseRepository
         $arrIds = $this->getIdsFromSqlQuery($sqlQuery, $arrParams, $arrParamsTypes);
 
         return $this->getById($arrIds);
+    }
+
+
+    /**
+     * The tags whose page a search engine can index: the page of a replaced tag redirects to its replacement's, and one
+     * that lists no article says noindex (templates/archive/index.html.twig). It lists the articles of
+     * ArticleRepository::findByTag(): published, and not due later
+     */
+    public function findForSitemap() : array
+    {
+        return
+            $this->getQueryBuilder()
+                ->andWhere('t.replacement IS NULL')
+                ->andWhere('
+                    EXISTS(
+                        SELECT 1 FROM ' . ArticleTag::class . ' articleJunction
+                        JOIN articleJunction.article article
+                        WHERE
+                            articleJunction.tag = t AND
+                            article.publishingStatus = :publishingStatus AND article.publishedAt <= CURRENT_TIMESTAMP()
+                    )
+                ')
+                    ->setParameter('publishingStatus', PublishingStatus::PUBLISHED)
+                ->getQuery()
+                ->getResult();
     }
 
 

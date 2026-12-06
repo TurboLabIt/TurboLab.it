@@ -197,7 +197,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
     protected function addTags() : static
     {
         $this->fxTitle("Adding Tags...");
-        $this->tagCollection->loadAll();
+        $this->tagCollection->loadForSitemap();
         $countTags =  $this->tagCollection->count();
         $this->fxOK( number_format($countTags, 0, ',', '.') . " tag(s) loaded");
 

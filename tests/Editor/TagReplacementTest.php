@@ -38,6 +38,13 @@ class TagReplacementTest extends BaseT
     private array $arrArticlesToUnindex = [];
 
 
+    // so it's not in the sitemap: TagRepository::findForSitemap()
+    public function testAReplacedTagsPageRedirectsToItsReplacement() : void
+    {
+        $this->expectRedirect( $this->getReplacedTag()->getUrl(), static::getTag(Tag::ID_UNINSTALL)->getUrl() );
+    }
+
+
     public static function searchTermProvider() : array
     {
         return [
