@@ -71,7 +71,13 @@ class SitemapGeneratorTest extends BaseT
         $this->assertContains('forum_0.xml.gz', $arrListedFiles);
 
         foreach($arrListedFiles as $fileName) {
+
             $this->assertFileExists($this->dryRunDir . $fileName, "The index lists a file the dry run didn't build");
+
+            // it lists pages: a fragment (#p123, in the site's links to the forum's topics until 2026-12-06) isn't one
+            $xml = (string)gzdecode( (string)file_get_contents($this->dryRunDir . $fileName) );
+            $this->assertStringContainsString('<loc>', $xml, "Failing file: $fileName");
+            $this->assertStringNotContainsString('#', $xml, "Failing file: $fileName");
         }
     }
 

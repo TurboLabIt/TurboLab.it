@@ -29,10 +29,17 @@ class ForumUrlGenerator
     }
 
 
+    // it opens the page at the first post
     public function generateTopicViewUrl(Topic $topic, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
     {
-        return
-            $this->generateHomeUrl($urlType) . 'viewtopic.php?t=' . $topic->getId() . "#p" . $topic->getFirstPostId();
+        return $this->generateTopicCanonicalUrl($topic, $urlType) . "#p" . $topic->getFirstPostId();
+    }
+
+
+    // the page itself, as phpBB calls it in its rel=canonical
+    public function generateTopicCanonicalUrl(Topic $topic, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
+    {
+        return $this->generateHomeUrl($urlType) . 'viewtopic.php?t=' . $topic->getId();
     }
 
 

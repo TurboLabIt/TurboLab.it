@@ -338,7 +338,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
 
             $oDateTime = $topic->getLastPostDateTime();
             $this->arrSections["forum"][$currentFileIndex][] = [
-                "url"       => $topic->getUrl(),
+                "url"       => $topic->getCanonicalUrl(),
                 "lastmod"   => $oDateTime->format(DATE_W3C),
                 "changefreq"=> $this->buildScanFrequencyFromDateTime($oDateTime)
             ];

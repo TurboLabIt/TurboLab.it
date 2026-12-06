@@ -49,6 +49,11 @@ Dei tag, la Sitemap elenca solo quelli la cui pagina può comparire nei motori d
 Un tag nuovo entra quindi nella Sitemap la notte dopo l'uscita del suo primo articolo. Fino al 2026-12-06 la Sitemap elencava tutti i tag: 77 su 1.058 erano di troppo. Anti-regressione: [SitemapGeneratorTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/SitemapGeneratorTest.php).
 
 
+## Topic del forum: solo l'indirizzo della pagina
+
+I link del sito ai topic del forum finiscono con un frammento (`#p104454`), che apre la pagina sul primo messaggio. Nella Sitemap non c'è ([ForumUrlGenerator::generateTopicCanonicalUrl](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/PhpBB/ForumUrlGenerator.php)): una Sitemap elenca pagine, e per i motori di ricerca la pagina è quella senza frammento, la stessa del `canonical` di phpBB.
+
+
 ## Nessuna segnalazione (ping) ai motori
 
 La vecchia pratica di inviare un "ping" ai motori di ricerca dopo l'aggiornamento della sitemap [📚 non è più necessaria, né possibile](https://developers.google.com/search/blog/2023/06/sitemaps-lastmod-ping).

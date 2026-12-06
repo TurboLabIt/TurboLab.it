@@ -96,6 +96,9 @@ class Topic extends BaseServiceEntity
     public function getUrl(int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
         { return $this->factory->getForumUrlGenerator()->generateTopicViewUrl($this, $urlType); }
 
+    public function getCanonicalUrl(int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
+        { return $this->factory->getForumUrlGenerator()->generateTopicCanonicalUrl($this, $urlType); }
+
     public function getReplyUrl(int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
         { return $this->factory->getForumUrlGenerator()->generateTopicReplyUrl($this, $urlType); }
 
