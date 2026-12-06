@@ -9,6 +9,7 @@ Le estensioni phpBB sviluppate per TurboLab.it vivono in [src/Forum/ext-turbolab
 
 - **forumintegration** — inietta nel forum le personalizzazioni del sito: per esempio l'header/menu e il footer del sito attorno alle pagine del forum, pulsanti extra sui post, pulsante per inserire il link a un articolo, ...; e tiene le pagine di servizio fuori dai risultati di ricerca (sotto)
 - **httpsonimg** — forza l'HTTPS sulle immagini ospitate su una whitelist di domini
+- **seo** (nel pannello di phpBB: *turbolabit/phpbb-seo*) — descrizioni, anteprime sui social e dati strutturati di indice, forum e topic (sotto)
 - **unreadpostslink** — link sempre visibile a *Messaggi non letti* e *Segna tutti come letti*; la voce *I tuoi argomenti* fra i *Collegamenti rapidi* (la ricerca di *I tuoi messaggi* limitata al primo post: `sf=firstpost`), con titolo e breadcrumb propri nella pagina dei risultati ([issue #105](https://github.com/TurboLabIt/TurboLab.it/issues/105)). phpBB non ha un evento subito sotto *I tuoi messaggi*: la voce entra con `navbar_header_quick_links_before`, quindi sopra, e una regola in [assets/styles/forum/app.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/forum/app.css) nasconde il separatore che phpBB stampa fra le due. Il sito ha la stessa voce nel menu *Forum*
 - [(rimossa) tapatalkstripsign](https://github.com/TurboLabIt/TurboLab.it/commit/469c918c498d6c33e10aa4d99be4b2aa4f747db0) — rimuove la firma automatica *"Sent ... via Tapatalk"*
 
@@ -42,6 +43,28 @@ Le pagine di servizio del forum rispondono `X-Robots-Tag: noindex`: login e regi
 [robots.txt](https://github.com/TurboLabIt/TurboLab.it/blob/main/public/misc/robots.txt) continua a bloccare `memberlist.php`, `ucp.php`, i ringraziamenti e i feed: aprirli farebbe girare i crawler fra migliaia di pagine di phpBB (profili, elenchi, un feed per topic), e phpBB, a un crawler che non riconosce, mette l'ID di sessione in ogni link, il che le rende infinite. Le altre pagine di servizio non sono bloccate, e Google ne legge il noindex da solo. Fanno eccezione i tre indirizzi bloccati che Google mostrava ancora il 6 dicembre 2026: un `Allow` chiuso da `$`, che non apre nient'altro, li lascia leggere finché Google, visto il noindex, non li toglie dai risultati; poi l'`Allow` se ne va. ⚠️ Google non legge il noindex di una pagina che robots.txt gli vieta: una pagina bloccata che conosceva resta nei risultati, senza descrizione.
 
 ⚠️ Su dev0 nginx aggiunge a ogni pagina un `X-Robots-Tag` suo, solo in dev (`noindex, nofollow, noarchive, …`): [ForumNoindexTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Forum/ForumNoindexTest.php) cerca il valore esatto `noindex`, attraverso nginx, perché phpBB non passa dal kernel dei test. Le regole di robots.txt: [RobotsTxtTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/RobotsTxtTest.php).
+
+
+## Descrizioni, anteprime sui social e dati strutturati
+
+L'estensione [seo](https://github.com/TurboLabIt/TurboLab.it/tree/main/src/Forum/ext-turbolabit/seo) aggiunge all'`<head>` di indice, forum e topic ciò che ne leggono i motori di ricerca e i social: la descrizione, l'anteprima dei link (Open Graph) e, nei topic, la discussione come dati strutturati (📚 [DiscussionForumPosting](https://developers.google.com/search/docs/appearance/structured-data/discussion-forum)). Le altre pagine non ne hanno: sono `noindex`. Dal 2026-12-06 prende il posto di *SEO Metadata* (`alfredoramos/seometadata`, fuori da git), i cui dati strutturati Google rifiutava perché senza il testo dei messaggi: `Devi specificare "text", "image" o "video"`.
+
+1. mentre phpBB prepara la pagina di un topic, [listener.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Forum/ext-turbolabit/seo/event/listener.php) ne raccoglie i messaggi uno a uno
+2. [post_reader.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Forum/ext-turbolabit/seo/post_reader.php) ricava il testo dall'HTML già pronto per chi ha aperto la pagina, quindi non ci finisce nulla che quel lettore non possa vedere. Lascia fuori le citazioni, che sono parole di altri, e i testi di phpBB (*Codice: Seleziona tutto*)
+3. raccolto l'ultimo messaggio, il listener passa tutto al [template](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Forum/ext-turbolabit/seo/styles/all/template/event/overall_header_head_append.html)
+
+Le scelte meno ovvie:
+
+- **Dalla seconda pagina di un topic in poi** i dati strutturati hanno titolo e indirizzo della prima, senza il testo del messaggio iniziale, che lì non c'è; la descrizione è il primo messaggio della pagina, così ognuna ha la sua
+- **I commenti a un articolo** hanno i dati strutturati solo se qualcuno ha risposto: il messaggio iniziale presenta l'articolo, che è un contenuto del sito, mentre Google vuole le discussioni degli utenti
+- **Al massimo 5.000 caratteri per messaggio**: bastano al 99,5% dei messaggi. Gli altri sono soprattutto log, fino a un milione di caratteri, e raddoppierebbero il peso della pagina
+- **L'immagine dell'anteprima** è la prima del messaggio, o il logo. Mai quelle di `turbolab.it/immagini/`: sono AVIF, che i social non mostrano
+
+⚠️ Il `name` in `composer.json` deve restare `turbolabit/seo`: phpBB accetta un'estensione solo se coincide con la sua cartella, e non ammette trattini. Il nome che si vede nel pannello è `display-name`.
+
+⚠️ Da riga di comando (`bash scripts/phpbb-cli.sh extension:enable …` o `extension:disable …`) phpBB non svuota la propria cache, dal pannello sì. Dopo aver disabilitato così un'estensione che ha dei template, ogni pagina del forum muore con `Uncaught Twig\Error\LoaderError: There are no registered paths for namespace "alfredoramos_seometadata" in "overall_header.html"`, finché non si esegue `bash scripts/phpbb-cli.sh cache:purge`.
+
+[ForumSeoTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Forum/ForumSeoTest.php) confronta i dati strutturati con ciò che la pagina mostra, sui topic veri della macchina e attraverso nginx. L'estensione deve essere attiva in quel forum: un database importato da prima che lo fosse in produzione la disattiva, e il test lo dice.
 
 
 ## 🔗 Vedi anche

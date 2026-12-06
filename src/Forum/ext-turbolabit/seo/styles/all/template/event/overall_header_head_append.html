@@ -1,0 +1,6 @@
+{% for META in loops.tli_seo %}
+<meta {{ (META.NAME starts with 'og:' or META.NAME starts with 'article:') ? 'property' : 'name' }}="{{ META.NAME }}" content="{{ META.CONTENT|e('html') }}">
+{% endfor %}
+{% if TLI_SEO_JSON_LD %}
+<script type="application/ld+json">{{ TLI_SEO_JSON_LD }}</script>
+{% endif %}

@@ -1,0 +1,23 @@
+{
+	"name": "turbolabit/seo",
+	"type": "phpbb-extension",
+	"description": "Descriptions, social previews and structured data for the forum's index, forums and topics",
+	"homepage": "https://turbolab.it",
+	"version": "1.0.0",
+	"license": "GPL-2.0",
+	"authors": [
+		{
+			"name": "TurboLab.it",
+			"homepage": "https://turbolab.it"
+		}
+	],
+	"require": {
+		"php": ">=8.5"
+	},
+	"extra": {
+		"display-name": "turbolabit/phpbb-seo",
+		"soft-require": {
+			"phpbb/phpbb": ">=3.3.19"
+		}
+	}
+}

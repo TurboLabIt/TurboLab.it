@@ -1,0 +1,9 @@
+services:
+    turbolabit.seo.listener:
+        class: turbolabit\seo\event\listener
+        arguments:
+            - '@config'
+            - '@language'
+            - '@template'
+        tags:
+            - { name: event.listener }
