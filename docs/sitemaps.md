@@ -46,7 +46,7 @@ Dei tag, la Sitemap elenca solo quelli la cui pagina può comparire nei motori d
 - i tag sostituiti da un altro (`tag.replacement_id`): la loro pagina risponde con un redirect 301 a quella del sostituto
 - i tag senza nemmeno un articolo già uscito: la loro pagina è `noindex` ([templates/archive/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/archive/index.html.twig))
 
-Un tag nuovo entra quindi nella Sitemap la notte dopo l'uscita del suo primo articolo. Fino al 2026-12-06 la Sitemap elencava tutti i tag: 77 su 1.058 erano di troppo. Anti-regressione: [SitemapGeneratorTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/SitemapGeneratorTest.php).
+Un tag nuovo entra quindi nella Sitemap alla prima [generazione](#comando-di-generazione) dopo l'uscita del suo primo articolo. Fino al 2026-12-06 la Sitemap elencava tutti i tag: 77 su 1.058 erano di troppo. Anti-regressione: [SitemapGeneratorTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/SitemapGeneratorTest.php).
 
 
 ## Topic del forum: solo l'indirizzo della pagina
@@ -76,7 +76,7 @@ In realtà, *Google Search Console* non segnala alcuna violazione. Inoltre, l'es
 
 ## Comando di generazione
 
-La Sitemap viene generata quotidianamente, in notturna, tramite [cron](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/cron).
+La Sitemap viene generata quotidianamente, in notturna, tramite [cron](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/cron), e alla fine di ogni deploy da [scripts/cache-clear.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/cache-clear.sh), insieme all'indice del [motore di ricerca](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/search.md).
 
 Il comando utilizzato è [scripts/sitemap-generate.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/sitemap-generate.sh), che a sua volta esegue [Command/SitemapGeneratorCommand.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/SitemapGeneratorCommand.php).
 

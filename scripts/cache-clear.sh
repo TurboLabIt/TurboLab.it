@@ -122,4 +122,6 @@ else
 fi
 
 
+# the reindex stays last: if Meilisearch is down, its error is the last thing on the screen
+bash "${SCRIPT_DIR}sitemap-generate.sh"
 bash "${SCRIPT_DIR}reindex.sh"
