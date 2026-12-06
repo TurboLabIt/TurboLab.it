@@ -1,7 +1,7 @@
 <?php
 /**
 *
-* @package phpBB Extension - turbolabit/phpbb-seo
+* @package phpBB Extension - TurboLab.it Forum SEO
 * @copyright (c) 2026 TurboLab.it
 * @license http://opensource.org/licenses/gpl-2.0.php GNU General Public License v2
 *

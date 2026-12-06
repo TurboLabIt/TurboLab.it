@@ -9,7 +9,7 @@ Le estensioni phpBB sviluppate per TurboLab.it vivono in [src/Forum/ext-turbolab
 
 - **forumintegration** — inietta nel forum le personalizzazioni del sito: per esempio l'header/menu e il footer del sito attorno alle pagine del forum, pulsanti extra sui post, pulsante per inserire il link a un articolo, ...; e tiene le pagine di servizio fuori dai risultati di ricerca (sotto)
 - **httpsonimg** — forza l'HTTPS sulle immagini ospitate su una whitelist di domini
-- **seo** (nel pannello di phpBB: *turbolabit/phpbb-seo*) — descrizioni, anteprime sui social e dati strutturati di indice, forum e topic (sotto)
+- **seo** (nel pannello di phpBB: *TurboLab.it Forum SEO*) — descrizioni, anteprime sui social e dati strutturati di indice, forum e topic (sotto)
 - **unreadpostslink** — link sempre visibile a *Messaggi non letti* e *Segna tutti come letti*; la voce *I tuoi argomenti* fra i *Collegamenti rapidi* (la ricerca di *I tuoi messaggi* limitata al primo post: `sf=firstpost`), con titolo e breadcrumb propri nella pagina dei risultati ([issue #105](https://github.com/TurboLabIt/TurboLab.it/issues/105)). phpBB non ha un evento subito sotto *I tuoi messaggi*: la voce entra con `navbar_header_quick_links_before`, quindi sopra, e una regola in [assets/styles/forum/app.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/forum/app.css) nasconde il separatore che phpBB stampa fra le due. Il sito ha la stessa voce nel menu *Forum*
 - [(rimossa) tapatalkstripsign](https://github.com/TurboLabIt/TurboLab.it/commit/469c918c498d6c33e10aa4d99be4b2aa4f747db0) — rimuove la firma automatica *"Sent ... via Tapatalk"*
 
@@ -63,6 +63,8 @@ Le scelte meno ovvie:
 ⚠️ Il `name` in `composer.json` deve restare `turbolabit/seo`: phpBB accetta un'estensione solo se coincide con la sua cartella, e non ammette trattini. Il nome che si vede nel pannello è `display-name`.
 
 ⚠️ Da riga di comando (`bash scripts/phpbb-cli.sh extension:enable …` o `extension:disable …`) phpBB non svuota la propria cache, dal pannello sì. Dopo aver disabilitato così un'estensione che ha dei template, ogni pagina del forum muore con `Uncaught Twig\Error\LoaderError: There are no registered paths for namespace "alfredoramos_seometadata" in "overall_header.html"`, finché non si esegue `bash scripts/phpbb-cli.sh cache:purge`.
+
+⚠️ Su un forum trafficato può non bastare nemmeno il pannello: una richiesta cominciata prima che l'estensione fosse attiva può ricompilare i template senza di lei, e phpBB li tiene così. È successo in produzione il 2026-12-06: estensione attiva, ma nessuna delle sue aggiunte nelle pagine. Si risolve svuotando di nuovo la cache.
 
 [ForumSeoTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Forum/ForumSeoTest.php) confronta i dati strutturati con ciò che la pagina mostra, sui topic veri della macchina e attraverso nginx. L'estensione deve essere attiva in quel forum: un database importato da prima che lo fosse in produzione la disattiva, e il test lo dice.
 

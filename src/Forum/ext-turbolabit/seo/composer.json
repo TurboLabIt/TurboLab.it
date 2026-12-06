@@ -15,7 +15,7 @@
 		"php": ">=8.5"
 	},
 	"extra": {
-		"display-name": "turbolabit/phpbb-seo",
+		"display-name": "TurboLab.it Forum SEO",
 		"soft-require": {
 			"phpbb/phpbb": ">=3.3.19"
 		}
