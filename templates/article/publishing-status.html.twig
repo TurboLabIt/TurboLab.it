@@ -12,13 +12,16 @@
 
 {% elseif Article.isPublished %}
 
+    {# a date still ahead only staggers the homepage and social: who can't edit the article never sees it #}
+    {% set showPublishedAt = not Article.isUpcoming or Article.isEditable %}
+
     <span style="color: #17804f;">
-        <i class="fa-solid fa-book"></i> Pubblicato:
+        <i class="fa-solid fa-book"></i> Pubblicato{{ showPublishedAt ? ':' }}
     </span>
     {# only the article's own meta strip passes it, for the administrators #}
     {% if withPublishedAtPicker ?? false %}
         {% include 'article/editor/published-at-picker.html.twig' %}
-    {% else %}
+    {% elseif showPublishedAt %}
         <span> {{ Article.publishedAt|friendlyDate }}</span>
     {% endif %}
 

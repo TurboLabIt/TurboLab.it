@@ -94,7 +94,8 @@
                                                     <span class="tli-meta-slash"> · </span>
                                                 {% endif %}
 
-                                                <span class="tli-meta-date">{{ (Article.publishedAt ?? Article.updatedAt)|friendlyDate }}</span>
+                                                {# an author's page and the views list an article before its date; the views are one cached copy for every visitor, so here the date waits for everyone #}
+                                                <span class="tli-meta-date">{{ (Article.isUpcoming ? Article.updatedAt : (Article.publishedAt ?? Article.updatedAt))|friendlyDate }}</span>
 
                                             </div>
 

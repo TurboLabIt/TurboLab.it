@@ -22,15 +22,22 @@ class ClockTest extends BaseT
     use ClockSensitiveTrait;
 
 
-    public function testStructuredDataWaitsForThePublicationDate() : void
+    public function testStructuredDataLeaveOutAPublicationDateStillAhead() : void
     {
         $article        = static::getArticle();
         $publishedAt    = $article->getPublishedAt();
 
+        // live and indexable already: the JSON-LD is there, without the date, which only staggers the homepage and social
         static::mockTime( $publishedAt->modify('-1 hour') );
-        $this->assertNull($article->getStructuredData(), "JSON-LD for an article that isn't out yet");
+        $this->assertTrue($article->isUpcoming());
+        $arrData = $article->getStructuredData();
+        $this->assertNotNull($arrData, "No JSON-LD for an article whose date is still ahead");
+        $this->assertArrayNotHasKey('datePublished', $arrData);
+        // until its date, the last edit is all there is
+        $this->assertSame($article->getUpdatedAt()->format(DATE_ATOM), $arrData['dateModified']);
 
         static::mockTime( $publishedAt->modify('+1 hour') );
+        $this->assertFalse($article->isUpcoming());
         $this->assertSame($publishedAt->format(DATE_ATOM), static::getArticle()->getStructuredData()['datePublished'] ?? null);
     }
 

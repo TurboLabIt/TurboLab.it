@@ -137,6 +137,12 @@ class Article extends BaseCmsService
         return $this->entity->getPublishingStatus() === PublishingStatus::PUBLISHED && !empty( $this->getPublishedAt() );
     }
 
+    /**
+     * Published with a date still ahead: the article is live and indexable already, the date only staggers the
+     * homepage and social. Who can't edit the article never sees that date, and the structured data leave it out
+     */
+    public function isUpcoming() : bool { return $this->isPublished() && $this->getPublishedAt() > now(); }
+
     public function isKo() : bool { return $this->entity->getPublishingStatus() === PublishingStatus::KO; }
 
     public function getPublishedAt() : ?DateTimeImmutable { return $this->entity->getPublishedAt(); }
@@ -660,15 +666,16 @@ class Article extends BaseCmsService
 
 
     /**
-     * The most recent between "published" and "updated": an article scheduled days ahead was last
-     * edited before it went out, and a dateModified older than datePublished makes no sense.
+     * The most recent between "published" and "updated", never a date still ahead: an article scheduled days ahead was
+     * last edited before it went out, and a dateModified older than datePublished makes no sense; until its date, the
+     * last edit is all there is.
      */
     public function getModifiedAt() : ?DateTimeImmutable
     {
         $publishedAt    = $this->getPublishedAt();
         $updatedAt      = $this->getUpdatedAt();
 
-        return empty($publishedAt) || $updatedAt > $publishedAt ? $updatedAt : $publishedAt;
+        return empty($publishedAt) || $publishedAt > now() || $updatedAt > $publishedAt ? $updatedAt : $publishedAt;
     }
 
 
@@ -679,7 +686,7 @@ class Article extends BaseCmsService
     public function getStructuredData() : ?array
     {
         $publishedAt = $this->getPublishedAt();
-        if( !$this->isPublished() || !$this->isListable() || $publishedAt > now() ) {
+        if( !$this->isPublished() || !$this->isListable() ) {
             return null;
         }
 
@@ -705,7 +712,7 @@ class Article extends BaseCmsService
             ];
         }
 
-        return [
+        $arrData = [
             "@context"          => "https://schema.org",
             "@type"             => $this->isNews() ? "NewsArticle" : "Article",
             "mainEntityOfPage"  => ["@type" => "WebPage", "@id" => $this->getUrl()],
@@ -720,6 +727,13 @@ class Article extends BaseCmsService
             "author"            => $arrAuthors ?: [$arrPublisher],
             "publisher"         => $arrPublisher
         ];
+
+        // a date still ahead stays out: Google wants no future date, and the article is live already (isUpcoming())
+        if( $this->isUpcoming() ) {
+            unset($arrData["datePublished"]);
+        }
+
+        return $arrData;
     }
 
 
