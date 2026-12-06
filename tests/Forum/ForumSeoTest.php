@@ -2,6 +2,7 @@
 namespace App\Tests\Forum;
 
 use App\Entity\PhpBB\Forum;
+use App\Enum\ImageSize;
 use App\Service\User;
 use App\Tests\BaseT;
 use Dom\Element;
@@ -202,6 +203,37 @@ class ForumSeoTest extends BaseT
 
         $this->assertEmpty( $this->getStructuredData($page) );
         $this->assertCount(1, $this->getMetaTags($page)['description'] ?? []);
+    }
+
+
+    /**
+     * The browser keeps their place while they arrive. Without their size, the text under the image at the top of the
+     * comments to an article jumped down as the page loaded, up to a CLS of 0.10 on a desktop (2026-12-06)
+     */
+    public function testTheSitesOwnImagesInAPostComeWithTheirSize() : void
+    {
+        // the addresses of those images: TLI2's, and TLI1's
+        $arrSizesByAddress = ['/immagini/reg/[0-9]+/[^"]*-([0-9]+)[.]' => ImageSize::REG, '/immagini/([0-9]+)/med"' => ImageSize::MED];
+
+        foreach($arrSizesByAddress as $addressRegex => $size) {
+
+            $arrPost    = $this->getPost("posts.post_id = topics.topic_first_post_id AND posts.post_text REGEXP 'turbolab[.]it$addressRegex'");
+            $path       = '/forum/viewtopic.php?t=' . $arrPost['topic_id'];
+            $image      = $this->fetchPage($path)->querySelector("#p{$arrPost['post_id']} img.postimage[src*=\"/immagini/\"]");
+            $this->assertInstanceOf(Element::class, $image, "Failing path: $path");
+
+            $this->assertSame(1, preg_match("#$addressRegex#", $image->getAttribute('src') . '"', $arrMatches), "Failing path: $path");
+            $arrExpected = static::getFactory()->createImage()->load((int)$arrMatches[1])->getBuildDimensions($size);
+            $this->assertNotNull($arrExpected, "The original of image $arrMatches[1] isn't on this box");
+
+            // a pixel of rounding is nothing to a reader
+            $this->assertEqualsWithDelta(
+                $arrExpected, [(int)$image->getAttribute('width'), (int)$image->getAttribute('height')], 1, "Failing path: $path"
+            );
+
+            // narrower than its size, on a phone, it keeps its proportions
+            $this->assertSame('height:auto', $image->getAttribute('style'), "Failing path: $path");
+        }
     }
 
 

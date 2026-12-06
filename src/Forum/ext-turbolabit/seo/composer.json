@@ -1,7 +1,7 @@
 {
 	"name": "turbolabit/seo",
 	"type": "phpbb-extension",
-	"description": "Descriptions, social previews and structured data for the forum's index, forums and topics",
+	"description": "Descriptions, social previews, structured data and image sizes for the forum's index, forums and topics",
 	"homepage": "https://turbolab.it",
 	"version": "1.0.0",
 	"license": "GPL-2.0",

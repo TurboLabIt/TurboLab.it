@@ -7,3 +7,8 @@ services:
             - '@template'
         tags:
             - { name: event.listener }
+
+    turbolabit.seo.image_size_listener:
+        class: turbolabit\seo\event\image_size_listener
+        tags:
+            - { name: event.listener }
