@@ -151,4 +151,38 @@ class TagTest extends BaseT
 
         $this->tagTitleAsH1Checker($tag, $crawler);
     }
+
+
+    public function testMetaDescription() : void
+    {
+        $tag = static::getTag(Tag::ID_WINDOWS);
+        // in memory only: nothing the test sets can ever be saved
+        static::getEntityManager()->detach( $tag->getEntity() );
+
+        $tag->getEntity()->setAbstract(null);
+        $generic = $tag->getMetaDescription();
+        $this->assertStringStartsWith($tag->getNavTitle() . ': ', $generic, "A tag with no description of its own (tag.abstract) has a generic one");
+        $this->assertGreaterThan(120, mb_strlen($generic), "Bing reports a short description");
+        $this->assertSame("$generic Pagina 2.", $tag->getMetaDescription(2));
+
+        $tag->getEntity()->setAbstract('Guide e soluzioni per Windows.');
+        $this->assertSame('Guide e soluzioni per Windows.', $tag->getMetaDescription(1));
+        $this->assertSame('Guide e soluzioni per Windows. Pagina 3.', $tag->getMetaDescription(3), "Each page of the list must have its own");
+    }
+
+
+    public function testThePageCarriesItsDescription() : void
+    {
+        $tag = static::getTag(Tag::ID_WINDOWS);
+
+        foreach([1, 2] as $page) {
+
+            $url    = $tag->getUrl($page);
+            $head   = $this->fetchDomNode($url, 'head');
+
+            foreach(['meta[name="description"]', 'meta[property="og:description"]'] as $selector) {
+                $this->assertSame($tag->getMetaDescription($page), $head->filter($selector)->attr('content'), "Wrong $selector on $url");
+            }
+        }
+    }
 }

@@ -121,6 +121,25 @@ class Tag extends BaseCmsService
 
         return ucwords($title);
     }
+
+
+    /**
+     * What the search engines show of the tag's page under its link: the tag's own description (tag.abstract, plain
+     * text) or, for a tag created since they were written (2026-12-06), a generic one, long enough for Bing, which
+     * reports the short ones. From the second page of its list on, with the page: each page has its own
+     */
+    public function getMetaDescription(?int $page = 1) : string
+    {
+        $description = trim( (string)$this->entity->getAbstract() );
+
+        if( $description === '' ) {
+            $description =
+                $this->getNavTitle() . ': tutti gli articoli, le guide e le notizie di TurboLab.it, la community italiana su PC, ' .
+                'smartphone, sicurezza e Internet.';
+        }
+
+        return $page < 2 ? $description : rtrim($description, '.') . ". Pagina $page.";
+    }
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="*** 🕸️ URL ***">

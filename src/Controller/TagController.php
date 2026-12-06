@@ -98,7 +98,7 @@ class TagController extends BaseController
                 'cmsId'             => $tag->getId(),
                 'cmsType'           => $tag->getClass(),
                 'metaTitle'         => $metaTitle,
-                'metaDescription'   => 'Articoli, guide, notizie che riguardano ' . $tag->getNavTitle(),
+                'metaDescription'   => $tag->getMetaDescription($page),
                 'metaCanonicalUrl'  => $tag->getUrl($page),
                 'metaPageImageUrl'  => $tag->getSpotlightOrDefaultMetaUrlFromArticles(ImageSize::MAX),
                 'activeMenu'        => $tag->getActiveMenu(),
