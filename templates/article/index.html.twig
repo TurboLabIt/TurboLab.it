@@ -7,6 +7,9 @@
 
     {% if Article.isEditable %}
         <link rel="stylesheet" href="{{ asset('build/article-edit.css') }}">
+    {% else %}
+        {# the first paint waits for the title, which is the LCP: app.css being a file, it can come before the title #}
+        <link rel="expect" href="#tli-article-title" blocking="render">
     {% endif %}
 
 {% endblock %}
@@ -94,7 +97,7 @@
 
                             {% else %}
 
-                                <h1 class="title">{{ Article.titleWithFreshUpdatedAt }}</h1>
+                                <h1 class="title" id="tli-article-title">{{ Article.titleWithFreshUpdatedAt }}</h1>
 
                             {% endif %}
 

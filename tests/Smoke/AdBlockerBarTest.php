@@ -41,11 +41,10 @@ class AdBlockerBarTest extends BaseT
 
     public function testTheBarIsFixedAtTheBottom() : void
     {
-        // the stylesheet inlined in every page: a bar in the flow of the page would move it again as it appears
-        $url    = static::getArticleWithAds()->getUrl();
-        $html   = $this->fetchHtml($url, toLower: false);
+        // the page's styles: a bar in the flow of the page would move it again as it appears
+        $url = static::getArticleWithAds()->getUrl();
 
-        preg_match_all('/\.tli-handstop\s*\{([^}]*)\}/', $html, $matches);
+        preg_match_all('/\.tli-handstop\s*\{([^}]*)\}/', $this->fetchStyles($url), $matches);
         $this->assertNotEmpty($matches[1], "The bar's own rule is missing from the stylesheet of $url");
 
         $declarations = implode(';', $matches[1]);

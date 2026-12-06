@@ -60,8 +60,8 @@
         <link rel="preload" href="{{ asset('build/fonts/fa-solid-900.woff2') }}" as="font" type="font/woff2" crossorigin>
 
 
-        {# Bootstrap is bundled (yarn) into app.css/app.js #}
-        {{ inline_css('build/app.css') }}
+        {# Bootstrap is bundled (yarn) into app.css/app.js. Not inline: over 500 KB, in every page (docs/assets-frontend.md) #}
+        <link rel="stylesheet" href="{{ asset('build/app.css') }}">
 
     {% endblock %}
 

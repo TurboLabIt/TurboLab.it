@@ -329,8 +329,35 @@ abstract class BaseT extends WebTestCase
 
 
     /**
+     * Every style of a page, in its order (the cascade's): the stylesheets it links from the build, read from disk, and
+     * its inline <style>s. A stylesheet from elsewhere is left out
+     */
+    protected function fetchStyles(string $url) : string
+    {
+        $arrStyles =
+            $this->fetchDomNode($url)->filter('head link[rel="stylesheet"], head style')->each(function(Crawler $node) : string {
+
+                if( $node->nodeName() === 'style' ) {
+                    return $node->text(null, false);
+                }
+
+                $path = (string)parse_url((string)$node->attr('href'), PHP_URL_PATH);
+                if( !str_starts_with($path, '/build/') ) {
+                    return '';
+                }
+
+                $filePath = (string)static::getProjectFilePath("public$path");
+                $this->assertFileExists($filePath, "The page links a stylesheet the build doesn't have");
+                return (string)file_get_contents($filePath);
+            });
+
+        return implode(PHP_EOL, $arrStyles);
+    }
+
+
+    /**
      * What makes the ads on a page, counted part by part for the tests on who gets them (hasAds). Elements, not
-     * strings: the stylesheet inlined in every page styles .tli-handstop
+     * strings: a page's styles name .tli-handstop too
      */
     protected function countAdParts(Crawler $page) : array
     {

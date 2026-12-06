@@ -47,7 +47,7 @@ class LayoutShiftGuardTest extends BaseT
     public function testTheStylesheetHoldsTheGuards() : void
     {
         $url = static::getArticleWithAds()->getUrl();
-        $css = implode(PHP_EOL, $this->fetchDomNode($url, 'style')->each(fn(Crawler $style) => $style->text()));
+        $css = $this->fetchStyles($url);
 
         $this->assertSame('auto', $this->getDeclaration($css, '.sidebar_list .trending-news-thumb img', 'height'),
             "The height of the side column's images must follow their width on $url, not their height attribute");
