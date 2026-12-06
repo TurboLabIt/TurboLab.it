@@ -302,6 +302,26 @@ class Image extends BaseCmsService
 
 
     /**
+     * The width and height of the build of $size, read from the original without building it: for an <img>, so that
+     * the page keeps the image's space while it arrives. Null when the original can't be read
+     *
+     * @return array{0: int, 1: int}|null
+     */
+    public function getBuildDimensions(ImageSize $size) : ?array
+    {
+        $originalFilePath   = $this->getOriginalFilePath();
+        $arrImageSize       = is_file($originalFilePath) ? getimagesize($originalFilePath) : false;
+
+        if( $arrImageSize === false || empty($arrImageSize[0]) || empty($arrImageSize[1]) ) {
+            return null;
+        }
+
+        [$width, $height] = $this->getBuildSize($arrImageSize[0], $arrImageSize[1], $size);
+        return [$width, $height];
+    }
+
+
+    /**
      * 📚 https://symfony.com/doc/current/the-fast-track/en/23-imagine.html#optimizing-images-with-imagine
      * 📚 https://github.com/php-imagine/Imagine
      */

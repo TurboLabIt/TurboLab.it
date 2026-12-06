@@ -285,3 +285,9 @@
     font-size: 15px;
     font-weight: 500;
 }
+
+/* CLS guard: the side column's images carry their own width and height, which keep their card's space while they
+   arrive only with a height that follows the width */
+.sidebar_list .trending-news-thumb img {
+    height: auto;
+}

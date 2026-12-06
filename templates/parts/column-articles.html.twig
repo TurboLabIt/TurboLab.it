@@ -17,7 +17,10 @@
 
                                 <div class="trending-news-thumb">
                                     <a href="{{ Article.url }}">
+                                        {# the image's own size, so its card doesn't grow when it arrives #}
+                                        {% set spotlightSize = Article.spotlightOrDefault.buildDimensions(ImageSizes.reg) %}
                                         <img src="{{ Article.spotlightOrDefaultUrl(ImageSizes.reg) }}"
+                                             {% if spotlightSize %}width="{{ spotlightSize[0] }}" height="{{ spotlightSize[1] }}"{% endif %}
                                              class="tli-uniform-slider-image" alt="{{ Article.titleWithFreshUpdatedAt }}"
                                              {% if loop.index > 2 %}loading="lazy"{% endif %}>
                                     </a>
