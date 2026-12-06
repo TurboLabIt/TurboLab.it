@@ -1,6 +1,7 @@
 import { Plugin, createDropdown, addListToDropdown, Collection, UIModel } from 'ckeditor5';
 import StatusBar from '../article-edit-statusbar';
 import ArticleMeta from '../article-edit-meta';
+import { fitLongChoices } from '../article-edit-dropdown';
 
 
 /**
@@ -17,8 +18,8 @@ export default class TliAiBadgePlugin extends Plugin {
             const article = document.querySelector('article');
             const dropdownView = createDropdown(locale);
 
-            // the choices are long: on a phone they wrap within the panel (article-edit-ckeditor.css)
-            dropdownView.class = 'tli-ai-badge-dropdown';
+            // the choices are long: on a phone they wrap, and the panel opens where it fits on the screen
+            fitLongChoices(dropdownView);
 
             dropdownView.buttonView.set({
                 label: 'Uso AI',

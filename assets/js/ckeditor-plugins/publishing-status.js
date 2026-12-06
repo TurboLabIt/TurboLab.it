@@ -1,5 +1,6 @@
 import { Plugin, createDropdown, ButtonView } from 'ckeditor5';
 import ArticlePublishable from '../article-edit-publishable';
+import { fitLongChoices } from '../article-edit-dropdown';
 
 
 export default class TliPublishingStatus extends Plugin {
@@ -9,6 +10,9 @@ export default class TliPublishingStatus extends Plugin {
         editor.ui.componentFactory.add('tliPublishingStatus', locale => {
 
             const dropdownView = createDropdown(locale);
+
+            // the choices are long: on a phone they wrap, and the panel opens where it fits on the screen
+            fitLongChoices(dropdownView);
 
             // Initial button label
             dropdownView.buttonView.set({
