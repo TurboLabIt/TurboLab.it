@@ -139,8 +139,5 @@ class SquarePairAdTest extends BaseT
             $this->assertStringContainsString(self::SQUARE_UNIT_CODE, $block->textContent,
                 "Each square on $url must carry the unit's code in its own script, or Clickio gives it no ad");
         }
-
-        $this->assertStringContainsString('tli-handstop', (string)$pair->previousAll()->first()->attr('class'),
-            "The pair on $url needs its ad-blocker warning, right before it");
     }
 }

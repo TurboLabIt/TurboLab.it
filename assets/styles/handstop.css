@@ -1,40 +1,97 @@
 .tli-handstop {
     display: none;
-    border: thick dashed red;
-    padding: 10px;
-    margin-bottom: 10px;
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1030;
+    border-top: 4px dashed red;
+    background-color: white;
+    box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.2);
     color: black;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif;
+    font-size: 1rem;
+    line-height: 1.4;
 }
 
 .tli-handstop-inner {
     display: flex;
     align-items: center;
-    gap: 1rem;
+    gap: 0.75rem;
+    max-width: 1320px;
+    margin: 0 auto;
+    padding: 0.5rem 0.75rem;
+}
+
+.tli-handstop-inner > .economics-handstop-icon {
+    flex: none;
+    width: 40px;
+    height: 40px;
 }
 
 .tli-handstop-text {
     flex: 1;
-}
-
-.tli-handstop-inner > .economics-handstop-icon:last-child {
-    transform: scaleX(-1);
-}
-
-.tli-handstop-text p {
+    margin: 0;
     color: black;
-    margin-bottom: 0.5rem;
-}
-
-.tli-handstop-text p:last-child {
-    margin-bottom: 0;
+    font-size: inherit;
+    line-height: inherit;
 }
 
 .tli-handstop a {
+    display: inline;
     color: black;
     text-decoration: underline;
 }
 
-.tli-handstop-hide {
-    margin: 0.75rem 0 0;
-    text-align: center;
+.tli-handstop .economics-hide-handstop {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.25rem 0.75rem;
+    border: 1px solid black;
+    border-radius: 4px;
+    background-color: white;
+    color: black;
+    font: inherit;
+    font-size: 0.875rem;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+@media (max-width: 575.98px) {
+
+    .tli-handstop {
+        font-size: 0.875rem;
+    }
+
+    .tli-handstop-inner {
+        gap: 0.5rem;
+        padding: 0.375rem 0.5rem;
+    }
+
+    .tli-handstop-inner > .economics-handstop-icon {
+        width: 32px;
+        height: 32px;
+    }
+
+    .tli-handstop .economics-hide-handstop {
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        font-size: 1.25rem;
+    }
+
+    .tli-handstop-hide-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: -1px;
+        padding: 0;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+    }
 }
