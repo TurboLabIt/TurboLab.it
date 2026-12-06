@@ -606,6 +606,21 @@ class Article extends BaseCmsService
 
         return $this->arrBadges;
     }
+
+
+    // the article's own link to the AI badge, which the editor's "Uso AI" menu sets and removes: not getBadges(), which
+    // also lists its tags' badges, and the menu couldn't take one of those away
+    public function hasAiBadge() : bool
+    {
+        foreach($this->entity->getBadges() as $junction) {
+
+            if( $junction->getBadge()?->getId() === Badge::ID_AI ) {
+                return true;
+            }
+        }
+
+        return false;
+    }
     //</editor-fold>
 
 

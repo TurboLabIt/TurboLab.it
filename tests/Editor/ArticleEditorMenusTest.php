@@ -5,6 +5,7 @@ use App\Enum\ArticleFormat;
 use App\Enum\PublishingStatus;
 use App\Security\phpBBCookiesAuthenticator;
 use App\Service\Cms\Article;
+use App\Service\Cms\Badge;
 use App\Service\User;
 use App\Tests\BaseT;
 use DateTimeImmutable;
@@ -17,11 +18,11 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 
 /**
- * The editor's format and publishing-status menus, and the administrators' publishing date picker, through HTTP as
- * their JavaScript calls them (format.js, publishing-status.js, article-edit-publishable.js): the choices the status
- * menu gets with the article page, who gets the picker, what a change answers (StatusBar shows the message,
- * ArticleMeta.update() reads the rest of the JSON), and the refusals: 403 for what the user may not do, 400 for a request
- * the menus never send. The planner and the Sentinel behind them have their own tests (ArticlePlannerTest,
+ * The editor's format, "Uso AI" and publishing-status menus, and the administrators' publishing date picker, through
+ * HTTP as their JavaScript calls them (format.js, ai-badge.js, publishing-status.js, article-edit-publishable.js): the
+ * choices the status menu gets with the article page, who gets the picker, what a change answers (StatusBar shows the
+ * message, ArticleMeta.update() reads the rest of the JSON), and the refusals: 403 for what the user may not do, 400 for
+ * a request the menus never send. The planner and the Sentinel behind them have their own tests (ArticlePlannerTest,
  * CommentsTopicModerationBypassTest...).
  *
  * The article is a draft of the tester, a plain registered user, created for each test and deleted after it; the
@@ -35,7 +36,7 @@ class ArticleEditorMenusTest extends BaseT
     private const string FAKE_PHPBB_RAW_KEY_PREFIX  = 'tli-test-editor-menus-';
 
     // what ArticleMeta.update() reads, besides the "message" of the status bar
-    private const array JSON_KEYS = ['message', 'path', 'title', 'strip', 'views', 'commentsNum', 'files', 'tags', 'bios'];
+    private const array JSON_KEYS = ['message', 'path', 'title', 'strip', 'views', 'commentsNum', 'files', 'tags', 'bios', 'badges'];
 
     // the published article's date: its seconds are kept by a save that doesn't change the minute
     private const string PUBLISHED_AT = '2006-05-04 03:02:01';
@@ -107,6 +108,98 @@ class ArticleEditorMenusTest extends BaseT
 
         $this->assertTextResponse(Response::HTTP_BAD_REQUEST, "🚨 Invalid format for the article");
         $this->assertSame(ArticleFormat::ARTICLE->value, $this->storedValue($articleId, 'format'));
+    }
+
+
+    public function testTheAuthorSetsAndRemovesTheAiBadge() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+
+        $this->assertTheAiMenuAndTheBadgeOnThePage($articleId, false);
+
+        $json = $this->postOk( $this->setAiBadgeUrl($articleId), ['aiBadge' => '1'] );
+        $this->assertStringStartsWith("✅ OK! Uso AI: \"sì\". Badge AI aggiunto all'articolo", $json['message']);
+        // stored with who set it
+        $this->assertSame([User::ID_TESTER], $this->storedAiBadgeUserIds($articleId));
+        // ArticleMeta.update() shows it above the text
+        $this->assertCount(1, new Crawler($json['badges'])->filter('#tli-badge-' . Badge::ID_AI . '-text'));
+
+        $json = $this->postOk( $this->setAiBadgeUrl($articleId), ['aiBadge' => '1'] );
+        $this->assertStringStartsWith("✅ OK! Uso AI era già \"sì\". Nessuna modifica necessaria", $json['message']);
+        $this->assertSame([User::ID_TESTER], $this->storedAiBadgeUserIds($articleId));
+
+        $this->assertTheAiMenuAndTheBadgeOnThePage($articleId, true);
+
+        $json = $this->postOk( $this->setAiBadgeUrl($articleId), ['aiBadge' => '0'] );
+        $this->assertStringStartsWith("✅ OK! Uso AI: \"no\". Badge AI rimosso dall'articolo", $json['message']);
+        $this->assertSame([], $this->storedAiBadgeUserIds($articleId));
+        $this->assertCount(0, new Crawler($json['badges'])->filter('.tli-badge'));
+
+        $json = $this->postOk( $this->setAiBadgeUrl($articleId), ['aiBadge' => '0'] );
+        $this->assertStringStartsWith("✅ OK! Uso AI era già \"no\". Nessuna modifica necessaria", $json['message']);
+
+        $this->assertTheAiMenuAndTheBadgeOnThePage($articleId, false);
+    }
+
+
+    public function testTheStaffSetsTheAiBadgeOnAnyArticle() : void
+    {
+        $articleId  = $this->createDraftOfTheTester();
+        $editorId   = $this->findUserWhoIsNoAdministrator('editor');
+        $this->loginWithForgedPhpBBCookies($editorId);
+
+        $this->postOk( $this->setAiBadgeUrl($articleId), ['aiBadge' => '1'] );
+        $this->assertSame([$editorId], $this->storedAiBadgeUserIds($articleId));
+    }
+
+
+    public function testWhoMayNotEditTheArticleGetsNoAiMenu() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies( $this->findRegisteredUserWhoIsNoAuthor() );
+
+        static::$client->request('POST', $this->setAiBadgeUrl($articleId), ['aiBadge' => '1']);
+
+        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 You're not authorized to edit this article");
+        $this->assertSame([], $this->storedAiBadgeUserIds($articleId));
+    }
+
+
+    public static function noAiChoiceProvider() : array
+    {
+        return [
+            'another number'    => [['aiBadge' => '2']],
+            'a word'            => [['aiBadge' => 'true']],
+            'a padded one'      => [['aiBadge' => '01']],
+            'empty'             => [['aiBadge' => '']],
+            'missing'           => [[]]
+        ];
+    }
+
+
+    #[DataProvider('noAiChoiceProvider')]
+    public function testAValueTheAiMenuNeverSendsIsTheClientsMistake(array $arrParameters) : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+
+        static::$client->request('POST', $this->setAiBadgeUrl($articleId), $arrParameters);
+
+        $this->assertTextResponse(Response::HTTP_BAD_REQUEST, "🚨 Valore di \"Uso AI\" non valido.");
+        $this->assertSame([], $this->storedAiBadgeUserIds($articleId));
+    }
+
+
+    public function testAListWhereOneAiChoiceIsDueIsTheClientsMistake() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+
+        static::$client->request('POST', $this->setAiBadgeUrl($articleId), ['aiBadge' => ['1']]);
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, static::$client->getResponse()->getStatusCode());
+        $this->assertSame([], $this->storedAiBadgeUserIds($articleId));
     }
 
 
@@ -205,6 +298,8 @@ class ArticleEditorMenusTest extends BaseT
         foreach([
             [$this->changeFormatUrl($articleId, ArticleFormat::NEWS->value), []],
             [$this->changeFormatUrl($articleId, 9), []],
+            [$this->setAiBadgeUrl($articleId), ['aiBadge' => '1']],
+            [$this->setAiBadgeUrl($articleId), ['aiBadge' => 'abc']],
             [$this->setPublishingStatusUrl($articleId), ['status' => PublishingStatus::READY_FOR_REVIEW->value]],
             [$this->setPublishingStatusUrl($articleId), ['status' => 'abc']],
             [$this->setPublishedAtUrl($publishedArticleId), ['publishedAt' => '2005-06-07T08:09']],
@@ -216,6 +311,7 @@ class ArticleEditorMenusTest extends BaseT
         }
 
         $this->assertSame(ArticleFormat::ARTICLE->value, $this->storedValue($articleId, 'format'));
+        $this->assertSame([], $this->storedAiBadgeUserIds($articleId));
         $this->assertSame(PublishingStatus::DRAFT->value, $this->storedValue($articleId, 'publishing_status'));
         $this->assertSame(self::PUBLISHED_AT, $this->storedPublishedAt($publishedArticleId));
     }
@@ -393,6 +489,12 @@ class ArticleEditorMenusTest extends BaseT
     }
 
 
+    private function setAiBadgeUrl(int $articleId, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
+    {
+        return $this->generateUrl('app_editor_article_set-ai-badge', ['articleId' => $articleId], $urlType);
+    }
+
+
     private function setPublishingStatusUrl(int $articleId) : string
     {
         return $this->generateUrl('app_editor_article_set-publishing-status', ['articleId' => $articleId]);
@@ -444,6 +546,33 @@ class ArticleEditorMenusTest extends BaseT
         $publishedAt = $this->getConnection()->fetchOne("SELECT published_at FROM article WHERE id = ?", [$articleId]);
         $this->assertNotFalse($publishedAt, "Article $articleId not found");
         return $publishedAt;
+    }
+
+
+    // who set the article's AI badge, one per link: none without the badge
+    private function storedAiBadgeUserIds(int $articleId) : array
+    {
+        return array_map(intval(...),
+            $this->getConnection()->fetchFirstColumn(
+                "SELECT user_id FROM article_badge WHERE article_id = ? AND badge_id = ?", [$articleId, Badge::ID_AI]
+            )
+        );
+    }
+
+
+    // what ai-badge.js reads from the page, and the badge above the text, in the box ArticleMeta.update() fills
+    private function assertTheAiMenuAndTheBadgeOnThePage(int $articleId, bool $expectedAiBadge) : void
+    {
+        $crawler = static::$client->request('GET', static::getFactory()->createArticle()->load($articleId)->getUrl());
+
+        $article = $crawler->filter('article[data-set-ai-badge-url]');
+        $this->assertCount(1, $article, "The \"Uso AI\" menu gets no address from the page of article $articleId");
+        $this->assertSame($this->setAiBadgeUrl($articleId, UrlGeneratorInterface::ABSOLUTE_PATH), $article->attr('data-set-ai-badge-url'));
+        $this->assertSame($expectedAiBadge ? '1' : '0', $article->attr('data-ai-badge'));
+
+        $this->assertCount(
+            $expectedAiBadge ? 1 : 0, $crawler->filter('#tli-article-badges #tli-badge-' . Badge::ID_AI . '-text')
+        );
     }
     //</editor-fold>
 
@@ -510,6 +639,29 @@ class ArticleEditorMenusTest extends BaseT
             $this->markTestSkipped("The forum has no member of the staff who isn't an administrator");
         }
 
+        return (int)$userId;
+    }
+
+
+    // a plain registered user other than the tester: no author of the articles here, no staff
+    private function findRegisteredUserWhoIsNoAuthor() : int
+    {
+        $userId =
+            $this->getConnection()->fetchOne("
+                SELECT users.user_id FROM " . $this->forumTable('users') . " AS users
+                WHERE
+                    users.user_type = 0 AND users.user_id <> ? AND
+                    NOT EXISTS(
+                        SELECT 1 FROM " . $this->forumTable('user_group') . " AS user_group
+                        INNER JOIN " . $this->forumTable('groups') . " AS `groups` ON `groups`.group_id = user_group.group_id
+                        WHERE
+                            user_group.user_id = users.user_id AND
+                            `groups`.group_name IN('ADMINISTRATORS', 'TLI-Staff', 'GLOBAL_MODERATORS')
+                    )
+                ORDER BY users.user_id LIMIT 1
+            ", [User::ID_TESTER]);
+
+        $this->assertNotFalse($userId, "The forum has no registered user other than the tester");
         return (int)$userId;
     }
 

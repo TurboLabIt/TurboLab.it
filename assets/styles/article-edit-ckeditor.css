@@ -10,6 +10,23 @@
     padding: 6px 10px;
 }
 
+.ck.ck-dropdown.tli-ai-badge-dropdown .ck-dropdown__panel {
+    width: max-content;
+}
+
+.ck.ck-dropdown.tli-ai-badge-dropdown .ck-dropdown__panel .ck-button {
+    display: flex;
+    align-items: center;
+}
+
+.ck.ck-dropdown.tli-ai-badge-dropdown .ck-list-item-button__check-holder {
+    flex-shrink: 0;
+}
+
+.ck.ck-dropdown.tli-ai-badge-dropdown .ck-dropdown__panel .ck-button__label {
+    white-space: normal;
+}
+
 span.html-object-embed.ck-widget {
     width: 100%;
 }

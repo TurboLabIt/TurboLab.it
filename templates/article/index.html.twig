@@ -59,6 +59,8 @@
                     data-save-url="{{ path('app_editor_article_update', {articleId: Article.id}) }}"
                     data-set-publishing-status-url="{{ path('app_editor_article_set-publishing-status', {articleId: Article.id}) }}"
                     data-advise-url="{{ path('app_editor_article_advise', {articleId: Article.id}) }}"
+                    {% if Article.isEditable %}data-ai-badge="{{ Article.hasAiBadge ? 1 : 0 }}"
+                    data-set-ai-badge-url="{{ path('app_editor_article_set-ai-badge', {articleId: Article.id}) }}"{% endif %}
                     {% if Sentinel.canDelete %}data-delete-url="{{ path('app_editor_article_delete', {articleId: Article.id}) }}"{% endif %}>
 
                     <div class="post-layout-top-content post-layout-top-content-3 tli-article-main-content">
@@ -105,7 +107,9 @@
                         {% endif %}
 
 
-                        {% include 'article/badges.html.twig' %}
+                        <div id="tli-article-badges">
+                            {% include 'article/badges.html.twig' %}
+                        </div>
 
                         <div id="tli-downloadable-files" class="container">
                             {% include 'article/files.html.twig' %}

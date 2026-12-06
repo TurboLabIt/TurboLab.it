@@ -123,6 +123,41 @@ class ArticleEditorController extends ArticleEditBaseController
     }
 
 
+    // the "Uso AI" menu (ai-badge.js): 1 gives the article the AI badge, 0 takes it away
+    #[Route('/ajax/editor/article/{articleId<[1-9]+[0-9]*>}/set-ai-badge', name: 'app_editor_article_set-ai-badge', methods: ['POST'])]
+    public function setAiBadge(int $articleId) : JsonResponse|Response
+    {
+        try {
+            $this->loadArticleEditor($articleId);
+
+            // the menu sends one of its two values: anything else is a hand-made request, the client's mistake
+            $aiBadge = match( $this->request->request->get('aiBadge') ) {
+                '1'     => true,
+                '0'     => false,
+                default => throw new BadRequestHttpException('Valore di "Uso AI" non valido.')
+            };
+
+            $choice = $aiBadge ? 'sì' : 'no';
+
+            if( $this->articleEditor->hasAiBadge() === $aiBadge ) {
+                return $this->jsonOKResponse("Uso AI era già \"$choice\". Nessuna modifica necessaria");
+            }
+
+            $this->articleEditor
+                ->setAiBadge($aiBadge, $this->sentinel->getCurrentUserAsAuthor())
+                ->save();
+
+            return
+                $this
+                    ->clearCachedArticle()
+                    ->jsonOKResponse(
+                        "Uso AI: \"$choice\". " . ($aiBadge ? "Badge AI aggiunto all'articolo" : "Badge AI rimosso dall'articolo")
+                    );
+
+        } catch(Exception|Error $ex) { return $this->textErrorResponse($ex); }
+    }
+
+
     #[Route('/ajax/editor/article/{articleId<[1-9]+[0-9]*>}/set-publishing-status', name: 'app_editor_article_set-publishing-status', methods: ['POST'])]
     public function setPublishingStatus(int $articleId, ArticlePlanner $articlePlanner) : JsonResponse|Response
     {

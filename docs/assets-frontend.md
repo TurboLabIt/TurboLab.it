@@ -103,6 +103,15 @@ Agli amministratori, nella *strip* sotto il titolo di un articolo pubblicato, la
 - ⚠️ Il `display: inline-flex` del form sta in article-edit.css, non nella classe `d-inline-flex`: le utility di Bootstrap sono `!important` come `[hidden] { display: none !important }` del suo reboot, e venendo dopo vincono, quindi il form chiuso resterebbe visibile.
 
 
+### Menu "Uso AI" dell'editor: le scelte vanno a capo sui telefoni
+
+Le due scelte del menu ([assets/js/ckeditor-plugins/ai-badge.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/ckeditor-plugins/ai-badge.js)) sono lunghe una sessantina di caratteri. CKEditor limita il pannello di un menu al 75% della finestra (`max-width: 75vw`) e il suo reset (`.ck-reset_all`) mette `white-space: nowrap` a tutta la sua interfaccia: su un telefono da 390 px le scelte uscivano dal pannello, "testo" restava tagliato al bordo dello schermo e la pagina diventava larga 426 px. Le regole su `.tli-ai-badge-dropdown` in [assets/styles/article-edit-ckeditor.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/article-edit-ckeditor.css) valgono solo per quel menu:
+
+- il pannello è largo quanto il testo (`width: max-content`), sempre entro il 75%: senza, un pannello in posizione assoluta si misura sul pulsante che lo apre, e su un telefono restava di 197 px;
+- le etichette vanno a capo, e solo dove non c'è posto: su desktop restano su una riga;
+- i pulsanti tornano `flex` (la regola comune a tutti i menu li fa `block`, e la seconda riga finirebbe sotto la spunta), e la casella della spunta non si restringe: vuota, si azzerava, e le due scelte non erano più allineate.
+
+
 ### Logo: 360 px, sui telefoni stretti si restringe in proporzione
 
 Il logo dell'intestazione e quello del footer (`.logo img`, `.footer-logo img` in [assets/styles/app.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/app.css)) sono larghi 360 px e alti 62, con `all: revert`: toglie la regola del tema `img { max-width: 100% }`, che con l'altezza fissa schiacciava il logo quando la colonna era più stretta (con lo zoom del browser). Sotto i 576 px, però, la colonna è larga quanto lo schermo meno 24 px, e su un telefono più stretto di 384 px il logo ne usciva: a 360 px, una larghezza comune su Android, ogni pagina del sito era larga 373 px e scorreva di lato.

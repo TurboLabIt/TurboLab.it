@@ -405,6 +405,8 @@ class ArticleEditor extends Article
                 ->setUser($authorEntity)
         );
 
+        $this->arrBadges = null;
+
         return $this;
     }
 
@@ -425,7 +427,17 @@ class ArticleEditor extends Article
 
         $this->entity->removeBadge($junction);
 
+        $this->arrBadges = null;
+
         return $this;
+    }
+
+
+    // the editor's "Uso AI" menu: $user is who set it, stored with the link
+    public function setAiBadge(bool $aiBadge, User $user) : static
+    {
+        $badge = $this->factory->createBadge()->load(Badge::ID_AI);
+        return $aiBadge ? $this->addBadge($badge, $user) : $this->removeBadge($badge);
     }
     //</editor-fold>
 

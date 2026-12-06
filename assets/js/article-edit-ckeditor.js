@@ -49,6 +49,7 @@ import TliLinkArticle from "./ckeditor-plugins/link-article";
 import TliLinkFile from "./ckeditor-plugins/link-file";
 import TliWatermark from "./ckeditor-plugins/watermark";
 import TliFormatPlugin from "./ckeditor-plugins/format";
+import TliAiBadgePlugin from "./ckeditor-plugins/ai-badge";
 import TliDataUriUpload from "./ckeditor-plugins/data-uri-upload";
 import TliTablePasteGuard from "./ckeditor-plugins/table-paste-guard";
 import TliAdvisePlugin from "./ckeditor-plugins/advise";
@@ -89,7 +90,7 @@ const editorConfig = {
             ...(ALLOW_EXTENDED_HTML ? ['insertTable'] : []), '|',
             'undo', 'redo', '|',
             'findAndReplace', /*'fullscreen'*/ '|',
-            'tliFormat', '|',
+            'tliFormat', 'tliAiBadge', '|',
             'tliAdvise', 'tliPublishingStatus'
         ],
         shouldNotGroupWhenFull: true
@@ -128,6 +129,7 @@ const editorConfig = {
         TliLinkFile,
         TliWatermark,
         TliFormatPlugin,
+        TliAiBadgePlugin,
         TliDataUriUpload,
         TliAdvisePlugin,
         TliCodicePlugin

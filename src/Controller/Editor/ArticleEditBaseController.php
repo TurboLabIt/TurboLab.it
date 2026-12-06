@@ -110,6 +110,8 @@ abstract class ArticleEditBaseController extends BaseController
             "files"         => $this->twig->render('article/files.html.twig', $arrData),
             "tags"          => $this->twig->render('article/tags.html.twig',$arrData),
             "bios"          => $this->twig->render('article/authors-bio.html.twig', $arrData),
+            // the AI badge follows the "Uso AI" menu, the others the tags
+            "badges"        => $this->twig->render('article/badges.html.twig', $arrData),
         ]);
     }
 
