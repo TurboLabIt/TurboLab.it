@@ -1,10 +1,14 @@
 <?php
 namespace App\Tests\Smoke;
 
+use App\Service\Cms\Article;
+use App\Service\Cms\Tag;
 use App\Tests\BaseT;
 use DateTimeImmutable;
 use DOMDocument;
 use DOMXPath;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
 use Symfony\Component\HttpFoundation\Request;
 
 use function Symfony\Component\Clock\now;
@@ -16,6 +20,9 @@ use function Symfony\Component\Clock\now;
  */
 class SeoNewsTest extends BaseT
 {
+    use ClockSensitiveTrait;
+
+
     protected function extractStructuredData(string $html) : ?array
     {
         if( !preg_match('#<script type="application/ld\+json">(.*?)</script>#s', $html, $arrMatches) ) {
@@ -72,8 +79,42 @@ class SeoNewsTest extends BaseT
     }
 
 
-    public function testNewsSitemap() : void
+    public function testNewsSitemapListsAnArticleJustOut() : void
     {
+        $article    = static::getArticle(Article::ID_ABOUT_US);
+        $arrSitemap = $this->fetchNewsSitemap( $article->getPublishedAt()->modify('+1 hour') );
+
+        $this->assertArrayHasKey($article->getUrl(), $arrSitemap, 'Published an hour ago, not in the news sitemap');
+        $this->assertSame($article->getTitle(), $arrSitemap[ $article->getUrl() ]['title']);
+        $this->assertEquals($article->getPublishedAt(), $arrSitemap[ $article->getUrl() ]['publishedAt']);
+    }
+
+
+    public static function notNewsProvider() : iterable
+    {
+        yield 'newsletter'          => [Tag::ID_NEWSLETTER_TLI];
+        yield 'sponsored article'   => [Tag::ID_SPONSOR];
+    }
+
+
+    #[DataProvider('notNewsProvider')]
+    public function testNewsSitemapLeavesOutWhatIsNotNews(int $tagId) : void
+    {
+        $article    = static::getArticleCollection()->loadByTag( static::getTag($tagId) )->first();
+        $arrSitemap = $this->fetchNewsSitemap( $article->getPublishedAt()->modify('+1 hour') );
+
+        $this->assertArrayNotHasKey($article->getUrl(), $arrSitemap);
+    }
+
+
+    /**
+     * What the news sitemap lists at a given time, by URL. Never at the real time: the sitemap is rightly empty whenever
+     * nothing came out in the last two days (a quiet weekend, an old copy of the database), and an empty one passes any check
+     */
+    protected function fetchNewsSitemap(DateTimeImmutable $at) : array
+    {
+        static::mockTime($at);
+
         $xml = $this->fetchHtml('/sitemap/news.xml', Request::METHOD_GET, false);
         $this->assertResponseHeaderSame('content-type', 'application/xml');
 
@@ -86,19 +127,27 @@ class SeoNewsTest extends BaseT
 
         $this->assertSame('urlset', $doc->documentElement->localName);
 
-        // Google News ignores anything older than two days: the sitemap must not list it
-        $oldestAllowed = now('-2 days -5 minutes');
+        $arrSitemap = [];
         foreach($xpath->query('//s:url') as $urlNode) {
 
-            $this->assertNotEmpty($xpath->evaluate('string(s:loc)', $urlNode));
+            $url = $xpath->evaluate('string(s:loc)', $urlNode);
+            $this->assertNotEmpty($url);
             $this->assertSame('TurboLab.it', $xpath->evaluate('string(news:news/news:publication/news:name)', $urlNode));
             $this->assertSame('it', $xpath->evaluate('string(news:news/news:publication/news:language)', $urlNode));
-            $this->assertNotEmpty($xpath->evaluate('string(news:news/news:title)', $urlNode));
 
+            $title = $xpath->evaluate('string(news:news/news:title)', $urlNode);
+            $this->assertNotEmpty($title);
+            $this->assertNoEntities($title);
+
+            // Google News ignores anything older than two days: the sitemap must not list it
             $publishedAt = new DateTimeImmutable( $xpath->evaluate('string(news:news/news:publication_date)', $urlNode) );
-            $this->assertGreaterThanOrEqual($oldestAllowed, $publishedAt);
+            $this->assertGreaterThanOrEqual(now('-2 days'), $publishedAt);
             $this->assertLessThanOrEqual(now(), $publishedAt);
+
+            $arrSitemap[$url] = ['title' => $title, 'publishedAt' => $publishedAt];
         }
+
+        return $arrSitemap;
     }
 
 
