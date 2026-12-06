@@ -63,8 +63,10 @@ pits each cause against its rivals. Each finding gets a verdict: confirmed, corr
    settle it. If a lens came back empty, say so: that angle wasn't covered.
 2. **Recorded decisions win over findings.** CLAUDE.md and the memory notes record what Zane decided and asked not to
    reopen: no campaign tags on links, the "(aggiornato: …)" title suffix, the weekly newsletter, the ad placements, no
-   SRI on the CDN tag, the accepted residues. A proposal that contradicts one goes under "Already decided", with the
-   decision it meets, not among the actions.
+   SRI on the CDN tag, a published article indexed at once whatever its date (the date only staggers the homepage and
+   social), the accepted residues. A proposal that contradicts one goes under "Already decided", with the decision it
+   meets, not among the actions. A risk he chose to keep for now goes under "Accepted risks" instead, measured again
+   with this run's data: the report reminds him of it every time, and the run never closes it on its own.
 3. **The previous report**, if the context names one: what moved since, which of its actions were done (git log, the
    live site) and what they did.
 4. **Write it** in the conversation's language (Zane writes in Italian), with these parts:
@@ -73,6 +75,7 @@ pits each cause against its rivals. Each finding gets a verdict: confirmed, corr
      before and the year before, with the reliable periods only.
    - *Problems*, ranked by what they cost: evidence, cause and how sure, the skeptics' verdict.
    - *Actions*, ranked by gain for effort: who (code, editorial, Zane), effort, expected effect, how to measure it.
+   - *Accepted risks*: each with what it costs today, what it would cost if Google acted, and the signal to watch.
    - *Already decided*, *to check next time*, *not covered*.
 5. **Save it** as `.claude/seo-reports/<YYYY-MM-DD>.md`, with the workflow's raw result as `<YYYY-MM-DD>.json` beside
    it: the next run compares against them. The folder is local (`.gitignore` keeps `.claude/` out, but for the skills

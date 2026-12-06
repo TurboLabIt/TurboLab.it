@@ -101,9 +101,12 @@ where, and why?
 - On the live site, the 5 newest news (the news sitemap lists the last two days; otherwise the feed at /feed): the
   NewsArticle JSON-LD and its fields, max-image-preview:large, the og:image size (at least 1200 px wide), the title
   against Google's Discover guidance (no clickbait, no withheld information), how soon a news reaches the news sitemap.
-- Scheduled articles: one published with a future date is already live; crawl.py and google.php inspect show whether
-  Google indexed it before its date, with no structured data. Measure how often it happens and what it does to a news's
-  freshness.
+- Scheduled articles: one published with a future date is live and indexable at once, by the site's rule (the date
+  only staggers the homepage and social: CLAUDE.md, *When it goes out*): being indexed before its date is intended, never
+  a finding, and noindex until the date is never an action. What Google gets in that window is the question: the
+  visible date (a future one goes against Google's byline-date guidance), the structured data (none until the date),
+  the date the JSON-LD carries afterwards. crawl.py and google.php inspect show it; measure how many articles are live
+  with a future date, for how long, and whether Google showed them before it.
 - google.php sitemaps: the news sitemap's state in Search Console.`,
   },
   {
