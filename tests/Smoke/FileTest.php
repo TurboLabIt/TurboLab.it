@@ -1,11 +1,16 @@
 <?php
 namespace App\Tests\Smoke;
 
+use App\Enum\ImageBuildFormat;
+use App\Enum\ImageSize;
+use App\Service\Cms\Image;
 use App\Tests\BaseT;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
+use ReflectionMethod;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 
 class FileTest extends BaseT
@@ -61,6 +66,19 @@ class FileTest extends BaseT
         $this->assertNotEmpty($file);
         $this->assertResponseHeaderSame('content-type', $contentType);
         $this->assertResponseHeaderSame('content-disposition', $disposition);
+        $this->assertResponseHeaderSame('x-robots-tag', 'noindex');
+    }
+
+
+    public function testExternalFile() : void
+    {
+        // 👀 https://turbolab.it/scarica/18
+        $file = static::getFile();
+        $this->assertFalse( $file->isLocal() );
+
+        $this->browse( $file->getUrl() );
+        $this->assertResponseRedirects($file->getExternalDownloadUrl(), Response::HTTP_FOUND);
+        $this->assertResponseHeaderSame('x-robots-tag', 'noindex');
     }
 
 
@@ -68,18 +86,47 @@ class FileTest extends BaseT
     public function testAccentedNameThroughNginx() : void
     {
         $url = static::getFile(self::ID_ACCENTED_NAME)->getUrl();
+        $arrHeaders = $this->getHeadersThroughNginx($url);
 
-        $response =
+        $this->assertArrayHasKey('x-tli-xsent', $arrHeaders, "Not served through X-Sendfile: $url");
+        $this->assertSame([self::ACCENTED_NAME_DISPOSITION], $arrHeaders['content-disposition'], "Failing URL: $url");
+    }
+
+
+    // X-Accel-Redirect drops the app's X-Robots-Tag, and the X-Sendfile location sends it again: a Download keeps its
+    // noindex, an image built and sent the same way gets none (Google Images)
+    public function testXSendfileKeepsTheNoindexOfDownloadsOnly() : void
+    {
+        $url = static::getFile(self::ID_ACCENTED_NAME)->getUrl();
+        $arrHeaders = $this->getHeadersThroughNginx($url);
+        $this->assertArrayHasKey('x-tli-xsent', $arrHeaders, "Not served through X-Sendfile: $url");
+        $this->assertSame(['noindex'], $arrHeaders['x-robots-tag'] ?? [], "Failing URL: $url");
+
+        // a build no other test asks for, removed first: from the cache, nginx would serve it on its own
+        $image = static::getFactory()->createImage()->load(Image::ID_DEFAULT_SPOTLIGHT);
+        $builtFilePath =
+            new ReflectionMethod(Image::class, 'getBuiltFilePath')
+                ->invoke($image, ImageSize::MIN, false, ImageBuildFormat::PNG);
+
+        if( file_exists($builtFilePath) ) {
+            unlink($builtFilePath);
+        }
+
+        $url = $image->getMetaUrl(ImageSize::MIN);
+        $arrHeaders = $this->getHeadersThroughNginx($url);
+        $this->assertArrayHasKey('x-tli-xsent', $arrHeaders, "Not built and sent through X-Sendfile: $url");
+        $this->assertArrayNotHasKey('x-robots-tag', $arrHeaders, "Failing URL: $url");
+    }
+
+
+    protected function getHeadersThroughNginx(string $url) : array
+    {
+        return
             HttpClient::create([
                 'max_redirects' => 0,
                 'verify_peer'   => false,
                 'verify_host'   => false
-            ])->request('GET', $url);
-
-        $arrHeaders = $response->getHeaders();
-
-        $this->assertArrayHasKey('x-tli-xsent', $arrHeaders, "Not served through X-Sendfile: $url");
-        $this->assertSame([self::ACCENTED_NAME_DISPOSITION], $arrHeaders['content-disposition'], "Failing URL: $url");
+            ])->request('GET', $url)->getHeaders();
     }
 
 

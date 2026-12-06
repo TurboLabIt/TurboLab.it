@@ -25,12 +25,16 @@ class FileController extends BaseController
         $user = $this->getCurrentUserAsAuthor();
         $visit->visit($file, $user);
 
-        if( $file->isLocal() ) {
-            return $this->xSendFile($file);
-        }
+        $response =
+            $file->isLocal()
+                ? $this->xSendFile($file)
+                : $this->redirect($file->getExternalDownloadUrl(), Response::HTTP_FOUND);
 
-        $url = $file->getExternalDownloadUrl();
-        return $this->redirect($url, Response::HTTP_FOUND);
+        // out of the search results: readers reach a Download from its articles. Google reads this only if robots.txt
+        // lets it in (blocked, a Download it knew stayed in its results without a description). Through X-Sendfile,
+        // nginx keeps only a few of these headers: config/custom/nginx.conf sends this one again
+        $response->headers->set('X-Robots-Tag', 'noindex');
+        return $response;
     }
 
 
