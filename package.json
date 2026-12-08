@@ -5,7 +5,7 @@
         "@popperjs/core": "^2.11.8",
         "bootstrap": "^5.3.9",
         "chart.js": ">=4.6.2",
-        "ckeditor5": ">=49.1.0",
+        "ckeditor5": ">=49.2.0",
         "highlight.js": "11.12.0",
         "jquery-is-in-viewport": ">=1.0.5",
         "js-cookie": ">=3.0.8",
@@ -14,8 +14,8 @@
         "spark-md5": "3.0.2"
     },
     "devDependencies": {
-        "@babel/core": ">=8.1.4",
-        "@babel/preset-env": ">=8.1.4",
+        "@babel/core": ">=8.1.5",
+        "@babel/preset-env": ">=8.1.5",
         "@symfony/webpack-encore": ">=7.2.1",
         "bootstrap-icons": "1.13.2",
         "file-loader": ">=6.2.0",
