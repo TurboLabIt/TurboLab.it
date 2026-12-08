@@ -8,3 +8,10 @@
 - [ ] prendere [link SSH da qui](https://github.com/TurboLabIt/TurboLab.it) quando richiesto per la clonazione
 - [ ] clonare in `/var/www/turbolab.it`
 - [ ] eseguire il primo deploy: `clear && bash scripts/deploy.sh`
+
+
+## Bloccare un indirizzo IP - zzfirewall
+
+Il firewall dei server è [zzfirewall](https://github.com/TurboLabIt/zzfirewall), configurato da [config/custom/zzfirewall.conf](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/zzfirewall.conf). Gli indirizzi da bloccare stanno in un altro repository, il suo: [lists/blacklist.txt](https://github.com/TurboLabIt/zzfirewall/blob/main/lists/blacklist.txt). Ogni server scarica la lista tutti i giorni alle 12:50, oppure subito con `sudo zzfirewall`.
+
+⚠️ Chi viene bloccato per errore non riesce più ad aprire nessuno dei siti, senza vedere alcun messaggio. Per questo se ne occupa Claude Code, con la skill [.claude/skills/zzfirewall-block-ip](https://github.com/TurboLabIt/TurboLab.it/tree/main/.claude/skills/zzfirewall-block-ip): `/zzfirewall-block-ip 1.2.3.4` verifica che dietro l'indirizzo non ci siano lettori, utenti del forum o crawler fidati (Googlebot, Bing, Facebook...), poi aggiorna la lista con commit e push.
