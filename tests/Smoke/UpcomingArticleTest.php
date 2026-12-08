@@ -19,9 +19,9 @@ use function Symfony\Component\Clock\now;
 
 /**
  * An article published with a date still ahead is live and indexable at once: the date only staggers what goes out on
- * the homepage and on social. Who can't edit the article never sees that date (Google's byline-date guidance: no
+ * the homepage and on social. Who can't edit the article doesn't see that date (Google's byline-date guidance: no
  * future dates): not in the meta strip, not in the structured data, not in its author's page, which lists it before its
- * date. Its author and the staff do see it on the page. The calendar's events know no user: it waits for its date there.
+ * date. Its author and the staff do see it on the page. The calendar is the exception: it shows it to everyone.
  *
  * The article is the tester's, published 20 days ahead, created for each test and deleted after it: the lists of the
  * latest articles leave it out, and the years the planner's and Christmas's tests set their clocks in are far from it.
@@ -99,11 +99,34 @@ class UpcomingArticleTest extends BaseT
         $html = $this->fetchHtml( static::getUser(User::ID_TESTER)->getUrl(), Request::METHOD_GET, false );
         $this->assertStringContainsString($this->article->getTitle(), $html);
         $this->assertStringNotContainsString($this->publishedAt->format('d/m/Y'), $html);
+    }
 
-        // the calendar's events know no user: they leave it out until its date, as the other lists do
-        $this->assertFalse($this->isInTheCalendar($this->article), "The calendar shows a date still ahead");
-        // ...while they show what is out
-        $this->assertTrue($this->isInTheCalendar( static::getArticle() ), "The calendar shows nothing at all");
+
+    public function testTheCalendarShowsItToEveryone() : void
+    {
+        // a visitor here, but the events know no user: the same for whoever is logged in
+        $event = $this->findInTheCalendar($this->article);
+        $this->assertNotNull($event, "The calendar leaves out a published article until its date");
+        $this->assertSame($this->article->getTitle(), $event['title']);
+        $this->assertSame($this->publishedAt->format('Y-m-d H:i'), $event['start']);
+
+        // the page shows the days before its data-max-date only
+        $calendar = static::$client->request(Request::METHOD_GET, '/calendario')->filter('#calendar');
+        $this->assertGreaterThan($this->publishedAt->format('Y-m-d'), $calendar->attr('data-max-date'));
+
+        // what is already out is there too
+        $this->assertNotNull( $this->findInTheCalendar( static::getArticle() ) );
+    }
+
+
+    public function testTheCalendarShowsOnlyWhatIsPublished() : void
+    {
+        static::getFactory()->createArticleEditor()
+            ->load( $this->article->getId() )
+            ->setPublishingStatus(PublishingStatus::READY_FOR_REVIEW)
+            ->save();
+
+        $this->assertNull($this->findInTheCalendar($this->article), "The calendar shows an article not published yet");
     }
 
 
@@ -142,8 +165,8 @@ class UpcomingArticleTest extends BaseT
     }
 
 
-    // the calendar's events around an article's date, as the calendar's page asks for them
-    private function isInTheCalendar(Article $article) : bool
+    // the article's event, among the ones around its date, as the calendar's page asks for them
+    private function findInTheCalendar(Article $article) : ?array
     {
         static::$client->request(Request::METHOD_GET, '/calendario/eventi', [
             'start' => $article->getPublishedAt()->modify('-1 day')->format('Y-m-d'),
@@ -152,9 +175,9 @@ class UpcomingArticleTest extends BaseT
         $this->assertSame(Response::HTTP_OK, static::$client->getResponse()->getStatusCode());
 
         $arrEvents = json_decode((string)static::$client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
-        $arrPaths  = array_map(fn(array $event) => parse_url($event['url'], PHP_URL_PATH), $arrEvents);
+        $path      = parse_url($article->getUrl(), PHP_URL_PATH);
 
-        return in_array(parse_url($article->getUrl(), PHP_URL_PATH), $arrPaths, true);
+        return array_find($arrEvents, fn(array $event) => parse_url($event['url'], PHP_URL_PATH) === $path);
     }
 
 

@@ -66,7 +66,7 @@ default: `publishedAt <= CURRENT_TIMESTAMP()`). Le eccezioni passano `false` esp
 | Newsletter | assente: prende la settimana prima dell'invio, fino ad adesso (`findLatestForNewsletter()`) |
 | `datePublished` nei dati strutturati (JSON-LD) e `article:published_time` | assenti: il JSON-LD c'è da subito, senza la data ([Article::getStructuredData()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Article.php), con `isUpcoming()`), e `dateModified` è l'ultima modifica; [templates/article/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/index.html.twig) stampa `article:published_time` solo dalla data |
 | Pagina dell'autore | presente (`findByAuthor()`), con la data dell'ultima modifica al posto di quella futura |
-| Calendario | assente (`getByPublishedDateInterval()`): i suoi eventi non riconoscono l'utente (`AUTH_IGNORED_ROUTES`), quindi non potrebbero mostrarlo ai soli membri del team/staff |
+| [Calendario](https://turbolab.it/calendario) | presente, con la sua data, per chiunque (`getByPublishedDateInterval()`) |
 | Sitemap notturna | presente (`findAllPublished()`), con `lastmod` uguale all'ultima modifica, mai una data futura |
 
 
@@ -94,7 +94,8 @@ lunga).
 📚 Le [linee guida di Google sulle date](https://developers.google.com/search/docs/appearance/publication-dates)
 chiedono di non indicare date future e di tenere uguali la data visibile e quella dei dati strutturati.
 
-La regola: **chi non è loggato non deve vedere una data di pubblicazione futura.**
+La regola: **chi non è loggato non deve vedere una data di pubblicazione futura.** Fa eccezione il
+[calendario](https://turbolab.it/calendario), dove chiunque vede tutti gli articoli pubblicati, compresi quelli futuri.
 
 Chi non può modificare l'articolo, quindi anche chi non è loggato, vede `Pubblicato` senza data finché la data è
 nel futuro: [templates/article/publishing-status.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/publishing-status.html.twig)

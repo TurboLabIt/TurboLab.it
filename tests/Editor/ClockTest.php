@@ -82,6 +82,12 @@ class ClockTest extends BaseT
         $article        = static::getArticle();
         $publishedAt    = $article->getPublishedAt();
 
+        static::mockTime( $publishedAt->modify('-1 hour') );
+        $this->assertNull(
+            static::getArticleCollection()->loadForNewsSitemap()->get( $article->getId() ),
+            "Not out yet, in the news sitemap"
+        );
+
         static::mockTime( $publishedAt->modify('+1 hour') );
         $this->assertNotNull(
             static::getArticleCollection()->loadForNewsSitemap()->get( $article->getId() ),

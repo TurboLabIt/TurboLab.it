@@ -139,7 +139,8 @@ class Article extends BaseCmsService
 
     /**
      * Published with a date still ahead: the article is live and indexable already, the date only staggers the
-     * homepage and social. Who can't edit the article never sees that date, and the structured data leave it out
+     * homepage and social. Who can't edit the article sees that date in the calendar only, and the structured data
+     * leave it out
      */
     public function isUpcoming() : bool { return $this->isPublished() && $this->getPublishedAt() > now(); }
 

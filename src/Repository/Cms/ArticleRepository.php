@@ -734,14 +734,13 @@ class ArticleRepository extends BaseRepository
 
 
     /**
-     * What came out between two dates: the calendar's events and the news sitemap. Never an article whose date is still
-     * ahead, as in the other lists: the date only staggers the homepage and social, and the calendar's events know no
-     * user (AUTH_IGNORED_ROUTES), so they can't show it to the staff alone
+     * The published articles between two dates, the ones still ahead included: the calendar shows them all to everyone.
+     * The news sitemap uses it too, but asks up to now: it never gets an article before its date
      */
     public function getByPublishedDateInterval(DateTimeImmutable $startDate, DateTimeImmutable $endDate) : array
     {
         return
-            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED)
+            $this->getQueryBuilderCompleteWherePublishingStatus(PublishingStatus::PUBLISHED, false)
                 ->andWhere('t.publishedAt >= :lowLimit')
                     ->setParameter('lowLimit', $startDate)
                 ->andWhere('t.publishedAt < :highLimit')
