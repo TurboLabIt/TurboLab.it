@@ -49,6 +49,14 @@ i[class*="fa-"] {
     }
 }
 
+/* CLS guard: below 992px (stellarnav's breakpoint in main.js) the script turns the menu into the toggle: until it
+   runs, keep the menu hidden, as stellarnav.css does only up to 768px, or it shows whole and then collapses */
+@media (max-width: 991.98px) {
+    .stellarnav:not(.mobile):not(.desktop) > ul {
+        display: none;
+    }
+}
+
 /* CLS guard: the menu's links get these sizes from stellarnav's .light and .desktop, which its script adds after
    the first paint: before, they were narrower and wider-padded, and the items moved, one into the next row */
 .stellarnav > ul > li > a {

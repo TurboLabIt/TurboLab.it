@@ -18,7 +18,9 @@ use Symfony\Component\HttpFoundation\Response;
  *   wide as DejaVu Sans. app.css gives the links those sizes from the start.
  *
  * The menubar also reserves the desktop menu's height before it's built (app.css: one row, two where it wraps, between
- * 992 and 1399 px): a row is its links' padding and line-height, the same with any font.
+ * 992 and 1399 px): a row is its links' padding and line-height, the same with any font. Below 992 px the script turns
+ * the menu into a toggle, and stellarnav.css hides the menu until then only up to 768 px: on portrait tablets (769-991)
+ * the whole menu showed and then collapsed, CLS ~0.05 (found on 2026-12-11). app.css hides it there too.
  *
  * What a browser does with them, CLS 0 from 320 to 1920 px, only a browser can tell: the tli-browser-test skill.
  */
@@ -77,6 +79,14 @@ class LayoutShiftGuardTest extends BaseT
         $this->assertContains($row, $arrReserved, "The menubar must reserve one row of the desktop menu, $row px ($url)");
         $this->assertContains(2 * $row, $arrReserved,
             "The menubar must reserve two rows of the desktop menu, " . 2 * $row . " px, where it wraps ($url)");
+
+        $hideUntilScript =
+            '/@media\s*\(\s*max-width\s*:\s*991\.98px\s*\)\s*\{\s*' .
+            preg_quote('.stellarnav:not(.mobile):not(.desktop) > ul', '/') . '\s*\{\s*display\s*:\s*none\s*;?\s*\}/';
+
+        $this->assertSame(1, preg_match($hideUntilScript, $css),
+            "Below 992 px, where stellarnav's script (breakpoint 991 in main.js) turns the menu into its toggle, " .
+            "the menu must stay hidden until the script runs, or it shows whole and then collapses ($url)");
     }
 
 
