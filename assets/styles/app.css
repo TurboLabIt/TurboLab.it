@@ -30,15 +30,22 @@ i[class*="fa-"] {
 }
 
 /* CLS guard: reserve the menubar's final height. The bar is built after first
-   paint (stellarnav mobile toggle = 54px; the desktop menu occupies 2 rows
-   while the container is <1400px wide — ~118px with the system font stack) */
+   paint (stellarnav mobile toggle = 54px; a row of the desktop menu = 40px with
+   any font, from its links' padding and line-height below; 2 rows while the
+   container is <1400px wide) */
 .header-menubar {
     min-height: 54px;
 }
 
+@media (min-width: 992px) {
+    .header-menubar {
+        min-height: 40px;
+    }
+}
+
 @media (min-width: 992px) and (max-width: 1399.98px) {
     .header-menubar {
-        min-height: 118px;
+        min-height: 80px;
     }
 }
 
@@ -49,6 +56,12 @@ i[class*="fa-"] {
 }
 
 @media (min-width: 992px) {
+    .stellarnav:not(.mobile) > ul > li > a {
+        padding-top: 10px;
+        padding-bottom: 10px;
+        line-height: 20px;
+    }
+
     .stellarnav:not(.mobile) > ul > li.has-sub > a {
         padding-right: 5px;
     }

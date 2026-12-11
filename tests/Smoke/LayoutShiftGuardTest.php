@@ -17,6 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
  *   wrapped into the next row: 0.03 between 992 and 1399 px with Arial's metrics, 0.5-0.7 from 1400 px with a font as
  *   wide as DejaVu Sans. app.css gives the links those sizes from the start.
  *
+ * The menubar also reserves the desktop menu's height before it's built (app.css: one row, two where it wraps, between
+ * 992 and 1399 px): a row is its links' padding and line-height, the same with any font.
+ *
  * What a browser does with them, CLS 0 from 320 to 1920 px, only a browser can tell: the tli-browser-test skill.
  */
 class LayoutShiftGuardTest extends BaseT
@@ -63,24 +66,49 @@ class LayoutShiftGuardTest extends BaseT
             $this->getDeclaration($css, '.stellarnav:not(.mobile) > ul > li.has-sub > a', 'padding-right'),
             "The menu's links with a dropdown must have from the first paint the padding stellarnav's .desktop gives them ($url)"
         );
+
+        $link = '.stellarnav:not(.mobile) > ul > li > a';
+        $row  = array_sum(array_map(
+            fn(string $property) => $this->getPixels($this->getDeclaration($css, $link, $property)),
+            ['padding-top', 'line-height', 'padding-bottom']
+        ));
+
+        $arrReserved = array_map($this->getPixels(...), $this->getDeclarations($css, '.header-menubar', 'min-height'));
+        $this->assertContains($row, $arrReserved, "The menubar must reserve one row of the desktop menu, $row px ($url)");
+        $this->assertContains(2 * $row, $arrReserved,
+            "The menubar must reserve two rows of the desktop menu, " . 2 * $row . " px, where it wraps ($url)");
     }
 
 
     // the value the last rule for exactly that selector gives the property, as the cascade would (same specificity)
     private function getDeclaration(string $css, string $selector, string $property) : string
     {
+        return array_last($this->getDeclarations($css, $selector, $property));
+    }
+
+
+    // the values every rule for exactly that selector gives the property, in source order, whatever its media query
+    private function getDeclarations(string $css, string $selector, string $property) : array
+    {
         preg_match_all('/(?:^|[{}]|\*\/)\s*' . preg_quote($selector, '/') . '\s*\{([^}]*)\}/', $css, $arrRules);
         $this->assertNotEmpty($arrRules[1], "The stylesheet has no rule for $selector");
 
-        $value = null;
+        $arrValues = [];
         foreach($arrRules[1] as $declarations) {
 
             if( preg_match('/(?:^|[;\s])' . preg_quote($property, '/') . '\s*:\s*([^;]+)/', $declarations, $arrDeclaration) ) {
-                $value = trim($arrDeclaration[1]);
+                $arrValues[] = trim($arrDeclaration[1]);
             }
         }
 
-        $this->assertNotNull($value, "No rule for $selector sets $property");
-        return $value;
+        $this->assertNotEmpty($arrValues, "No rule for $selector sets $property");
+        return $arrValues;
+    }
+
+
+    private function getPixels(string $value) : int
+    {
+        $this->assertMatchesRegularExpression('/^\d+px$/', $value, "$value: the guard needs a height in px");
+        return (int)$value;
     }
 }
