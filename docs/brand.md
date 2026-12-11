@@ -31,19 +31,6 @@ Questo indirizzo segue la stagione: dal 1° dicembre al 9 gennaio mostra il logo
 ````
 
 
-**SVG Tiny Portable/Secure (SVG Tiny-PS)**
-
-![Icona di TurboLab.it](https://turbolab.it/images/logo/icon.svg)
-
-````
-![Icona TurboLab.it](https://turbolab.it/images/logo/icon.svg)
-````
-
-````
-[img]https://turbolab.it/images/logo/icon.svg[/img]
-````
-
-
 ## Logo di stagione - images/logo/turbolab.it.png ➡ natalizio o di sempre
 
 `public/images/logo/turbolab.it.png` non è un file, ma un symlink fuori da git ([.gitignore](https://github.com/TurboLabIt/TurboLab.it/blob/main/.gitignore)) verso il logo della stagione:
