@@ -121,7 +121,7 @@ L'articolo pubblicato sul sito corrispondente a ogni newsletter richiede uno spo
 
 Tali immagini sono state generate manualmente tramite AI:
 
-Caricare questa immagine:  https://turbolab.it/images/logo/turbolab.it.png e aggiungere il seguente prompt:
+Caricare questa immagine: https://turbolab.it/images/logo/2013/turbolab.it-2013-finale-tiny.png (il logo di sempre: `turbolab.it.png` segue la stagione, e a dicembre è quello natalizio) e aggiungere il seguente prompt:
 
 > Genera l'immagine di un'ipotetica newsletter cartacea spedita dal sito "TurboLab.it". Come logo/titolo, usa l'immagine che ti allego.
 > Il tema della newsletter deve essere "Guide PC, Windows, Linux, Android e Bitcoin". Assicurati che siano presenti immagini di computer, laptop e tablet dall'aspetto moderno. Presta la MASSIMA ATTENZIONE a non distorcere i caratteri.

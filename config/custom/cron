@@ -56,5 +56,9 @@ LOG_PATH=/var/www/turbolab.it/var/log/cron_
 ## every year, from Dec 7th to Dec 31, at 23:58: Christmas article
 58 23 7-31 12 * root bash ${SCRIPT_DIR}cli.sh ChristmasArticleGenerator >> ${LOG_PATH}christmas-article-generator.log 2>&1
 
+## every year, on Dec 1st and Jan 10th, at midnight: the logo of the season, the Christmas one until Jan 9th (every build links it too)
+0 0 1 12 * root bash ${SCRIPT_DIR}logo-manager.sh >> ${LOG_PATH}logo-manager.sh.log 2>&1
+0 0 10 1 * root bash ${SCRIPT_DIR}logo-manager.sh >> ${LOG_PATH}logo-manager.sh.log 2>&1
+
 
 ## 👇 If the last entry is missing a newline, cron will consider the file broken and refuse to run it 👇

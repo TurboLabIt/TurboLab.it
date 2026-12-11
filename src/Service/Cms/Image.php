@@ -77,7 +77,9 @@ class Image extends BaseCmsService
     // the titles of uploaded images start as the file name: getTitle() drops the trailing extension(s), eg: "foto.jpg.png"
     const string REGEX_TITLE_FILE_EXTENSION = '/(\.(avif|webp|png|jpe?g|gif|svg))+$/i';
 
-    const string WATERMARK_FILEPATH     = 'images/logo/turbolab.it.png';
+    // the usual logo's own file, not images/logo/turbolab.it.png: that link follows the season (LogoManagerCommand), and
+    // the copies keep their watermark until the deploy empties their cache, long after the season
+    const string WATERMARK_FILEPATH     = 'images/logo/2013/turbolab.it-2013-finale-tiny.png';
     const int WATERMARK_WIDTH_PERCENT   = 25;
     const int WATERMARK_OPACITY         = 100;
     const int WATERMARK_MIN_SIZE        = 175;

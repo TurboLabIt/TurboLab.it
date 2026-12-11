@@ -15,6 +15,8 @@
 [img]https://turbolab.it/images/logo/turbolab.it.png[/img]
 ````
 
+Questo indirizzo segue la stagione: dal 1° dicembre al 9 gennaio mostra il logo natalizio, il resto dell'anno quello di sempre (vedi *Logo di stagione*, più sotto). Il logo di sempre, tutto l'anno, è a `https://turbolab.it/images/logo/2013/turbolab.it-2013-finale-tiny.png`
+
 
 ## Icona TurboLab.it
 
@@ -40,3 +42,29 @@
 ````
 [img]https://turbolab.it/images/logo/icon.svg[/img]
 ````
+
+
+## Logo di stagione - images/logo/turbolab.it.png ➡ natalizio o di sempre
+
+`public/images/logo/turbolab.it.png` non è un file, ma un symlink fuori da git ([.gitignore](https://github.com/TurboLabIt/TurboLab.it/blob/main/.gitignore)) verso il logo della stagione:
+
+- dal 10 gennaio al 30 novembre, compresi: quello di sempre, `2013/turbolab.it-2013-finale-tiny.png`
+- dal 1° dicembre al 9 gennaio: quello natalizio animato, `2013/turbolab.it-2013-base-natale-animated-tiny.png`
+
+Lo crea [Command/LogoManagerCommand](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/LogoManagerCommand.php), tramite [scripts/logo-manager.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/logo-manager.sh), che gira:
+
+1. via cron il 1° dicembre e il 10 gennaio, a mezzanotte ([config/custom/cron](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/cron))
+2. a ogni build ([scripts/build.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/build.sh)), quindi a ogni deploy e a ogni `zzcache`, tranne che in modalità `fast`, che salta la build
+
+Il nuovo symlink è creato a parte e poi rinominato sopra al vecchio, così nessuna richiesta trova il logo mancante. Con `--dry-run`, il comando dice quale logo collegherebbe oggi e non tocca nulla.
+
+L'indirizzo è quello dell'header e del footer del sito ([templates/base.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/base.html.twig)), del forum ([assets/styles/forum/logo.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/forum/logo.css)), delle e-mail, del feed RSS e dei dati strutturati degli articoli: cambiano tutti con la stagione.
+
+⚠️ Il watermark delle immagini no: [Service/Image::WATERMARK_FILEPATH](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Image.php) punta al file del logo di sempre. Le copie delle immagini tengono il watermark finché il deploy non ne svuota la cache, quindi uno natalizio resterebbe ben oltre la stagione.
+
+⚠️ Il logo natalizio è collegato anche se il file non esiste (il comando lo segnala, ma non fallisce): finché non c'è, il logo è un'immagine rotta ovunque, e falliscono i test che controllano le immagini delle pagine (`BaseT::internalImagesChecker()`).
+
+
+## 🔗 Vedi anche
+
+- [Gestione delle immagini caricate negli articoli](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/images-articles.md) — il watermark, e la cache delle copie che il deploy svuota
