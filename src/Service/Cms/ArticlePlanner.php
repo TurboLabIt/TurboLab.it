@@ -229,7 +229,9 @@ class ArticlePlanner
                 '04-25', '05-01', '06-02',
                 '08-15',
                 '11-01',
-                '12-08', '12-25', '12-26'
+                '12-08', '12-25', '12-26',
+                // not public holidays, but no articles on Christmas Eve and New Year's Eve either
+                '12-24', '12-31'
             ]);
     }
 

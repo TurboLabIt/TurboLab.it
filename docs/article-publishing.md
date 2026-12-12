@@ -79,9 +79,9 @@ quando lo stato cambia dal menu dell'editor:
 - **News**: distribuite nella giornata, weekend compresi. La prima alle 06:30 (o adesso), la seconda alle 08:05, poi
   un'ora e un quarto in più per ogni news già in coda quel giorno, mai oltre le 21:30 (poi il giorno dopo alle 06:30).
   Una news urgente esce adesso
-- **Gli altri formati** (guide comprese): un giorno lavorativo a testa, senza weekend né festività italiane. Oggi fino
-  alle 12:59, dalle 13:00 il primo giorno libero a mezzanotte. Lo stesso vale per una guida già uscita da anni e
-  ripubblicata dopo un aggiornamento
+- **Gli altri formati** (guide comprese): un giorno lavorativo a testa, senza weekend né festività italiane, e nemmeno
+  il 24 e il 31 dicembre. Oggi fino alle 12:59, dalle 13:00 il primo giorno libero a mezzanotte. Lo stesso vale per una
+  guida già uscita da anni e ripubblicata dopo un aggiornamento
 - **Gli amministratori** possono scegliere la data a mano, fuori da queste regole (il selettore nella barra dei metadati
   dell'articolo)
 

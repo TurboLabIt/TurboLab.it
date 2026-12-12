@@ -67,8 +67,8 @@ class ChristmasArticleGeneratorTest extends BaseT
         yield '2026, on Friday'                             => [2026, 'lunedì 28 dicembre'];
         yield '2027, on Saturday'                           => [2027, 'lunedì 27 dicembre'];
         yield '2028, on Monday'                             => [2028, 'mercoledì 27 dicembre'];
-        // out on Sunday the 23rd, the last day of its week
-        yield '2029, on Tuesday'                            => [2029, 'lunedì 24 dicembre'];
+        // out on Sunday the 23rd, the last day of its week: the next one starts with the 24th, the 25th and the 26th
+        yield '2029, on Tuesday'                            => [2029, 'giovedì 27 dicembre'];
     }
 
 
