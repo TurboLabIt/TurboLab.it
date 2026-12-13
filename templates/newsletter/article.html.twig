@@ -22,28 +22,32 @@
 {% endif %}
 
 
-<h2>Ultimo video</h2>
+<h2>Ultimi video</h2>
 
-{% if Videos is not empty %}
+{% if Videos is empty and Shorts is empty %}
+    <p>🎥 Questa settimana non sono stati pubblicati nuovi video.</p>
+{% endif %}
 
-    <p>{{ Videos|first.title }}</p>
-    <p><iframe src="//www.youtube-nocookie.com/embed/{{ Videos|first.id }}?rel=0" width="100%" height="360"></iframe></p>
+{% for Video in Videos %}
+    <p><strong>{{ Video.title }}</strong></p>
+    <p><iframe src="//www.youtube-nocookie.com/embed/{{ Video.id }}?rel=0" width="100%" height="360"></iframe></p>
+    {% if Video.firstParagraph is not empty %}
+        <p>{{ Video.firstParagraph }}</p>
+    {% endif %}
+    <p><strong>» Guarda il video:</strong> <a href="{{ Video.url }}">{{ Video.title }}</a></p>
+{% endfor %}
 
-    Video precedenti:
+{% if Shorts is not empty %}
+    <p>Shorts:</p>
 
     <ul>
-        {% for Video in Videos %}
-            {% if not loop.first %}
-                <li><a href="{{ Video.url }}">▶️ {{ Video.title }}</a></li>
-            {% endif %}
+        {% for Video in Shorts %}
+            <li><a href="{{ Video.url }}">▶️ {{ Video.title }}</a></li>
         {% endfor %}
     </ul>
-
-{% else %}
-
-    <p>🎥 Nessun video disponibile</p>
-
 {% endif %}
+
+<p>🔔 <a href="{{ youTubeChannelUrl }}">Iscriviti al nostro canale YouTube</a> per non perderti i prossimi video.</p>
 
 
 <h2>Messaggi dal forum</h2>

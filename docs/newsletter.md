@@ -8,7 +8,7 @@ La newsletter raccoglie i link a tutti i contenuti pubblicati sul sito nel corso
 
 - articoli e notizie usciti (o ri-usciti) in home page
 - discussioni del forum: iniziate, oppure che hanno ricevuto nuove risposte
-- ultimi video da YouTube (in ordine temporale, quindi non solo quelli pubblicati in settimana)
+- video usciti su YouTube nel corso della settimana, con gli Shorts in fondo ([vedi sotto](#video-di-youtube---la-settimana-poi-gli-shorts))
 
 Ogni volta che viene spedita la newsletter, viene generato e pubblicato automaticamente un articolo sul sito con i medesimi contenuti.
 
@@ -115,9 +115,29 @@ Tale comando viene eseguito quotidianamente via [prod/cron](https://github.com/T
 - il post-processing ("building") di Inky in HTML viene svolto dal filtro Twig `inky_to_html`, fornito da `twig/inky-extra`
 
 
+## Video di YouTube - la settimana, poi gli Shorts
+
+La sezione `Ultimi video` mostra i video usciti negli ultimi 7 giorni, fino al momento dell'invio: la stessa finestra degli articoli e delle discussioni del forum. Li prende [Newsletter::loadVideos()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Newsletter.php) dalla lista di [YouTubeChannelApi::getLatestVideos()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/YouTubeChannelApi.php), chiesta con 50 risultati: il massimo di una chiamata `playlistItems.list`, e la stessa voce di cache che legge ShareOnSocial ([vedi social-network-sharing.md](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/social-network-sharing.md#video-di-youtube-condivisi-dal-primo-run-che-li-vede---varshare-on-socialjson)). Fino al 2026-12 la sezione mostrava sempre gli ultimi 4 video, di qualunque data: lo stesso video ha aperto la sezione in 53 uscite.
+
+Per ogni video, dal più recente:
+
+1. il titolo
+2. la miniatura `maxres` di YouTube (1280x720), a tutta larghezza; la `high`, un 480x360 con una banda nera sopra e una sotto, solo per un video che non ha la `maxres`. L'immagine ha `width="548"`, la larghezza della colonna, perché Outlook ignora il `max-width` e la mostrerebbe a 1280 pixel
+3. il primo paragrafo della descrizione, fino alla prima riga vuota
+4. il pulsante `Guarda il video`
+
+Nella versione web il player prende il posto della miniatura, e un link `» Guarda il video:` quello del pulsante, come il `» Leggi:` degli articoli: l'articolo passa dal filtro dell'editor, che non ammette pulsanti.
+
+Gli Shorts vengono dopo tutti gli altri video, anche se più recenti, come semplice elenco di link. La playlist dei caricamenti non li distingue: [YouTubeChannelApi::getShortIds()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/YouTubeChannelApi.php) chiede a `videos.list` (1 unità per fino a 50 video) la durata e, con `maxWidth`, le dimensioni del player, cioè il rapporto d'aspetto. Uno Short è quadrato o verticale e dura fino a 3 minuti: la regola di YouTube per i video caricati dal 2024-10-15. La risposta resta in cache 17 minuti come la lista, perché l'anteprima è aperta a chiunque e ogni visita farebbe una chiamata. Se `videos.list` fallisce, gli Shorts escono come gli altri video. Le playlist automatiche `UUSH` (solo Shorts) e `UULF` (solo video lunghi) li distinguono anche loro, e il 2026-12-13 rispondevano giuste, ma YouTube non le documenta.
+
+Una settimana senza video lo dice, come per articoli e forum: `🎥 Questa settimana non sono stati pubblicati nuovi video.` Lo stesso quando YouTube non risponde e non c'è una sua risposta salvata su disco: la newsletter esce comunque. In fondo alla sezione c'è sempre il link al canale, [YouTubeChannelApi::CHANNEL_URL](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/YouTubeChannelApi.php), lo stesso del footer e della homepage: con `?sub_confirmation=1` YouTube propone l'iscrizione al canale.
+
+Test: [tests/Smoke/NewsletterVideosTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/NewsletterVideosTest.php) (email e versione web, con un YouTube simulato che passa dal parser vero), [tests/Smoke/YouTubeFailureTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/YouTubeFailureTest.php) e [tests/Smoke/YouTubeChannelApiTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/YouTubeChannelApiTest.php), che riconosce uno Short su una risposta vera di `videos.list`, registrata.
+
+
 ## Spotlight per la versione web
 
-L'articolo pubblicato sul sito corrispondente a ogni newsletter richiede uno spotlight. La procedura di generazione sceglie automaticamente un'immagine fra quelle definitine in [Image::IDS_NEWSLETTER_SPOTLIGHT](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Image.php).
+L'articolo pubblicato sul sito corrispondente a ogni newsletter richiede uno spotlight. La procedura di generazione sceglie automaticamente un'immagine fra quelle definite in [Image::IDS_NEWSLETTER_SPOTLIGHT](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Image.php).
 
 Tali immagini sono state generate manualmente tramite AI:
 
@@ -135,7 +155,7 @@ Vogliamo fare il possibile per disattivare immediatamente l'invio della newslett
 
 Oltre ai link di dis-iscrizione presenti nel corpo di ogni email, l'obiettivo è auto-annullare l'iscrizione di chi non clicca alcun link per molti mesi consecutivi.
 
-Allo scopo, ogni link presente nella newsletter è inserito come parametro della pagina `/newsletter/open`. Tale pagina riceve due parametri:
+Allo scopo, ogni link della newsletter verso il sito è inserito come parametro della pagina `/newsletter/open`. I link a YouTube (i video e il canale) vanno invece diretti, e un click su di essi non viene registrato: `/newsletter/open` reindirizza solo ai domini del sito (`UrlGenerator::INTERNAL_DOMAINS`). Tale pagina riceve due parametri:
 
 1. `opener=...`: è la versione crittografata dell'ID utente al quale è stata inviata la specifica mail
 2. `url=...`: è l'URL "finale" che deve essere mostrato quando l'utente clicca su quel link

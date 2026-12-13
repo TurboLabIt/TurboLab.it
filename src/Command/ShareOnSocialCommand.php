@@ -169,8 +169,8 @@ class ShareOnSocialCommand extends AbstractBaseCommand
                 "title"     => $video->title,
                 "url"       => $video->url,
                 "prodUrl"   => $video->url,
-                // LinkedIn shows it full width: maxres is 1280x720, high a 480x360 with black bands above and below
-                "spotlight" => ($video->thumbnails->maxres ?? $video->thumbnails->high)->url,
+                // LinkedIn shows it full width: maxres (1280x720), or high, a 480x360 with black bands above and below
+                "spotlight" => $video->largeThumbnailUrl,
                 "emoji"     => "📺",
                 "cta"       => "GUARDA IL VIDEO"
             ], $arrServices);

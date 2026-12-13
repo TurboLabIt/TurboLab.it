@@ -55,39 +55,52 @@
     {% endfor %}
 
 
-    <row><columns><h2 class="text-center tli-group-title">Ultimo video</h2></columns></row>
+    <row><columns><h2 class="text-center tli-group-title">Ultimi video</h2></columns></row>
 
-    {% if Videos is empty %}
+    {% if Videos is empty and Shorts is empty %}
+        <row><columns>🎥 Questa settimana non sono stati pubblicati nuovi video.</columns></row>
+    {% endif %}
 
-        <row><columns>🎥 Nessun video disponibile</columns></row>
-
-    {% else %}
-
+    {% for Video in Videos %}
         <row>
             <columns>
-                <a href="{{ Videos|first.url }}">
-                    <h4 class="tli-article-title">{{ Videos|first.title }}</h4>
-                    <img class="float-center"
-                         src="{{ Videos|first.thumbnails.high.url }}" alt="{{ Videos|first.title }}">
+                <a href="{{ Video.url }}">
+                    <h4 class="tli-article-title">{{ Video.title }}</h4>
+                    {# the width of the column: Outlook ignores max-width, and the thumbnail is 1280 pixels wide #}
+                    <img class="float-center" src="{{ Video.largeThumbnailUrl }}" width="548" alt="Anteprima del video">
+                    {% if Video.firstParagraph is not empty %}
+                        <p class="tli-article-abstract">{{ Video.firstParagraph }}</p>
+                    {% endif %}
                 </a>
             </columns>
         </row>
 
-        <row><columns>Video precedenti:</columns></row>
+        <row>
+            <columns>
+                <button href="{{ Video.url }}">Guarda il video</button>
+            </columns>
+        </row>
+    {% endfor %}
+
+    {% if Shorts is not empty %}
+        <row><columns>Shorts:</columns></row>
 
         <row>
             <columns>
                 <ul>
-                    {% for Video in Videos %}
-                        {% if not loop.first %}
-                            <li><a href="{{ Video.url }}">▶️ {{ Video.title }}</a></li>
-                        {% endif %}
+                    {% for Video in Shorts %}
+                        <li><a href="{{ Video.url }}">▶️ {{ Video.title }}</a></li>
                     {% endfor %}
                 </ul>
             </columns>
         </row>
-
     {% endif %}
+
+    <row>
+        <columns>
+            🔔 <a href="{{ youTubeChannelUrl }}">Iscriviti al nostro canale YouTube</a> per non perderti i prossimi video.
+        </columns>
+    </row>
 
 
     <row><columns><h2 class="text-center tli-group-title">Messaggi dal forum</h2></columns></row>

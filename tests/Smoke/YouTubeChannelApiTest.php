@@ -17,9 +17,11 @@ use TurboLabIt\BaseCommand\Service\ProjectDir;
  *
  * The recording belongs to the box that made it and is never committed (*.har in .gitignore, Zane's choice): it is
  * YouTubeChannelApiTest/<method>.har, next to this file. Where it is missing, or to take a newer answer, record it
- * live (it needs APP_YOUTUBE_API_KEY, which the file has masked, and costs 1 unit of quota):
+ * live (it needs APP_YOUTUBE_API_KEY, which the file has masked, and costs 1 unit of quota a method):
  *
  *   SYMFONY_HTTP_RECORDER=record php bin/phpunit tests/Smoke/YouTubeChannelApiTest.php
+ *
+ * or one method only, with --filter <method>
  *
  * The homepage and the newsletter tests still reach YouTube live when its answer stored in var/ is older than 48 hours
  */
@@ -27,6 +29,9 @@ class YouTubeChannelApiTest extends BaseT
 {
     // not the name getLatestVideos() stores under, which the homepage would then take for a fresh answer
     const string STORED_RESPONSE_NAME = 'youtube_latest-videos_YouTubeChannelApiTest';
+    // "SVUOTARE CESTINO NASCOSTO DI #whatsapp" (2025-05-03) and the end of Windows 10's support (2025-10-06)
+    const string SHORT_VIDEO_ID = 'ktCwVMtpnPg';
+    const string LONG_VIDEO_ID  = 'Ts0Zym4xs6A';
 
     protected ?string $storedResponseFile = null;
 
@@ -70,10 +75,16 @@ class YouTubeChannelApiTest extends BaseT
             $this->assertStringStartsWith("https://www.youtube-nocookie.com/embed/{$video->id}?", $video->embedUrl);
             $this->assertNotSame('', trim($video->title));
 
-            // the homepage's player shows medium, the newsletter high (LinkedIn takes maxres, or high)
+            // the homepage's player shows medium; the newsletter and LinkedIn the large one, maxres or high
             foreach(['medium', 'high'] as $size) {
                 $this->assertStringStartsWith('https://', $video->thumbnails->$size->url ?? '', "No $size thumbnail");
             }
+
+            $this->assertSame( ($video->thumbnails->maxres ?? $video->thumbnails->high)->url, $video->largeThumbnailUrl );
+
+            // the newsletter's text under the thumbnail: the description up to its first blank line
+            $this->assertTrue( str_starts_with($video->abstract, $video->firstParagraph) );
+            $this->assertDoesNotMatchRegularExpression('/\R\s*\R/u', $video->firstParagraph);
 
             // when the video came out, on our time zone
             $this->assertInstanceOf(DateTimeImmutable::class, $video->publishedAt);
@@ -90,5 +101,24 @@ class YouTubeChannelApiTest extends BaseT
             new ReflectionMethod($youTube, 'getStoredResponse')->invoke($youTube, static::STORED_RESPONSE_NAME);
 
         $this->assertEquals($arrVideos, $arrStoredVideos);
+    }
+
+
+    /**
+     * Two of the channel's videos: a Short (15 seconds, vertical) and a long one (9 minutes, 16:9). videos.list gives
+     * no "Short" flag: getShortIds() reads the length and the aspect ratio
+     */
+    #[UseRecord]
+    public function testShortsFromTheRecordedAnswer() : void
+    {
+        $youTube = static::getService(YouTubeChannelApi::class);
+        $this->assertInstanceOf(YouTubeChannelApi::class, $youTube);
+
+        // the request getShortIds() makes when its cache is empty: the one recorded
+        $arrShortIds =
+            new ReflectionMethod($youTube, 'getShortIdsUncached')
+                ->invoke($youTube, [static::SHORT_VIDEO_ID, static::LONG_VIDEO_ID]);
+
+        $this->assertSame([static::SHORT_VIDEO_ID], $arrShortIds);
     }
 }

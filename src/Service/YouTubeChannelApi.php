@@ -2,6 +2,7 @@
 namespace App\Service;
 
 use App\Exception\YouTubeException;
+use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
 use Exception;
@@ -24,7 +25,7 @@ use function Symfony\Component\Clock\now;
  *
  * Default budget: 10.000 per day
  * playlistItems.list cost: 1, whatever maxResults (up to 50). Until 2026-11 the list came from search.list: 100 each,
- * so 100 calls a day at most
+ * so 100 calls a day at most. videos.list cost: 1, for up to 50 videos
  */
 class YouTubeChannelApi
 {
@@ -34,6 +35,10 @@ class YouTubeChannelApi
     const string API_ENDPOINT   = "https://youtube.googleapis.com/youtube/v3/";
     // what playlistItems.list answers: a response the searches stored on disk (search.list, until 2026-11) is another kind
     const string RESPONSE_KIND  = 'youtube#playlistItemListResponse';
+    // the channel's page, with YouTube's prompt to subscribe: the footer's links, the homepage's player, the newsletter
+    const string CHANNEL_URL    = 'https://www.youtube.com/c/turbolabit?sub_confirmation=1';
+    // a Short is square or vertical, and up to 3 minutes long (YouTube's rule for the videos uploaded since 2024-10-15)
+    const int SHORTS_MAX_SECONDS= 180;
 
     use EnvTrait;
 
@@ -96,18 +101,93 @@ class YouTubeChannelApi
 
     protected function getLatestVideosUncached(int $results, string $storeFileName) : array
     {
-        $apiEndpoint = static::API_ENDPOINT . "playlistItems";
+        $txtJsonResponse =
+            $this->callApi("playlistItems", [
+                // the parts cost nothing more: status for the privacy, contentDetails for the publication time
+                "part"          => "snippet,contentDetails,status",
+                "playlistId"    => $this->getUploadsPlaylistId(),
+                "key"           => $this->arrConfig["apiKey"],
+                "maxResults"    => $results
+            ], $storeFileName);
 
-        $arrParams = [
-            // the parts cost nothing more: status for the privacy, contentDetails for the publication time
-            "part"          => "snippet,contentDetails,status",
-            "playlistId"    => $this->getUploadsPlaylistId(),
-            "key"           => $this->arrConfig["apiKey"],
-            "maxResults"    => $results
-        ];
+        return $this->parseLatestVideosResponse($txtJsonResponse);
+    }
 
+
+    /**
+     * Which of these videos are Shorts: the uploads playlist lists them with the others, and doesn't say. videos.list gives
+     * what tells them apart: the length, and the aspect ratio as the size of the player for a given width (embedWidth and
+     * embedHeight, only when the request asks for a maxWidth or a maxHeight). Cached as the list is: anyone can open the
+     * newsletter's preview, which asks this at every visit
+     */
+    public function getShortIds(array $arrVideoIds) : array
+    {
+        if( empty($arrVideoIds) ) {
+            return [];
+        }
+
+        sort($arrVideoIds);
+        $cacheKey = "youtube_short-ids_" . md5( implode(',', $arrVideoIds) );
+
+        return
+            $this->cache->get($cacheKey, function (ItemInterface $cacheItem) use($arrVideoIds) {
+
+                $cacheItem->expiresAfter(static::CACHE_MINUTES * 60);
+                return $this->getShortIdsUncached($arrVideoIds);
+            });
+    }
+
+
+    protected function getShortIdsUncached(array $arrVideoIds) : array
+    {
+        $txtJsonResponse =
+            $this->callApi("videos", [
+                // the parts cost nothing more: contentDetails for the length, player for the aspect ratio
+                "part"      => "contentDetails,player",
+                "id"        => implode(',', $arrVideoIds),
+                "key"       => $this->arrConfig["apiKey"],
+                // any width: the height that goes with it gives the aspect ratio
+                "maxWidth"  => 1000
+            ]);
+
+        $objResponse = json_decode($txtJsonResponse);
+        if( !$objResponse instanceof stdClass ) {
+            return [];
+        }
+
+        $arrShortIds = [];
+        foreach($objResponse->items ?? [] as $oneVideo) {
+
+            // an ISO 8601 duration: PT9S, PT4M18S, P0D for a live stream still to come
+            try {
+                $duration       = new DateInterval($oneVideo->contentDetails->duration ?? '');
+                $lengthSeconds  = new DateTimeImmutable('@0')->add($duration)->getTimestamp();
+
+            } catch(Exception) {
+                continue;
+            }
+
+            // no size when YouTube doesn't know the aspect ratio (yet): a video like the others
+            $width  = (int)($oneVideo->player->embedWidth ?? 0);
+            $height = (int)($oneVideo->player->embedHeight ?? 0);
+
+            if( $width > 0 && $height >= $width && $lengthSeconds <= static::SHORTS_MAX_SECONDS ) {
+                $arrShortIds[] = $oneVideo->id;
+            }
+        }
+
+        return $arrShortIds;
+    }
+
+
+    /**
+     * The API's answer to a GET of one of its methods, stored on disk as it came when a name is given (for when YouTube
+     * fails), or a YouTubeException with YouTube's own status
+     */
+    protected function callApi(string $apiMethod, array $arrParams, ?string $storeFileName = null) : string
+    {
         $response =
-            $this->httpClient->request('GET', $apiEndpoint, [
+            $this->httpClient->request('GET', static::API_ENDPOINT . $apiMethod, [
                 'query'     => $arrParams,
                 'timeout'   => 5
             ]);
@@ -119,13 +199,15 @@ class YouTubeChannelApi
                 throw new Exception($txtJsonResponse, $statusCode);
             }
 
-            $this->storeResponse($txtJsonResponse, $storeFileName);
+            if( $storeFileName !== null ) {
+                $this->storeResponse($txtJsonResponse, $storeFileName);
+            }
 
         } catch(Exception $ex) {
             throw new YouTubeException($ex->getCode(), $ex->getMessage(), $ex);
         }
 
-        return $this->parseLatestVideosResponse($txtJsonResponse);
+        return $txtJsonResponse;
     }
 
 
@@ -153,7 +235,9 @@ class YouTubeChannelApi
                 continue;
             }
 
-            $videoId = $oneVideoItem->contentDetails->videoId;
+            $videoId    = $oneVideoItem->contentDetails->videoId;
+            $description= trim($oneVideoItem->snippet->description);
+            $thumbnails = $oneVideoItem->snippet->thumbnails;
 
             $arrVideos[] = (object)[
                 "id"            => $videoId,
@@ -164,8 +248,13 @@ class YouTubeChannelApi
                 // raw, as the description: decoding it would turn an entity the title spells out into a character (the
                 // search API returned it HTML-escaped, and it was decoded here)
                 "title"         => $oneVideoItem->snippet->title,
-                "abstract"      => trim($oneVideoItem->snippet->description),
-                "thumbnails"    => $oneVideoItem->snippet->thumbnails,
+                "abstract"      => $description,
+                // up to the first blank line: the newsletter shows it under the thumbnail
+                "firstParagraph"=> trim( preg_replace('/\R\s*\R.*/su', '', $description) ?? $description ),
+                "thumbnails"    => $thumbnails,
+                // the biggest without black bands, for a picture at full width: maxres is 1280x720 (a video may have none),
+                // high, which every video has, is 480x360 with a band above and one below
+                "largeThumbnailUrl" => ($thumbnails->maxres ?? $thumbnails->high ?? null)?->url,
                 // when the video came out, as the search gave it: snippet.publishedAt is when it was added to the playlist
                 "publishedAt"   =>
                     DateTimeImmutable::createFromFormat('Y-m-d\TH:i:s\Z', $oneVideoItem->contentDetails->videoPublishedAt, $utcTimeZone)

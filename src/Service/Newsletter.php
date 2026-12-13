@@ -17,6 +17,7 @@ use App\ServiceCollection\Cms\ArticleCollection;
 use App\ServiceCollection\PhpBB\TopicCollection;
 use App\ServiceCollection\UserCollection;
 use Exception;
+use stdClass;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\Mailer\MailerInterface;
@@ -34,12 +35,15 @@ class Newsletter extends Mailer
 {
     const array FORBIDDEN_WORDS = ['example.com', 'casino', 'casinò', 'scommesse', 'betting'];
     const string TITLE = "Questa settimana su TLI";
+    // the most a playlistItems.list call gives (the same list ShareOnSocial reads): far more than a week's videos
+    const int VIDEOS_MAX = 50;
 
     protected string $newsletterOnSiteUrl;
     protected string $privacyUrl;
     protected string $newsletterName;
     protected string $subject;
-    protected array $arrVideos;
+    protected array $arrVideos = [];
+    protected array $arrShorts = [];
     protected Tag $tagNewsletterTli;
     protected User $userSystem;
     protected array $arrRecipients = [];
@@ -98,22 +102,57 @@ class Newsletter extends Mailer
     public function loadContent() : static
     {
         $this->articleCollection->loadLatestForNewsletter();
-
-        // when YouTube doesn't answer and no answer of its is stored, the newsletter goes out without its videos (its
-        // templates have no video section then) rather than not at all
-        if( empty($this->arrVideos) ) {
-
-            try {
-                $this->arrVideos = $this->YouTube->getLatestVideos(4);
-
-            } catch(YouTubeException) {
-                $this->arrVideos = [];
-            }
-        }
-
+        $this->loadVideos();
         $this->topicCollection->loadLatestForNewsletter();
 
         return $this->loadAncillaryContent();
+    }
+
+
+    /**
+     * The videos out in the last week, as the articles and the topics (their repositories: from a week ago to now), newest
+     * first. The Shorts apart: the e-mail and the web copy list them after the others. When YouTube doesn't answer and no
+     * answer of its is stored, the newsletter goes out as in a week without videos rather than not at all; when only the
+     * Shorts can't be told apart, they go with the others
+     */
+    protected function loadVideos() : static
+    {
+        $this->arrVideos = $this->arrShorts = [];
+
+        try {
+            $arrVideos = $this->YouTube->getLatestVideos(static::VIDEOS_MAX);
+
+        } catch(YouTubeException) {
+            return $this;
+        }
+
+        $since  = now('-1 week');
+        $until  = now();
+        $arrVideos =
+            array_filter($arrVideos, fn(stdClass $video) => $video->publishedAt >= $since && $video->publishedAt <= $until);
+
+        if( empty($arrVideos) ) {
+            return $this;
+        }
+
+        try {
+            $arrShortIds = $this->YouTube->getShortIds( array_column($arrVideos, 'id') );
+
+        } catch(YouTubeException) {
+            $arrShortIds = [];
+        }
+
+        foreach($arrVideos as $video) {
+
+            if( in_array($video->id, $arrShortIds, true) ) {
+                $this->arrShorts[] = $video;
+
+            } else {
+                $this->arrVideos[] = $video;
+            }
+        }
+
+        return $this;
     }
 
 
@@ -240,6 +279,8 @@ class Newsletter extends Mailer
             "Articles"                      => $this->articleCollection,
             "showingTestArticles"           => $this->showingTestArticles,
             "Videos"                        => $this->arrVideos,
+            "Shorts"                        => $this->arrShorts,
+            "youTubeChannelUrl"             => YouTubeChannelApi::CHANNEL_URL,
             "Topics"                        => $this->topicCollection,
             "showingTestTopics"             => $this->showingTestTopics,
             "openerUrl"                     => $user->getNewsletterOpenerUrl(),
@@ -304,6 +345,8 @@ class Newsletter extends Mailer
                     "Articles"          => $this->articleCollection,
                     "Topics"            => $this->topicCollection,
                     "Videos"            => $this->arrVideos,
+                    "Shorts"            => $this->arrShorts,
+                    "youTubeChannelUrl" => YouTubeChannelApi::CHANNEL_URL,
                     "newsletterUrl"     => $this->factory->createArticle()->load(Article::ID_NEWSLETTER)->getUrl(),
                     "subscriberCount"   => $this->totalSubscribersCount,
                     "TopEmailProviders" => $this->arrTopProviders,

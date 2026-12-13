@@ -39,8 +39,11 @@ class YouTubeFailureTest extends BaseT
         // the web copy, built and not saved: the e-mail and the page take the same Videos
         $body = (string)$newsletter->loadContent()->loadRecipients()->saveOnTheWeb(false)?->getBody();
 
-        $this->assertStringContainsString('Ultimo video', $body);
-        $this->assertStringNotContainsStringIgnoringCase('youtube', $body, "A video in a newsletter that has none");
+        // as in a week without videos: the section says so and links the channel
+        $this->assertStringContainsString('Ultimi video', $body);
+        $this->assertStringContainsString('Questa settimana non sono stati pubblicati nuovi video', $body);
+        $this->assertStringNotContainsString('youtube::code', $body, "A player in a newsletter that has no videos");
+        $this->assertStringContainsString(YouTubeChannelApi::CHANNEL_URL, $body);
     }
 
 

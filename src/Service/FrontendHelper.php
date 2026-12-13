@@ -54,7 +54,7 @@ class FrontendHelper
                     "Feed RSS", $this->urlGenerator->generate('app_feed'), false,
                     'build/images/social-icons/rss.svg', 'fa fa-square-rss'
                 ),
-                'youtube'   => $this->buildLink("YouTube", 'https://www.youtube.com/c/turbolabit?sub_confirmation=1'),
+                'youtube'   => $this->buildLink("YouTube", YouTubeChannelApi::CHANNEL_URL),
                 'google'    => $this->buildLink(
                     "Aggiungici ai preferiti di Google", 'https://www.google.com/preferences/favorites?q=turbolab.it', true,
                     'build/images/social-icons/google.svg', 'fab fa-google'
