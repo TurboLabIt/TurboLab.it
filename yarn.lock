@@ -84,19 +84,19 @@ __metadata:
   linkType: hard
 
 "@babel/helper-create-class-features-plugin@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/helper-create-class-features-plugin@npm:8.1.5"
+  version: 8.1.6
+  resolution: "@babel/helper-create-class-features-plugin@npm:8.1.6"
   dependencies:
     "@babel/helper-annotate-as-pure": "npm:^8.1.5"
-    "@babel/helper-member-expression-to-functions": "npm:^8.1.5"
+    "@babel/helper-member-expression-to-functions": "npm:^8.1.6"
     "@babel/helper-optimise-call-expression": "npm:^8.1.5"
     "@babel/helper-replace-supers": "npm:^8.1.5"
     "@babel/helper-skip-transparent-expression-wrappers": "npm:^8.1.5"
-    "@babel/traverse": "npm:^8.1.5"
+    "@babel/traverse": "npm:^8.1.6"
     verkit: "npm:^0.5.0"
   peerDependencies:
     "@babel/core": ^8.0.0
-  checksum: 10c0/eb49640d9e391c25b6bb1cf2161789a217d7e52d010c2fcbdb6209ecd8b65a704b804692e29ec074abad89986b0a3859af81bf59bb804b33e0cb37a227f22091
+  checksum: 10c0/f9d74d6932ec3b1ef56c88a0ee1adac396b8485bcb267e02ef3e060374af1028fa3a975ad7763f2f4896301481c30e9aacdb43ce74970019c016cbfb9a69e11b
   languageName: node
   linkType: hard
 
@@ -120,14 +120,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/helper-member-expression-to-functions@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/helper-member-expression-to-functions@npm:8.1.5"
+"@babel/helper-member-expression-to-functions@npm:^8.1.5, @babel/helper-member-expression-to-functions@npm:^8.1.6":
+  version: 8.1.6
+  resolution: "@babel/helper-member-expression-to-functions@npm:8.1.6"
   dependencies:
     "@babel/helper-skip-transparent-expression-wrappers": "npm:^8.1.5"
-    "@babel/traverse": "npm:^8.1.5"
-    "@babel/types": "npm:^8.1.5"
-  checksum: 10c0/659bb127b7af0ee5a715b74be32ace29ab7e0efbeaa0ae3fe7f5c77c752d68be9092210c672567a1613fe5389c0b09d1bb29f213b32dae577db76e11dcab0f38
+    "@babel/traverse": "npm:^8.1.6"
+    "@babel/types": "npm:^8.1.6"
+  checksum: 10c0/ab1222be3b970d3aa28eb2f614bf4dbdabf99b0cd92eefcc1baa3fecf05e82af38eca16798e5f8fb9278538e3e5dd56423a840d033f7d9935c8f56adf72f27a6
   languageName: node
   linkType: hard
 
@@ -250,14 +250,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/parser@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/parser@npm:8.1.5"
+"@babel/parser@npm:^8.1.5, @babel/parser@npm:^8.1.6":
+  version: 8.1.6
+  resolution: "@babel/parser@npm:8.1.6"
   dependencies:
-    "@babel/types": "npm:^8.1.5"
+    "@babel/types": "npm:^8.1.6"
   bin:
     parser: bin/babel-parser.js
-  checksum: 10c0/281051c8454142bbc7cd98570dd0182b8237aa7807453c1ae7abef7ff8197cd4ecc6ace9cbe9475176afbacfbb6df06e217c24d70ec21448859fee8fdc8213af
+  checksum: 10c0/1411d04743361df077c5dbc4a93ee70ac3760b85a8ff51aa7798947083a8cac8b3954fa7bf1186d120f02be141d99e203ecf007d249c59bdc044ccf235ec0961
   languageName: node
   linkType: hard
 
@@ -626,15 +626,15 @@ __metadata:
   linkType: hard
 
 "@babel/plugin-transform-modules-systemjs@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/plugin-transform-modules-systemjs@npm:8.1.5"
+  version: 8.1.6
+  resolution: "@babel/plugin-transform-modules-systemjs@npm:8.1.6"
   dependencies:
     "@babel/helper-module-transforms": "npm:^8.1.5"
     "@babel/helper-plugin-utils": "npm:^8.1.5"
     "@babel/helper-validator-identifier": "npm:^8.1.5"
   peerDependencies:
     "@babel/core": ^8.0.0
-  checksum: 10c0/460e688c755d61c3b8b8dad217f932c4c1aebff590f2295784f770bb5ead407138e060aede1d46dad65a3f429bbe3e4ae99a45cf11a7321cc24f71833efe7ab5
+  checksum: 10c0/8357479d3e6666c8437b200b3175f80265e6fef25313a9e1b5142a5d1dbf9e19708137b6335128ee1780d85cefa6b845576bda7c630c6ce89cf4bda4b726a03f
   languageName: node
   linkType: hard
 
@@ -792,13 +792,13 @@ __metadata:
   linkType: hard
 
 "@babel/plugin-transform-regenerator@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/plugin-transform-regenerator@npm:8.1.5"
+  version: 8.1.6
+  resolution: "@babel/plugin-transform-regenerator@npm:8.1.6"
   dependencies:
     "@babel/helper-plugin-utils": "npm:^8.1.5"
   peerDependencies:
     "@babel/core": ^8.0.0
-  checksum: 10c0/09a91e65f6cfa7589aa19c9b9001e7784a14568c0c0afa7a8e1d706b7eca6e60b6e75d44346ffb9d95b69bc52be746432a1a99dafb4a639d71af2d8017c9e21f
+  checksum: 10c0/44636b528b0891633b4e86c9f63555e6bc70d120d96e898924171fcc7334076ed3e38ceb6a57e6e8ab9c0effd5e653d54bc528b149898bda7bd53a3e5b7f487b
   languageName: node
   linkType: hard
 
@@ -837,14 +837,14 @@ __metadata:
   linkType: hard
 
 "@babel/plugin-transform-spread@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/plugin-transform-spread@npm:8.1.5"
+  version: 8.1.6
+  resolution: "@babel/plugin-transform-spread@npm:8.1.6"
   dependencies:
     "@babel/helper-plugin-utils": "npm:^8.1.5"
     "@babel/helper-skip-transparent-expression-wrappers": "npm:^8.1.5"
   peerDependencies:
     "@babel/core": ^8.0.0
-  checksum: 10c0/de6713c896cbefa35b786f47f6800d127f91313914f99c7367da5d38b20a3b74e6ea6e8fca6e9499825f4c2ab3bd772cf9b312e254cfd24f05bf22332e3bdfb6
+  checksum: 10c0/b685fed1e48efc08e0ceaee3f3ce6b2b6c5989ed4291b210fb44b6082f22fe00a6262607868be95a09410603116ce0e32156902e90e44e0bac242a1928771ae8
   languageName: node
   linkType: hard
 
@@ -1027,556 +1027,556 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@babel/traverse@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/traverse@npm:8.1.5"
+"@babel/traverse@npm:^8.1.5, @babel/traverse@npm:^8.1.6":
+  version: 8.1.6
+  resolution: "@babel/traverse@npm:8.1.6"
   dependencies:
     "@babel/code-frame": "npm:^8.1.5"
     "@babel/generator": "npm:^8.1.5"
     "@babel/helper-globals": "npm:^8.1.5"
-    "@babel/parser": "npm:^8.1.5"
+    "@babel/parser": "npm:^8.1.6"
     "@babel/template": "npm:^8.1.5"
-    "@babel/types": "npm:^8.1.5"
+    "@babel/types": "npm:^8.1.6"
     obug: "npm:^3.0.0"
-  checksum: 10c0/d91b6e191544b884ff44f92d09398ec10411ce76232a28b8777fcbdd013ed9745ef0390e830db7eeee384b6855ff98d326d517de708e9bfa61594fc0eea7f84d
+  checksum: 10c0/976a507af9d0844e34ff399934bdf345f6fb418de2f5eb41010d5053a23e1e8d578fec20a81247730474b2212d9bf5500ddeb67bf7291d93da5c65c9a78927ff
   languageName: node
   linkType: hard
 
-"@babel/types@npm:^8.0.0, @babel/types@npm:^8.1.5":
-  version: 8.1.5
-  resolution: "@babel/types@npm:8.1.5"
+"@babel/types@npm:^8.0.0, @babel/types@npm:^8.1.5, @babel/types@npm:^8.1.6":
+  version: 8.1.6
+  resolution: "@babel/types@npm:8.1.6"
   dependencies:
     "@babel/helper-string-parser": "npm:^8.1.5"
     "@babel/helper-validator-identifier": "npm:^8.1.5"
-  checksum: 10c0/d87996d19adffa1228bfdd1e1a02240a0540b20661a21cc72cd53d28da52dea2c4f8a4cde31662b32ede9fba6f595be591f17ca588888cced398ff4d16c0cfc0
+  checksum: 10c0/09d783a7ea5c553dba1f6ccdb349037f89b2274d85970f60bff56275f55394b57237d7bae12d260fbdfa4f0670c0fc736007b25d198c41cfc3e14ef52af1ab3e
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-adapter-ckfinder@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-adapter-ckfinder@npm:49.2.0"
+"@ckeditor/ckeditor5-adapter-ckfinder@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-adapter-ckfinder@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-upload": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/5af3d479ee1d21381491e7155461b75257fbb7c13ecbb605c99a8a5bcbe15929d785cb5037d6f417985cf9e08f1ec295d78d62ca514bda2c533660efe9c24e93
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-upload": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/5ff8c4d932f36007127377d0d35d513895c78c89a94ee0a3829eb4b38ca9db26f2fd9914fcb9278902df22c0dc176625d93dd59488a35aeccbe76a88c4832829
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-alignment@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-alignment@npm:49.2.0"
+"@ckeditor/ckeditor5-alignment@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-alignment@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/a261a93c2f954f8142f59cb6c5fcaebb34ec123eb230efbb072a7218965263e865a909075547f55f9c6897782f18b838d921235f5d82557d7a78730bad81ee50
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/6cb76d2eaf16d9ee657ccc062fb2e4b66a525bd8b086c74c6502f09cdf89cf4afd14c1b6262bb5d4c0bb2e08209189080d035b5708783d9b0ca0d6856c1ef674
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-autoformat@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-autoformat@npm:49.2.0"
+"@ckeditor/ckeditor5-autoformat@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-autoformat@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-heading": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/9fecb2bac7402664c5f2f7c08efe498dd3b4180158813fe46ac0ad6686ee5e6fe1311bc768f6483aab50ad2b9a6af5b7e0d2fea3728b7a014425d5b9d8075bdb
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-heading": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/901bb4867d2b4b34347886abe7a25126406eba495232785244ed538c8c52ac38626959818df46b3bb17c3e305c0ae1fa18abe2da0be7deadc01d9907547bedbc
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-autosave@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-autosave@npm:49.2.0"
+"@ckeditor/ckeditor5-autosave@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-autosave@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/9a598ad1b485e59cb4912d10d191e786215d8f54e3a8f05d9398c0059f4362793b5a0397bd9e23687c0a5ea372be7e5c12eec644cf1abbdc3bc15c6d5fc53a85
+  checksum: 10c0/1303ddb25311ac5fdf543090b1c935abda33b42b92c67fd05816f5eb1915b5672470c62d194b8e2f89538f90848c8f495ce306abe18ab4d0e10fe5e8f4c12ad5
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-basic-styles@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-basic-styles@npm:49.2.0"
+"@ckeditor/ckeditor5-basic-styles@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-basic-styles@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/2b215b9d92cba307843b4474dab5565b661c64cd3f33504a1c56fb31fbe61fe27a2d0d6085b09189d90e222301cbb3c959ba112db6eb7748fcd007539a90ab48
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/6750f259c0cdfc9e8efa03f0ad51095b6860b4f86d9462b447b17925c475e57788de2a4a1af8bdaa80a6c752eaf0e41f7cb0cf995eb6d76ad27be070aa9ebd66
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-block-quote@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-block-quote@npm:49.2.0"
+"@ckeditor/ckeditor5-block-quote@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-block-quote@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-enter": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/f188a63eacc960f787fb749d1f5a22cbc185efe275c06f028d658485837fbcbb04706093b291166d20d3c099a35e53a52291c7ea2f9ad0134ef3d75dc0ad3bb1
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-enter": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/55291d7e9d699574c6d6bd8f4b891a8261bee6b6e97ac4c36f19b840b7946e1d2696582e925c27af9f5fba5ced7c42d3481efac73c24bf00b3973a211f9d8c16
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-bookmark@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-bookmark@npm:49.2.0"
+"@ckeditor/ckeditor5-bookmark@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-bookmark@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-link": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-    "@ckeditor/ckeditor5-widget": "npm:49.2.0"
-  checksum: 10c0/65208670c44448fce92fcb8063a4cad85bd44f91486e79415b3a8506b5ece5b2f1a634e60941b13ff6015a43fdb3f4a5bcf2f99afa7d843e30bf31f9d39b52d1
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-link": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+    "@ckeditor/ckeditor5-widget": "npm:49.2.1"
+  checksum: 10c0/f1862344f8dcf4da5a8d52418d4a911ada86f6464536d1a3adc119595111306c93d1b995d31f6e46b305bc0543d3210de8841af19dbb21b23f771090402f4b5e
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-ckbox@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-ckbox@npm:49.2.0"
+"@ckeditor/ckeditor5-ckbox@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-ckbox@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-cloud-services": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-image": "npm:49.2.0"
-    "@ckeditor/ckeditor5-link": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-upload": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-cloud-services": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-image": "npm:49.2.1"
+    "@ckeditor/ckeditor5-link": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-upload": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     blurhash: "npm:2.0.5"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/0a275083973de251ff4dc288c4331464028ba67a61ceee4839ea76bf0f2014cefab9f0192564be148c544c0af3a55f2e06beb04e8168e10d07b24b8448e76f2f
+  checksum: 10c0/679f5f23a8d24fd4ed4abbdb4703d6e470d6a210adada8d08d1641fa9d5d17c447b1120faa4624c435c98e4caaee4cbd9b2845c6939e186a7b36fa581c6daab0
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-ckfinder@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-ckfinder@npm:49.2.0"
+"@ckeditor/ckeditor5-ckfinder@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-ckfinder@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-adapter-ckfinder": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-image": "npm:49.2.0"
-    "@ckeditor/ckeditor5-link": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/e255ddb57568fc69bab59584ba9dff3e6d71fbbfdf9a0f35a66813706ea8fab41bda0f59c3a02828006768c2dd14f2f02dcee2acd8ac6cc32cf90b2cf1d60537
+    "@ckeditor/ckeditor5-adapter-ckfinder": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-image": "npm:49.2.1"
+    "@ckeditor/ckeditor5-link": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/43f3fe77ca93c3fe0386dc400458a1320b5c34aa1d59305f099b9566cf5d703094f5e46489faae476dc3172b414e31f23e244a3f5053cd1680edf817ecca2417
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-clipboard@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-clipboard@npm:49.2.0"
+"@ckeditor/ckeditor5-clipboard@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-clipboard@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-    "@ckeditor/ckeditor5-widget": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+    "@ckeditor/ckeditor5-widget": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/a664c58ff04075ab8d4ded00b8b2f4c823519637b21a7ce27f736e0170129bd7c96f2495c73ce88813003d57d4393a5bce3ca0f0e125c0c9fff0d22181a51397
+  checksum: 10c0/0f5d1aeafd9c8e84962db730e69b422f08422ce556b55c8146302eeca9cb5d2cbec383681dab97b2f4092469274166985f5b46d47ea0fb210aaa2aaa74689350
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-cloud-services@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-cloud-services@npm:49.2.0"
+"@ckeditor/ckeditor5-cloud-services@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-cloud-services@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-upload": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/672f4290e5604a653d38c2f5bbf2b25c26734702b34fcbd0b73cdfce2d950778b323b53ae9439abece0cd7b89be0ae1d96c75382ae1db9594e3293d64eeb48a5
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-upload": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/450bd4cae7a2345e9a29228d359e2cabd346fbffe7deec9b9e65afa8d3ef5ed59ea8966b3026637c315926ceb1a94f6dcec31ea5976cf91f94bac04b837b15e2
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-code-block@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-code-block@npm:49.2.0"
+"@ckeditor/ckeditor5-code-block@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-code-block@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-clipboard": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-enter": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/c590b7d754b997180b32394dbdc3b840bf8c96550cb9c60d72df2514277e27f491ba1844b34225f20dd426ad2e9414c600a59d32054fc21aaef613c4b99ea7a0
+    "@ckeditor/ckeditor5-clipboard": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-enter": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/f3459f237c75f81a29fb165ad7390d5144235a9309645cd2dbf50de5f65cd6d3fbdbab691ac550d70febe74821805330e72e09d864eae52a26053db830ed86d6
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-core@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-core@npm:49.2.0"
+"@ckeditor/ckeditor5-core@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-core@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/04a3f40fcd48c7d6a73e3e21e3730e9149241d690b2ffdb33b6f3c1f53e7a42baba4605c0444ebd22614b2e578ef22d2a1594f17c7748ec312c01f0394c75693
+  checksum: 10c0/8edc3fa34fc9191bc60f929547b608df893354847c760c7bc907cbfcb8ca44d718fc12aff8de6735ae2f55cc5c37e952704452279b4d641fd7bf98ce0094bf97
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-easy-image@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-easy-image@npm:49.2.0"
+"@ckeditor/ckeditor5-easy-image@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-easy-image@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-cloud-services": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-image": "npm:49.2.0"
-    "@ckeditor/ckeditor5-upload": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/52b731b910b2b820786a0386e41306668f1f3e4fa54ba3b453f5609f43da09846d64d83715b733dc311e203d00a99d2862aa992bacf73dadf9de795533f1138c
+    "@ckeditor/ckeditor5-cloud-services": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-image": "npm:49.2.1"
+    "@ckeditor/ckeditor5-upload": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/f3993089545f893c325a0a257073486fb3a65a93c4776aab1b85f4745346f4bb21c938887a4750a5d6d12701a91dbab04fae45f32ecff11c7d47fc014cb0e2cd
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-editor-balloon@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-editor-balloon@npm:49.2.0"
+"@ckeditor/ckeditor5-editor-balloon@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-editor-balloon@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/4ee89235a0ee31b59126add9a5a28d93253ff12ac25112b590c934aab1297b26321a53203d966b81cef58188b2ab5a66388c6630a7419fc31dbb636854616afd
+  checksum: 10c0/c947ebd56ed14d64357915fce36733538548ed289d1cf5f5384abb228b304da61acd6aaf093399ea78c1bb69ccacb2b7f14bec000c4450c53699e889fe50aaa7
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-editor-classic@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-editor-classic@npm:49.2.0"
+"@ckeditor/ckeditor5-editor-classic@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-editor-classic@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/7ed4cbd9efebc9a6d1dbdaf5d6a08bf950321d36b2600e6343de4dac7fb71acfd3f1730eb92449005b0a8b83be63e95e5438eb61ac0d335e2f0afa56bbaa6086
+  checksum: 10c0/806ea86148ba2d8143c70499e533821c8f13f19798d35dc9841dd036be38de41b924c7ed2a6f2ed276589cd26c24f45fe38c94fdde0748f35e02d53b57feccdd
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-editor-decoupled@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-editor-decoupled@npm:49.2.0"
+"@ckeditor/ckeditor5-editor-decoupled@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-editor-decoupled@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/ae4e128b1b18ea40f6be93cc31380c652884e7ae3fbab6756569203266f0300e0ba79b070f93c169737bf6d292630413210daaf637df501d7f020ee19b07d4ec
+  checksum: 10c0/7acac9a6303d7e2b5ac04fa16dc3a3138d9dbe53c1d0ce24019ffa259c6ecd1a9cf6b37f3b964fc9169e4c1e23b6f4d8bc0d205eb9b6dc21c4d403cd76a05a5a
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-editor-inline@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-editor-inline@npm:49.2.0"
+"@ckeditor/ckeditor5-editor-inline@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-editor-inline@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/89555a271853b0d215f3a6d91ab0d3bc75cbdf565d2d5a1d36e9bc559e40fa9067148633569adf5deefde4c3db3d1a5a3a20886197e1bb5df699271f2ddad59d
+  checksum: 10c0/855dd7359167ad982023964c9ef207c4d307eeab585388ed017f2b6f1942b1bed145babde41a7fccaf8ef4189f15619bcb1d2ec4e7e052f78dc603f89f7b73bf
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-editor-multi-root@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-editor-multi-root@npm:49.2.0"
+"@ckeditor/ckeditor5-editor-multi-root@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-editor-multi-root@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/b3c4cd852d36021a10f187ca920b67b1432c553fbd5e3303f2a028e241fab79d9ae5ab486a9fd75c6ad61f7833d0519700ac8e4f191e42a2cf1b0282561dd549
+  checksum: 10c0/01d71dd58592f8e70d7a6d1c8e2c9fe3e718764399cc30bae49f8cdcffe3815ebd0c3f672420f226ce3dd38bf9508b4a9dbd219fb3c98221f71c7931b0fb9b21
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-emoji@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-emoji@npm:49.2.0"
+"@ckeditor/ckeditor5-emoji@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-emoji@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-mention": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-mention": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
     fuzzysort: "npm:3.1.0"
-  checksum: 10c0/e468dd434ab7997712f691ea74c8bb0714d5a3db2c91a8e9734b852f8f7151972562a17d83ad51ea3f776659a0f22124ad9802c2f0544c009c1fe406be812156
+  checksum: 10c0/acfc1a72b89c3b6a4a3b0211c3f287984b78242d0e5506cdcf15c0c2e7aba03b1581e27ba57f718660fb77237c4ef1d1beaac0a66866f6c3ed3d7182e8b55cf0
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-engine@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-engine@npm:49.2.0"
+"@ckeditor/ckeditor5-engine@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-engine@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/764a4980f413af14323b5662e1e66c90f139ea364465523f1ed6cc2e718a8c53214858ae9480159194dc5c19426da9982c3713388c48a30e383e547fd57f424c
+  checksum: 10c0/6364aae421b06603f7b0d85ec84bd7c5cf06d20e408d5b38bbb041a0ef2a83ee58fd68e13898d3a86cc5ac14199b90b6775bd6735419040824fac6fa76e8ff43
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-enter@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-enter@npm:49.2.0"
+"@ckeditor/ckeditor5-enter@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-enter@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/f5fb0a9c29870ca9495269d1663f705054e1044d4d84b9ce5a1ba027145f55ad4c52d5a0b854b811566ef6f1d165d892e5b7939cedf3f2c347641e9c64a6d9d8
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/d95062c25d14e0e70af9aaf367ebc3367bf652608b2e17d11873dd090f7281ffc91ba6437eb45a2c2b2cc4f1ac2e2ed5d050e0c3110c5ed84cae55eb6bfa11e9
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-essentials@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-essentials@npm:49.2.0"
+"@ckeditor/ckeditor5-essentials@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-essentials@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-clipboard": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-enter": "npm:49.2.0"
-    "@ckeditor/ckeditor5-select-all": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-undo": "npm:49.2.0"
-  checksum: 10c0/8c4eccb4cf0e59653f746b3a6a8d84c3d5c97adcd0aa47d7762d8ed5da91a870da975da9091ddfe1640cf3ed0a2389d4bfb923e3fcc8fe308017a21838dbfc70
+    "@ckeditor/ckeditor5-clipboard": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-enter": "npm:49.2.1"
+    "@ckeditor/ckeditor5-select-all": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-undo": "npm:49.2.1"
+  checksum: 10c0/abb1bdf1ba89aa899d077e347d370ac88917c2be2a64afb07c22d3aa6478a7c2cd102d93b2e0613b4b2453fa347e332db0a052059c0b4200034f5ce15b6e2815
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-find-and-replace@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-find-and-replace@npm:49.2.0"
+"@ckeditor/ckeditor5-find-and-replace@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-find-and-replace@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/491b24bdcecfcb35f872733449c7afb10ace14f65b500304a5401c548ea4f8c25745e65baf55572e7ce21d03547455e6c77929b84ca31d01768d191463116808
+  checksum: 10c0/b6cee6f24257ec2d049761f773f7da83942961a2581a7fb5c29a55beaa331227d554213c98d54a2dafe4d3cd7f726ce69294719883c8ebf507ef915d7351325f
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-font@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-font@npm:49.2.0"
+"@ckeditor/ckeditor5-font@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-font@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/4a2d70030d5860726ed19013244d897c73f061dc509ccd82854963709e6f6406301a0b33921d09e3189edcb61cccfef7dfae6ef77e9066b26e3112c64d9fa2fe
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/0e99a418592a8a79bfe732f180a69c5306801f656ec79c32f407633313b6129f3bfc9c02408bb9116a5d970cafdeba8e54f022f43b630015bfe76782a3900387
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-fullscreen@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-fullscreen@npm:49.2.0"
+"@ckeditor/ckeditor5-fullscreen@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-fullscreen@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-editor-classic": "npm:49.2.0"
-    "@ckeditor/ckeditor5-editor-decoupled": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/9daac3740c545982484e0f85f982951c561e0760bbb72867a108a89f8912a324cd78d3aca04d69f35c41105509857d7fdc37c36224a9659605505011b2579935
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-editor-classic": "npm:49.2.1"
+    "@ckeditor/ckeditor5-editor-decoupled": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/25ae98c18d21cf9a802894dd176b19a94055d40321b3ed7343137c7926c02149285cb7434615014dd39c2df7d145e5fe43161ec85d0da43ec13d8f8d7ad8b90e
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-heading@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-heading@npm:49.2.0"
+"@ckeditor/ckeditor5-heading@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-heading@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-enter": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-paragraph": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/f2995ebbfd420aa14c20f79cf3ce5c627359b2d1bf035b3233d167f77fb8d90bce78e5608c35e6ddf9758e0208c244e77c55aad81ba7252303dfdca3078827dc
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-enter": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-paragraph": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/051e8f021bf1a32775cae612d2ac05a5cf3aa930ea5afd994ab344119f381a0502cb065877d24cdeccae231d2a8bbab9a1457dc62fdfd8a9fd19dda1a12a0fd1
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-highlight@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-highlight@npm:49.2.0"
+"@ckeditor/ckeditor5-highlight@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-highlight@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/79fdf1aa69c92db4dcea93b431c747dd15197d263aa4c88cf80b1b80a00dbd52c0e7bddb3e471a6e8cf66a64c5be07a297b5d259c863bd944b66b2434f546546
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/7139eaa7a365f8b766b94a695eb2199c8f09789fc122fad22002f1787c362579d913d1f2ced774c51c1072b85c4a5ff9f314534bc2651bd90a17701f3fa05fc2
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-horizontal-line@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-horizontal-line@npm:49.2.0"
+"@ckeditor/ckeditor5-horizontal-line@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-horizontal-line@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-    "@ckeditor/ckeditor5-widget": "npm:49.2.0"
-  checksum: 10c0/3edc80d14b3626000afe24d3cc10c84d73132cc8628d92d4ad4d9cb23188dde734e8ab01ce2b378dd4d360f6c1dc8c76fd1de4ee0cbef430bbfae617079c35c1
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+    "@ckeditor/ckeditor5-widget": "npm:49.2.1"
+  checksum: 10c0/405e1d9614a5fa0e6fb64a0f84ad3428b84bc2e46ef683a9e50f3c8be39118d3c1e71ce4159f5357d8f8b00a500a27bf75598087cca659efd385dd82ba3e4234
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-html-embed@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-html-embed@npm:49.2.0"
+"@ckeditor/ckeditor5-html-embed@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-html-embed@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-    "@ckeditor/ckeditor5-widget": "npm:49.2.0"
-  checksum: 10c0/2af6c36eeeb65b47cf2200304d74752695e5da52b596dc9ae5955fafe1aab691c987c19d3f144b13627763fd6cebbd0eabd99fdb88217c709f999dc8febf4d86
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+    "@ckeditor/ckeditor5-widget": "npm:49.2.1"
+  checksum: 10c0/c66e6ef7a35a2b3c770802a9cb6ab66123dcb8193837a8c723db888abd7afa4190a7ab41e84537ed0be219d3e846dc3cc7554e44f3d61a1241f7688356e4434a
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-html-support@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-html-support@npm:49.2.0"
+"@ckeditor/ckeditor5-html-support@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-html-support@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-clipboard": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-enter": "npm:49.2.0"
-    "@ckeditor/ckeditor5-heading": "npm:49.2.0"
-    "@ckeditor/ckeditor5-image": "npm:49.2.0"
-    "@ckeditor/ckeditor5-list": "npm:49.2.0"
-    "@ckeditor/ckeditor5-remove-format": "npm:49.2.0"
-    "@ckeditor/ckeditor5-table": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-    "@ckeditor/ckeditor5-widget": "npm:49.2.0"
+    "@ckeditor/ckeditor5-clipboard": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-enter": "npm:49.2.1"
+    "@ckeditor/ckeditor5-heading": "npm:49.2.1"
+    "@ckeditor/ckeditor5-image": "npm:49.2.1"
+    "@ckeditor/ckeditor5-list": "npm:49.2.1"
+    "@ckeditor/ckeditor5-remove-format": "npm:49.2.1"
+    "@ckeditor/ckeditor5-table": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+    "@ckeditor/ckeditor5-widget": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/a2fba99d426c6a8d147d40bcb0bf56fce428cdfc2fb5afe4fe931c5a882790ac55daa0e59f81b34846fec2a351b8610ccdc5165c325879e5c6f94f118b76e24c
+  checksum: 10c0/19870e232e15b948204aa797ddfab15ce4f4b9a720e3aefa2a7ae0908df247067f3f920709624eb27dc83c7ff3c5f3879a88ede922c19460c0e1d58734d03f6b
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-icons@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-icons@npm:49.2.0"
-  checksum: 10c0/06e3ef9644b5a84c5bde653452ef6f5547233ca9ceb71de76669f7408aa40fd5b985fe8d27392147e5899a774f5e088b2440ca6263525a6317e6727f0fbc62c8
+"@ckeditor/ckeditor5-icons@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-icons@npm:49.2.1"
+  checksum: 10c0/a3dc51095d57ddfc25d3ef99accc69709e906739b45f2c35e08384e7a565a060431c0dc63c7942e2421657da50111ff2b57782f8c9f484dbd6269b18f3a2dbe5
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-image@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-image@npm:49.2.0"
+"@ckeditor/ckeditor5-image@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-image@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-clipboard": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-undo": "npm:49.2.0"
-    "@ckeditor/ckeditor5-upload": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-    "@ckeditor/ckeditor5-widget": "npm:49.2.0"
+    "@ckeditor/ckeditor5-clipboard": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-undo": "npm:49.2.1"
+    "@ckeditor/ckeditor5-upload": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+    "@ckeditor/ckeditor5-widget": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/1de883a12d35f73ba9ff2de024cfe0978dc6da2d4c410661a46203371bd10498562b9c4594840b15003236cfee6643dddfb9c98b032c5111ff25c5881fcb9730
+  checksum: 10c0/0b45a3191c803826b7092d2e27ab54162f706fee5730f572f854d7fc1c94704706c7d91cf0a07b7924da194592725bf94723fd2160f8d352fc963a27651a0696
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-indent@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-indent@npm:49.2.0"
+"@ckeditor/ckeditor5-indent@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-indent@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-heading": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-list": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/e7ba26950d20298580b8fb22b7a8ca8d7332cb2a560d59b35ed14a9383df7b46ee7750fb8f2c4f1b825927a0a81200956b30a2d5355a30afadcbc7465ac0e6a3
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-heading": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-list": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/b139ef5c51146c340e52a792d93eae9a967babf973e9022a2bd0a76c2b38d28393d8bf3e9e2569eb92d1970cc1d8f193fa86bf504c6faf2faec96b9af057907d
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-language@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-language@npm:49.2.0"
+"@ckeditor/ckeditor5-language@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-language@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/a60fdfa74f164f837d49ad051fec61ceffffbfc3e43addf8455164fa39a60586bbffa5dd0fc79e4a5e0f015be2707426974cec083ad6c6293b90fe3133e2db62
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/52dc562248bc19cce3cde18d876f054dc00b421634a5c401fc20f86f5b6ee8c702c4774c48ce6ce232193a629ff8569f0d8b622a0b70f56e03ea9ee75831e89c
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-link@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-link@npm:49.2.0"
+"@ckeditor/ckeditor5-link@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-link@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-clipboard": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-enter": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-image": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-    "@ckeditor/ckeditor5-widget": "npm:49.2.0"
+    "@ckeditor/ckeditor5-clipboard": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-enter": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-image": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+    "@ckeditor/ckeditor5-widget": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/163d04cc5b0d82a0666c22ea5bb61ea3f4b15facc0c07bc1b919af002850f8389c7e15a7a65a8560b37fdd4f50f9797d8d94f3f11dbff8c1bbba92353580a307
+  checksum: 10c0/cae4c1641aa02d56f82a85e589161e67aa4b2d64714bb21d963b35407c1cab100dbdd6db1f27365d874b9daaf9c1f12216ab30a1b898899d7f25f4a0a4770b4e
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-list@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-list@npm:49.2.0"
+"@ckeditor/ckeditor5-list@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-list@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-clipboard": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-enter": "npm:49.2.0"
-    "@ckeditor/ckeditor5-font": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-clipboard": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-enter": "npm:49.2.1"
+    "@ckeditor/ckeditor5-font": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/c0dc6fc865e7a71e5d848ca7e6f2200f585a5a5954714442d2f9ae7f3a6c9a0dcf1ebe40176c9bcb5030bfc4a0452f4c930eee64e401aacb9b3a5801ead0bd3d
+  checksum: 10c0/3a116f87f2df0f7e7fc0f76178afac8f32624dab60cd423654353c43fb0d55ddf18f2387651522febe5826c5cb5d7e4a172ea5e0c326077786b6157010095c52
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-markdown-gfm@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-markdown-gfm@npm:49.2.0"
+"@ckeditor/ckeditor5-markdown-gfm@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-markdown-gfm@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-clipboard": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-clipboard": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     hast-util-from-dom: "npm:5.0.1"
     hast-util-to-html: "npm:9.0.5"
     hastscript: "npm:9.0.1"
@@ -1589,295 +1589,295 @@ __metadata:
     remark-stringify: "npm:11.0.0"
     unified: "npm:11.0.5"
     unist-util-visit: "npm:5.0.0"
-  checksum: 10c0/22928d2badd9a4084badd8595ebcb495cea66e79b3f2915ae4ca67e770b50fc469fbdae15b549a9ff4512f481a34d36ed63a86837d72b25a950709a32bc0e3fc
+  checksum: 10c0/f3bdf0d93bb038d74d35ebef36c98d3dbdda62581e7dc3083343af29b0093c6291bb6989e917310ecf4fe62b76d67b04673f1a70518fa55fa6d751fcf792b3c3
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-media-embed@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-media-embed@npm:49.2.0"
+"@ckeditor/ckeditor5-media-embed@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-media-embed@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-clipboard": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-undo": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-    "@ckeditor/ckeditor5-widget": "npm:49.2.0"
-  checksum: 10c0/93e15a6639da78a61de41d060b0b462895b4c29980379bc92a86a1562d2736f37b096dc0b7d84c52238e96723b8603fb72cbb7448821556f10e6318487224f24
+    "@ckeditor/ckeditor5-clipboard": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-undo": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+    "@ckeditor/ckeditor5-widget": "npm:49.2.1"
+  checksum: 10c0/4a7658031c4a3ea66dcf38f007392514aedc1324ec195b9ae182a1b162405c04c159142647c4fedd5b12b06191dff6d60cd54e9c147cf0f18b2f7a3037de2302
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-mention@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-mention@npm:49.2.0"
+"@ckeditor/ckeditor5-mention@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-mention@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/dcbf87401f59ed9dc3ecfa2b33b24e9fc7ec98cd72700747d0be9345e265ad76a29a3792ea1a932ad3f2c31050754e7843bd85dbf66502346b1014d1b90f4705
+  checksum: 10c0/35f8e8d68d00b133683f8b7575adb0dbfab81e2f609c817dfc7e20b812ba273dd920541c19ab73f78b04f072ed6e7f47e5b3693facf827c8ebedeaa35bfe43a7
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-minimap@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-minimap@npm:49.2.0"
+"@ckeditor/ckeditor5-minimap@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-minimap@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/11bbb1cef65c7a9977c0f5f4b0f24e16aeb8bc67e11197d8ab757dfd522737e6475c7097453eb757b905d7c25a664e491ad483d0723c7d5f365cbe848b7c23fb
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/f25c022a7d7a7961902d20a498738983625b493074a55859359208165e5cfb9b7619d00340671f3827bb21a35b80018ce9916d5542c57eea0d0c68c3471b2d16
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-page-break@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-page-break@npm:49.2.0"
+"@ckeditor/ckeditor5-page-break@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-page-break@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-    "@ckeditor/ckeditor5-widget": "npm:49.2.0"
-  checksum: 10c0/d016e111563bbb979817e7c3c5a9825b565910b4ea15e0cb39e0b0af465d479f6cd3bfbdbafc3136525eb0808866c8f84e1997db0f76908b5f60e7025b5b2de9
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+    "@ckeditor/ckeditor5-widget": "npm:49.2.1"
+  checksum: 10c0/e26f3eec3fd7e5719499495e62e0285e08d57c3778864e0c97294b669c198fd0e05ec98fa69c879623f79cfe0490fc38dc807eb22d53d15eb7e54ca1c0754b5d
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-paragraph@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-paragraph@npm:49.2.0"
+"@ckeditor/ckeditor5-paragraph@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-paragraph@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/f48c8dc16314680490cfab6bc2280dc83a9b769527f7be9c41d55d33899e80f25e2a88f40955124be50abddb0c737568e755b687a938127be7363e2c051d5105
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/ca6ad995b833c5e922e89580b96cb07194e8efbb3e1481a56123a9b7465a82b8b7358601e1173feb782371e4f24286c43be29c6a5ae83607698b9d15fbd200d6
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-paste-from-office@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-paste-from-office@npm:49.2.0"
+"@ckeditor/ckeditor5-paste-from-office@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-paste-from-office@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-clipboard": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/0cca04888c9a7c7a56cdb06facc8917f489fbaaf8ff9320a6537bdbb473547b904b2f4a06fbe1ecb631c47fec501c49e7d0d8907188dfc36d5d620063976503f
+    "@ckeditor/ckeditor5-clipboard": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/a1c036d8351729a484fca1a1829835420984bb8901f3cd37c661d567822abdafb8976ef01e5f5cdaf34c40599ca056071c2209190801b89fe2e63ecf4adbb1fa
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-remove-format@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-remove-format@npm:49.2.0"
+"@ckeditor/ckeditor5-remove-format@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-remove-format@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/4368cabf3a6473dc72dfd2576d4a3095b2473cc6269b270b648cfe396ee2c0707534ac1ef63bff522244bd2db2a9430538d57003e708b1c0d3818a1355d1c808
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/3fd881fbc7a84cde6c6505b0d9c9cc213b2da8815769b8e4d729bf12563fe59d43e7f921062242591c1b568576b4747c7f0cde02e48ff4d6ad6ee7aac5746f6c
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-restricted-editing@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-restricted-editing@npm:49.2.0"
+"@ckeditor/ckeditor5-restricted-editing@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-restricted-editing@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-clipboard": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/70b97d9ee57ad0a569ecf17b99d7d7028b8d5062b30957b843ff00e3e69824e990ea9d2cf6a61f35c7328b998b7d4defcbd100ecea7cb1426b9161d3de7231b0
+    "@ckeditor/ckeditor5-clipboard": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/e03e0116ba487d69a4830f0dd8f3e4ce25df70025faded91ee0ddbf5a90dd45aa32052a4b9ccd0a4d6d4db09e6a4fa318d6a051718183b2b28cce81a0cbe0c9a
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-select-all@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-select-all@npm:49.2.0"
+"@ckeditor/ckeditor5-select-all@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-select-all@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/d05723fa03f772cf5344eeb3d22327c1d00b50bd75a8527d9fdd7db486900885ed2acef6efc45458f80f22b2038a35192bbb16f2da6857170ca8287f9d74efa2
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/5c3e54d0f1683dab3ea5e239a4383e96390151f336293b5fe79b04a4bac45d2c60129fac47c06c4f40840b4367719517732de78b6d5e74340d023e440dfc8caa
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-show-blocks@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-show-blocks@npm:49.2.0"
+"@ckeditor/ckeditor5-show-blocks@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-show-blocks@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/c1aea8e7bcd9058a7f316c8755a0661a6603a5f478b1985db274970badfd3af700d879420d3e918e33d866ee64f9a0376acb2bde421b68a9f50d813e8467fba1
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/26ece809863571bb71fc32198423c39beca583a68b108bf7554a3a689c4e2429e9e1ba86d2e42cfef849a905c010b76b0a31ee28195ad624b53c6fb5a6bf79c9
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-source-editing@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-source-editing@npm:49.2.0"
+"@ckeditor/ckeditor5-source-editing@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-source-editing@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/c098f8324f61be51b2f96c2d292bf88c7680c1c273f1b499806116a0272ff6b5cdb2bd733f8d1995caebd881c57d397881db018df421aab5c9c3fb9ebc1bfe4b
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/525775c425ddc2a90fc2382ce4755089c2e502c5739df8c6f5bdd669e23c0f148c01abb761de6038dc9417c3f8c59dd77f6dabaeae3b3177d66b927aac06a83e
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-special-characters@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-special-characters@npm:49.2.0"
+"@ckeditor/ckeditor5-special-characters@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-special-characters@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/c4c2a936b8f9827893e24458f8922c5db4b6c173d363bec304fdfa188f1c138c4da712329aec0a0f98fedda41f12f41caecb9a0ca366e624f267dc8220650831
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/19033d1ebab80167e9b1f10f88d0de1b2a2469d361a5743b62d49d229ed6c47553c0d04262f7a1863dbb5b590d4aea1dc8b8abf842d319258f5d26d45610cdf3
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-style@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-style@npm:49.2.0"
+"@ckeditor/ckeditor5-style@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-style@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-html-support": "npm:49.2.0"
-    "@ckeditor/ckeditor5-list": "npm:49.2.0"
-    "@ckeditor/ckeditor5-table": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-html-support": "npm:49.2.1"
+    "@ckeditor/ckeditor5-list": "npm:49.2.1"
+    "@ckeditor/ckeditor5-table": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/c61640a5c3cf95a3fa45a970e52fc6cbfe70a3a7439d727b39862f11e90bd2b3ea75f893355700f580c849d58e5b8c015702bfaaab7c5aaf0cceb6079124d49c
+  checksum: 10c0/386ca9e584d1876fc9754a6a7995c62c872f3a7c13f27a3c64036d226cd72b445ce9484bdc7c41c5c2657e82773bf7f728e0e46649f83a08c5b1ee62d26265dc
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-table@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-table@npm:49.2.0"
+"@ckeditor/ckeditor5-table@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-table@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-clipboard": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-enter": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-    "@ckeditor/ckeditor5-widget": "npm:49.2.0"
+    "@ckeditor/ckeditor5-clipboard": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-enter": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+    "@ckeditor/ckeditor5-widget": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/f6488037caa1ac758d3391bf2bddd3e75a92a3e6fb63574c8741c2616c73fcba800100bb86561ded193f6d99448a195779291031d44b7bbb27b6c37e7e4a553e
+  checksum: 10c0/1e58c9d2157c67b93d9da0972549732d5e2b917df2c5af3adee854dcaead5d027c17733bce66dfda8a1c62c155e6180f550ff5b4b8c352d0419f696b2cc1bcce
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-typing@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-typing@npm:49.2.0"
+"@ckeditor/ckeditor5-typing@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-typing@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/0f4164d982dd08f01055c4946119f6a6adbfefd0df63d071141370c75535a8c1d8726008ae70a64a2bd466ff281af02ea622f31a7bde649b63e39c71650b93bf
+  checksum: 10c0/3776b817a66f35bc066be1f0b1c35b5424dff24653000dbafc3ffc25e85c59bb161beec8b32fcdf93002bb36b692ce98c413ea55257ea8de28eb17e4105ec033
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-ui@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-ui@npm:49.2.0"
+"@ckeditor/ckeditor5-ui@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-ui@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-editor-multi-root": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-editor-multi-root": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     "@types/color-convert": "npm:2.0.4"
     color-convert: "npm:3.1.0"
     color-parse: "npm:2.0.2"
     es-toolkit: "npm:1.52.0"
     vanilla-colorful: "npm:0.7.2"
-  checksum: 10c0/f1f626e565fac5529ea2047df66670fcbf51aecb5471b54739d4c6d7b8f5129e146d8cd00ca4fb3b9cfa6514a4765bf79699a73649514192e836ba5759a94965
+  checksum: 10c0/24d36046e6b5169276e2b6b4943452a944e1de32232106f5b2c7c0aa1ff465f950d5c24fa662aa99b7a71a82667d3a44785bb05a334cf045b5c86841557108ca
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-undo@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-undo@npm:49.2.0"
+"@ckeditor/ckeditor5-undo@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-undo@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/974f9c657c0b008b1f1631485dbfceeff4fedfb0f855e1cbd004f5f1b3afda838440976f26cffc3b13a4f03ac5acdc04833097ac16c2f41639e2a5d40b24444a
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/ca1f5a63db253484f57e1b3bca38edc3d2b225d73d56be08f8fc49015e66345c34d346262e83e13c05e027e357efb58268259e189dd7b0434e476a83c18b2818
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-upload@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-upload@npm:49.2.0"
+"@ckeditor/ckeditor5-upload@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-upload@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-  checksum: 10c0/bba9ee6dea9de1489bba4fc04f87407dd8fc53f9137327d4675b1896c51a340aa6cd3f9518863b93a79c9141aeefcd04fde2d35827d5def70cc44bd49aa19683
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+  checksum: 10c0/2dda3342a1645a21534c6d580f7c47dd5f31853cef7b232c765c318271d6ad7d6ca73f6b56ea02568ac37b430abfccd5f890772ebc71f5797ada34e9390c2592
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-utils@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-utils@npm:49.2.0"
+"@ckeditor/ckeditor5-utils@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-utils@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/6ac3a44ca0e8595928edee56ca55f64678f67185617fb98ec3c6f2471b0b0ede03886c45a63cbafa7107b60e25b8d79757e3f07cd93520c7e365bb345403e474
+  checksum: 10c0/8dced69d263b786fc88b94bf52c7942e9ec8d2d2f83227ab251464215bfcf42577d22f8b3ffe9bb2ab74f8be7014887ad21feb227949938317e7a3d327a431d4
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-widget@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-widget@npm:49.2.0"
+"@ckeditor/ckeditor5-widget@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-widget@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-enter": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-enter": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/35deec713d7bb4781c242813203729211723079b880e6b9bc16ff063abd63581c870b4b40960321ec42230edb14037cef6c9fc3ca88c81203e80564dd6c3f0ed
+  checksum: 10c0/8b741fb3ab09c7fe1859f466af3fd89ef944b8ec7a6179ddcdb5e96abbc42b0e1b1f9506efd93da34b33e27e87052e7e8d908597202ccb266fd968c6ecbd03f5
   languageName: node
   linkType: hard
 
-"@ckeditor/ckeditor5-word-count@npm:49.2.0":
-  version: 49.2.0
-  resolution: "@ckeditor/ckeditor5-word-count@npm:49.2.0"
+"@ckeditor/ckeditor5-word-count@npm:49.2.1":
+  version: 49.2.1
+  resolution: "@ckeditor/ckeditor5-word-count@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
     es-toolkit: "npm:1.52.0"
-  checksum: 10c0/7bcfc1ea3321f77c334d8f4f8d94838c59b54e53ee7c0f6af0adf2aa3fb33b4430eb471b1dbdf32a6867d36d3ce30e7bf13c912481f6aaa81c6ac649238e2cbe
+  checksum: 10c0/cd0295fc68092d3cfdcb1fc03ef516f704d476433ad369d78be0b1bd00a30ae46dbeb6f9bd9891dde874649b1ef96ad8461f834e4806fcdcfa2e1b244dbb84cb
   languageName: node
   linkType: hard
 
@@ -2487,11 +2487,11 @@ __metadata:
   linkType: hard
 
 "baseline-browser-mapping@npm:^2.11.37":
-  version: 2.11.41
-  resolution: "baseline-browser-mapping@npm:2.11.41"
+  version: 2.11.43
+  resolution: "baseline-browser-mapping@npm:2.11.43"
   bin:
     baseline-browser-mapping: dist/cli.cjs
-  checksum: 10c0/1106ca5d3888d57b2fe11848c262176993e14015e589a9a3cf3e5f015c921cca4e15d773a03876f497e02ad85085bc4507ecce38569c073f438c121e7eb1208f
+  checksum: 10c0/739b367cf1b73f0ebecfc30d47e6a1f1731713329868499d782aac84fe432b43dd5d77400f7a42339250bf4f78211f22377082f51ffee2c1177bda2fed33ecc4
   languageName: node
   linkType: hard
 
@@ -2555,9 +2555,9 @@ __metadata:
   linkType: hard
 
 "caniuse-lite@npm:^1.0.30001826":
-  version: 1.0.30001829
-  resolution: "caniuse-lite@npm:1.0.30001829"
-  checksum: 10c0/b852b9481faa8688b38eb1dbf89369a7888d2d45b331826c94dc24ed0d460a07bff0c0f6c4f6155bf4c3888ad00469471d2d8f47fb32c6072e569167fe39d1b8
+  version: 1.0.30001832
+  resolution: "caniuse-lite@npm:1.0.30001832"
+  checksum: 10c0/089f61c4378c44f1bd9d699e3a9c4527e405473645f64fc830c3ffeaf783beb8c86e384b9d261d42d4b0739a4d99bd486527c70e257a536601e6aa013127bf28
   languageName: node
   linkType: hard
 
@@ -2589,12 +2589,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"chart.js@npm:>=4.6.2":
-  version: 4.6.2
-  resolution: "chart.js@npm:4.6.2"
+"chart.js@npm:>=4.6.3":
+  version: 4.6.3
+  resolution: "chart.js@npm:4.6.3"
   dependencies:
     "@kurkle/color": "npm:^0.6.6"
-  checksum: 10c0/ec73e734cfaa043c5f4511c77ce3056f624e307be922c0e8919e0be7c8cc636c76049c746f166ecb4dc1b0331b448e0e46e52e76f6bbe6fd55c8942725d5db91
+  checksum: 10c0/b2e533a447c8b52a524da6b04277834297115f621314dee5552f73227e397218723de84bfca721fbb7cf7e7b9f4925b52be0314fe4dd5934ebd4adbad94c0b0f
   languageName: node
   linkType: hard
 
@@ -2605,70 +2605,70 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ckeditor5@npm:>=49.2.0":
-  version: 49.2.0
-  resolution: "ckeditor5@npm:49.2.0"
+"ckeditor5@npm:>=49.2.1":
+  version: 49.2.1
+  resolution: "ckeditor5@npm:49.2.1"
   dependencies:
-    "@ckeditor/ckeditor5-adapter-ckfinder": "npm:49.2.0"
-    "@ckeditor/ckeditor5-alignment": "npm:49.2.0"
-    "@ckeditor/ckeditor5-autoformat": "npm:49.2.0"
-    "@ckeditor/ckeditor5-autosave": "npm:49.2.0"
-    "@ckeditor/ckeditor5-basic-styles": "npm:49.2.0"
-    "@ckeditor/ckeditor5-block-quote": "npm:49.2.0"
-    "@ckeditor/ckeditor5-bookmark": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ckbox": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ckfinder": "npm:49.2.0"
-    "@ckeditor/ckeditor5-clipboard": "npm:49.2.0"
-    "@ckeditor/ckeditor5-cloud-services": "npm:49.2.0"
-    "@ckeditor/ckeditor5-code-block": "npm:49.2.0"
-    "@ckeditor/ckeditor5-core": "npm:49.2.0"
-    "@ckeditor/ckeditor5-easy-image": "npm:49.2.0"
-    "@ckeditor/ckeditor5-editor-balloon": "npm:49.2.0"
-    "@ckeditor/ckeditor5-editor-classic": "npm:49.2.0"
-    "@ckeditor/ckeditor5-editor-decoupled": "npm:49.2.0"
-    "@ckeditor/ckeditor5-editor-inline": "npm:49.2.0"
-    "@ckeditor/ckeditor5-editor-multi-root": "npm:49.2.0"
-    "@ckeditor/ckeditor5-emoji": "npm:49.2.0"
-    "@ckeditor/ckeditor5-engine": "npm:49.2.0"
-    "@ckeditor/ckeditor5-enter": "npm:49.2.0"
-    "@ckeditor/ckeditor5-essentials": "npm:49.2.0"
-    "@ckeditor/ckeditor5-find-and-replace": "npm:49.2.0"
-    "@ckeditor/ckeditor5-font": "npm:49.2.0"
-    "@ckeditor/ckeditor5-fullscreen": "npm:49.2.0"
-    "@ckeditor/ckeditor5-heading": "npm:49.2.0"
-    "@ckeditor/ckeditor5-highlight": "npm:49.2.0"
-    "@ckeditor/ckeditor5-horizontal-line": "npm:49.2.0"
-    "@ckeditor/ckeditor5-html-embed": "npm:49.2.0"
-    "@ckeditor/ckeditor5-html-support": "npm:49.2.0"
-    "@ckeditor/ckeditor5-icons": "npm:49.2.0"
-    "@ckeditor/ckeditor5-image": "npm:49.2.0"
-    "@ckeditor/ckeditor5-indent": "npm:49.2.0"
-    "@ckeditor/ckeditor5-language": "npm:49.2.0"
-    "@ckeditor/ckeditor5-link": "npm:49.2.0"
-    "@ckeditor/ckeditor5-list": "npm:49.2.0"
-    "@ckeditor/ckeditor5-markdown-gfm": "npm:49.2.0"
-    "@ckeditor/ckeditor5-media-embed": "npm:49.2.0"
-    "@ckeditor/ckeditor5-mention": "npm:49.2.0"
-    "@ckeditor/ckeditor5-minimap": "npm:49.2.0"
-    "@ckeditor/ckeditor5-page-break": "npm:49.2.0"
-    "@ckeditor/ckeditor5-paragraph": "npm:49.2.0"
-    "@ckeditor/ckeditor5-paste-from-office": "npm:49.2.0"
-    "@ckeditor/ckeditor5-remove-format": "npm:49.2.0"
-    "@ckeditor/ckeditor5-restricted-editing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-select-all": "npm:49.2.0"
-    "@ckeditor/ckeditor5-show-blocks": "npm:49.2.0"
-    "@ckeditor/ckeditor5-source-editing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-special-characters": "npm:49.2.0"
-    "@ckeditor/ckeditor5-style": "npm:49.2.0"
-    "@ckeditor/ckeditor5-table": "npm:49.2.0"
-    "@ckeditor/ckeditor5-typing": "npm:49.2.0"
-    "@ckeditor/ckeditor5-ui": "npm:49.2.0"
-    "@ckeditor/ckeditor5-undo": "npm:49.2.0"
-    "@ckeditor/ckeditor5-upload": "npm:49.2.0"
-    "@ckeditor/ckeditor5-utils": "npm:49.2.0"
-    "@ckeditor/ckeditor5-widget": "npm:49.2.0"
-    "@ckeditor/ckeditor5-word-count": "npm:49.2.0"
-  checksum: 10c0/5fe8f83d7e00b55fde1a6b6ceba3b640015efe88e3ffe8fe233c82811538428f98b05b387fbb736302685aa34e36dafa336edb9a081351a72d17e5d64f5d3609
+    "@ckeditor/ckeditor5-adapter-ckfinder": "npm:49.2.1"
+    "@ckeditor/ckeditor5-alignment": "npm:49.2.1"
+    "@ckeditor/ckeditor5-autoformat": "npm:49.2.1"
+    "@ckeditor/ckeditor5-autosave": "npm:49.2.1"
+    "@ckeditor/ckeditor5-basic-styles": "npm:49.2.1"
+    "@ckeditor/ckeditor5-block-quote": "npm:49.2.1"
+    "@ckeditor/ckeditor5-bookmark": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ckbox": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ckfinder": "npm:49.2.1"
+    "@ckeditor/ckeditor5-clipboard": "npm:49.2.1"
+    "@ckeditor/ckeditor5-cloud-services": "npm:49.2.1"
+    "@ckeditor/ckeditor5-code-block": "npm:49.2.1"
+    "@ckeditor/ckeditor5-core": "npm:49.2.1"
+    "@ckeditor/ckeditor5-easy-image": "npm:49.2.1"
+    "@ckeditor/ckeditor5-editor-balloon": "npm:49.2.1"
+    "@ckeditor/ckeditor5-editor-classic": "npm:49.2.1"
+    "@ckeditor/ckeditor5-editor-decoupled": "npm:49.2.1"
+    "@ckeditor/ckeditor5-editor-inline": "npm:49.2.1"
+    "@ckeditor/ckeditor5-editor-multi-root": "npm:49.2.1"
+    "@ckeditor/ckeditor5-emoji": "npm:49.2.1"
+    "@ckeditor/ckeditor5-engine": "npm:49.2.1"
+    "@ckeditor/ckeditor5-enter": "npm:49.2.1"
+    "@ckeditor/ckeditor5-essentials": "npm:49.2.1"
+    "@ckeditor/ckeditor5-find-and-replace": "npm:49.2.1"
+    "@ckeditor/ckeditor5-font": "npm:49.2.1"
+    "@ckeditor/ckeditor5-fullscreen": "npm:49.2.1"
+    "@ckeditor/ckeditor5-heading": "npm:49.2.1"
+    "@ckeditor/ckeditor5-highlight": "npm:49.2.1"
+    "@ckeditor/ckeditor5-horizontal-line": "npm:49.2.1"
+    "@ckeditor/ckeditor5-html-embed": "npm:49.2.1"
+    "@ckeditor/ckeditor5-html-support": "npm:49.2.1"
+    "@ckeditor/ckeditor5-icons": "npm:49.2.1"
+    "@ckeditor/ckeditor5-image": "npm:49.2.1"
+    "@ckeditor/ckeditor5-indent": "npm:49.2.1"
+    "@ckeditor/ckeditor5-language": "npm:49.2.1"
+    "@ckeditor/ckeditor5-link": "npm:49.2.1"
+    "@ckeditor/ckeditor5-list": "npm:49.2.1"
+    "@ckeditor/ckeditor5-markdown-gfm": "npm:49.2.1"
+    "@ckeditor/ckeditor5-media-embed": "npm:49.2.1"
+    "@ckeditor/ckeditor5-mention": "npm:49.2.1"
+    "@ckeditor/ckeditor5-minimap": "npm:49.2.1"
+    "@ckeditor/ckeditor5-page-break": "npm:49.2.1"
+    "@ckeditor/ckeditor5-paragraph": "npm:49.2.1"
+    "@ckeditor/ckeditor5-paste-from-office": "npm:49.2.1"
+    "@ckeditor/ckeditor5-remove-format": "npm:49.2.1"
+    "@ckeditor/ckeditor5-restricted-editing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-select-all": "npm:49.2.1"
+    "@ckeditor/ckeditor5-show-blocks": "npm:49.2.1"
+    "@ckeditor/ckeditor5-source-editing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-special-characters": "npm:49.2.1"
+    "@ckeditor/ckeditor5-style": "npm:49.2.1"
+    "@ckeditor/ckeditor5-table": "npm:49.2.1"
+    "@ckeditor/ckeditor5-typing": "npm:49.2.1"
+    "@ckeditor/ckeditor5-ui": "npm:49.2.1"
+    "@ckeditor/ckeditor5-undo": "npm:49.2.1"
+    "@ckeditor/ckeditor5-upload": "npm:49.2.1"
+    "@ckeditor/ckeditor5-utils": "npm:49.2.1"
+    "@ckeditor/ckeditor5-widget": "npm:49.2.1"
+    "@ckeditor/ckeditor5-word-count": "npm:49.2.1"
+  checksum: 10c0/09970527984740072fcee66d6f2df3e1a2ba408caa4951f721da2d81b581bd2e70f2cfeebe5fcdcbeb28eb2fe2d7add11aac7c806415fe208ee35ff20f7663cc
   languageName: node
   linkType: hard
 
@@ -2886,9 +2886,9 @@ __metadata:
   linkType: hard
 
 "electron-to-chromium@npm:^1.5.486":
-  version: 1.5.497
-  resolution: "electron-to-chromium@npm:1.5.497"
-  checksum: 10c0/ba2b2a0699d01eba937f5b2f5597fdc02508e8fc6fe6e6fdaf630f2a47ff725c15ff17aacd42710949aaf5f228a588a16d4ae72ef26248762daf55a39a969e24
+  version: 1.5.503
+  resolution: "electron-to-chromium@npm:1.5.503"
+  checksum: 10c0/f943e954438f7be0f775ccc581fac95e9fded07161fd6674f8a690fb3fa19a6585be61e885f117f04b6e7ad27be6812f37ed2301fcf3c832c100396f4136bfee
   languageName: node
   linkType: hard
 
@@ -2914,12 +2914,12 @@ __metadata:
   linkType: hard
 
 "enhanced-resolve@npm:^5.27.0":
-  version: 5.27.1
-  resolution: "enhanced-resolve@npm:5.27.1"
+  version: 5.27.2
+  resolution: "enhanced-resolve@npm:5.27.2"
   dependencies:
     graceful-fs: "npm:^4.2.4"
     tapable: "npm:^2.3.3"
-  checksum: 10c0/2ee1f341c498a74299dcfbe1187f431613705bd2b6de685798eb51462943ceb90375136643612067e91d8ba1c13ec5d8a95f874a46aa48cf81aa427d48254dea
+  checksum: 10c0/b7a071da3866549b688a8283406f6a3416147a7394157f231177e09a407086f390adbe5ef28be33d81483ce14aa1c6d5c47149c5a1fd75db6a17bdd211bb9246
   languageName: node
   linkType: hard
 
@@ -3175,13 +3175,14 @@ __metadata:
   linkType: hard
 
 "hast-util-to-dom@npm:^4.0.0":
-  version: 4.0.1
-  resolution: "hast-util-to-dom@npm:4.0.1"
+  version: 4.1.0
+  resolution: "hast-util-to-dom@npm:4.1.0"
   dependencies:
     "@types/hast": "npm:^3.0.0"
+    mdast-util-to-hast: "npm:^13.0.0"
     property-information: "npm:^7.0.0"
     web-namespaces: "npm:^2.0.0"
-  checksum: 10c0/c3167cf1381502ac97b6944ddad2713d5778fa07cb348a26367a31a7ea105b2b79c82bda76a735aefbc8f0890184e228197e9cc9924968da583c9d87b5782610
+  checksum: 10c0/4fcc1d339eca2e874c3a8061f54c6780693204aede4ca23985a2a9e442b5f8499bc0ba1f9ba68dc33b92c755c225d6b3e7eace0061c623ceca0a1d25321e4d3d
   languageName: node
   linkType: hard
 
@@ -3630,8 +3631,8 @@ __metadata:
   linkType: hard
 
 "mdast-util-to-markdown@npm:^2.0.0":
-  version: 2.2.5
-  resolution: "mdast-util-to-markdown@npm:2.2.5"
+  version: 2.2.6
+  resolution: "mdast-util-to-markdown@npm:2.2.6"
   dependencies:
     "@types/mdast": "npm:^4.0.0"
     "@types/unist": "npm:^3.0.0"
@@ -3644,7 +3645,7 @@ __metadata:
     micromark-util-html-tag-name: "npm:^2.0.0"
     unist-util-visit: "npm:^5.0.0"
     zwitch: "npm:^2.0.0"
-  checksum: 10c0/ffd97c408724a3b9890c42e7f3455d816c76182d60dbb1b69385814c65e2dff8468aebb6281464db281cddbdafab0aa3d9ed535cd66bcb3cfa26261cfabebeb1
+  checksum: 10c0/7ba463880fe113d90a844b9c4676f0e0340be1a45918e6ec9d398e331a7f3ad204fb1bfcb5ee05f36cdac9af0f7a7f07cdbc96c382a386fd22859551c529cd9e
   languageName: node
   linkType: hard
 
@@ -4024,8 +4025,8 @@ __metadata:
   linkType: hard
 
 "minimizer-webpack-plugin@npm:^5.14.0, minimizer-webpack-plugin@npm:^5.6.1":
-  version: 5.14.1
-  resolution: "minimizer-webpack-plugin@npm:5.14.1"
+  version: 5.16.0
+  resolution: "minimizer-webpack-plugin@npm:5.16.0"
   dependencies:
     jest-worker: "npm:^27.4.5"
     schema-utils: "npm:^4.8.5"
@@ -4065,7 +4066,7 @@ __metadata:
       optional: true
     uglify-js:
       optional: true
-  checksum: 10c0/5effe05ea9cd1d17b0532c1abd550bba2be533f5e185cd91d5c3f62dbf566b5bedca043f35a3d401dd7c329e044c2a48e5352f2a2736a322b37589ccbdc963b0
+  checksum: 10c0/804fed4d0ce0d50a60567c5076b61f7a1e1b895a6f738f05230ec5a82c754a6a6bc93f0e6c087779a5c55239c992bd6bf16fe2cf572e2e1d5867f6910bf0cdc3
   languageName: node
   linkType: hard
 
@@ -4288,9 +4289,9 @@ __metadata:
   linkType: hard
 
 "regex-parser@npm:^2.2.11":
-  version: 2.3.1
-  resolution: "regex-parser@npm:2.3.1"
-  checksum: 10c0/a256f79c8b465e6765eb65799417200f8ee81f68cc202cc5563a02713e61ad51f6280672f8edee072ef37c5301a90f8d1a71cefb6ec3ed2ca0d1d88587286219
+  version: 2.3.2
+  resolution: "regex-parser@npm:2.3.2"
+  checksum: 10c0/0af2b7ceec6811f2a55be5cb10d13107871e5fa13b2161297dac72855ce3fd8abac7b03dd024419274d318f21496f0eb1ea73847c3435f86b9386f225434b1fd
   languageName: node
   linkType: hard
 
@@ -4465,8 +4466,8 @@ __metadata:
     "@symfony/webpack-encore": "npm:>=7.2.1"
     bootstrap: "npm:^5.3.9"
     bootstrap-icons: "npm:1.13.2"
-    chart.js: "npm:>=4.6.2"
-    ckeditor5: "npm:>=49.2.0"
+    chart.js: "npm:>=4.6.3"
+    ckeditor5: "npm:>=49.2.1"
     file-loader: "npm:>=6.2.0"
     highlight.js: "npm:11.12.0"
     jquery-is-in-viewport: "npm:>=1.0.5"
@@ -4474,11 +4475,11 @@ __metadata:
     npm-check-updates: "npm:^23.1.1"
     odometer: "npm:>=0.4.8"
     raw-loader: "npm:>=4.0.2"
-    simple-icons: "npm:16.39.0"
+    simple-icons: "npm:16.40.0"
     slick-carousel: "npm:^2.0.0"
     spark-md5: "npm:3.0.2"
     webpack: "npm:>=5.113.0"
-    webpack-cli: "npm:7.3.1"
+    webpack-cli: "npm:7.3.3"
   languageName: unknown
   linkType: soft
 
@@ -4494,8 +4495,8 @@ __metadata:
   linkType: hard
 
 "schema-utils@npm:^4.0.0, schema-utils@npm:^4.8.2, schema-utils@npm:^4.8.5":
-  version: 4.8.5
-  resolution: "schema-utils@npm:4.8.5"
+  version: 4.8.6
+  resolution: "schema-utils@npm:4.8.6"
   dependencies:
     "@types/json-schema": "npm:^7.0.15"
     ajv: "npm:^8.20.0"
@@ -4508,7 +4509,7 @@ __metadata:
       optional: true
   bin:
     schema-utils: bin/schema-utils.js
-  checksum: 10c0/fc8b01eef99310cb51efdc7af01d3c00a663f3f1a8f5971165a108ff27a7d1e2eb9300e947456de60bfcd5384a0892ce14054ab64b692fc9c1f60aef97c30d56
+  checksum: 10c0/ec6a7d22cd16e66ba1d8944856c1edb2eb4494b5502c8bfc8717f7f4b1ad7de9703ae03bc47e750787214b08f42941711979b28f12ab0f13b59d9729bd379d04
   languageName: node
   linkType: hard
 
@@ -4530,10 +4531,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"simple-icons@npm:16.39.0":
-  version: 16.39.0
-  resolution: "simple-icons@npm:16.39.0"
-  checksum: 10c0/3fd442ba050d075277bfbb5a91805fee3fb1cc470c02a8e9e85fba56d27fc31ed36fd4db09b2085c577bbeede0a0ef1680297deaf2a86828ef69541723415971
+"simple-icons@npm:16.40.0":
+  version: 16.40.0
+  resolution: "simple-icons@npm:16.40.0"
+  checksum: 10c0/00c27a816508da9f5f92a2c044d9c4c2e82bb4cf7ad2c2de276194cfbc7be67df0680a03db8cd122b421aad7389d56875d63e5e33412afda32556cdcdd45116d
   languageName: node
   linkType: hard
 
@@ -4640,9 +4641,9 @@ __metadata:
   linkType: hard
 
 "tapable@npm:^2.0.0, tapable@npm:^2.2.1, tapable@npm:^2.3.3, tapable@npm:^2.3.4":
-  version: 2.3.4
-  resolution: "tapable@npm:2.3.4"
-  checksum: 10c0/63be31c49fabdcf51bba1ba9b5864ec2b60e50b67b23b510f664e3df3e337899e66797198a722bf03240ab96732f327619672ce3c5402439fd9fa3079be2db06
+  version: 2.3.6
+  resolution: "tapable@npm:2.3.6"
+  checksum: 10c0/68452c4d7aa5c43d7fca2e6ae6e34681f6a82aa6f3aaf1ce3d61d56aa1450ee3bd1c3d5d6abb515b498ab1bcb5edc7ef433d016373b55ea6f8f34dabab34064a
   languageName: node
   linkType: hard
 
@@ -4887,9 +4888,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"webpack-cli@npm:7.3.1":
-  version: 7.3.1
-  resolution: "webpack-cli@npm:7.3.1"
+"webpack-cli@npm:7.3.3":
+  version: 7.3.3
+  resolution: "webpack-cli@npm:7.3.3"
   dependencies:
     "@discoveryjs/json-ext": "npm:^1.1.0"
     commander: "npm:^14.0.3"
@@ -4898,7 +4899,7 @@ __metadata:
     rechoir: "npm:^1.0.0"
     webpack-merge: "npm:^6.0.1"
   peerDependencies:
-    "@bomb.sh/tab": ^0.0.22
+    "@bomb.sh/tab": ^0.0.22 || ^0.0.23
     js-yaml: ^4.0.0 || ^5.0.0
     json5: ^2.2.3
     toml: ^3.0.0 || ^4.0.0 || ^5.0.0
@@ -4920,7 +4921,7 @@ __metadata:
       optional: true
   bin:
     webpack-cli: bin/cli.js
-  checksum: 10c0/97cc3c47d910f8766b9e629ca43ffc255ae6db54ca07fc23378f885ec0e5c9f84be70b175f3eccb382f07e284693b61ca15e9f99e32cd0f7aa8c341110208bed
+  checksum: 10c0/97cc3257ea9232775578df6210e1af524938f71a09deb3ab67e1d46987511faad3ede9ff1456a1088d1509414991dc412883f5021763f3c1f2be2f3d8047e514
   languageName: node
   linkType: hard
 

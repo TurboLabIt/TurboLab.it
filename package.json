@@ -4,8 +4,8 @@
         "@fortawesome/fontawesome-free": "^7.3.1",
         "@popperjs/core": "^2.11.8",
         "bootstrap": "^5.3.9",
-        "chart.js": ">=4.6.2",
-        "ckeditor5": ">=49.2.0",
+        "chart.js": ">=4.6.3",
+        "ckeditor5": ">=49.2.1",
         "highlight.js": "11.12.0",
         "jquery-is-in-viewport": ">=1.0.5",
         "js-cookie": ">=3.0.8",
@@ -21,9 +21,9 @@
         "file-loader": ">=6.2.0",
         "npm-check-updates": "^23.1.1",
         "raw-loader": ">=4.0.2",
-        "simple-icons": "16.39.0",
+        "simple-icons": "16.40.0",
         "webpack": ">=5.113.0",
-        "webpack-cli": "7.3.1"
+        "webpack-cli": "7.3.3"
     },
     "license": "UNLICENSED",
     "private": true,
