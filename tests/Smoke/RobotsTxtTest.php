@@ -17,7 +17,7 @@ class RobotsTxtTest extends BaseT
             static::getFile(FileTest::ID_ACCENTED_NAME)->getUrl(),
             static::getFile()->getUrl(),
             $this->generateUrl('app_file_need-fixing'),
-            // the forum's three that Google still listed, blocked (2026-12-06): only they are open
+            // the forum's three that Google listed while blocked (until 2026-12-06): only they are open, for good
             '/forum/ucp.php?mode=register',
             '/forum/thankslist/givens/121/true',
             '/forum/feed/topic/14500'
