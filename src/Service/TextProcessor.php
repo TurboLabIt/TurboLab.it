@@ -263,7 +263,8 @@ class TextProcessor
 
 
     /**
-     * The arrow typed on the keyboard becomes the real symbol: -> (or --> or --->) becomes ➡
+     * The arrows typed on the keyboard become the real symbols: -> (or --> or --->) becomes ➡, and <- (or <-- or
+     * <---) becomes ⬅
      *
      * Only with a space on both sides, as in a menu path (Start -> Impostazioni), inline <code> included: most of
      * them are there. Without one of the two spaces it stays as typed: it may be code ($obj->method, <!-- ENDIF -->),
@@ -276,9 +277,9 @@ class TextProcessor
     protected function replaceWithRealSymbols(string $text) : string
     {
         // the same arrow is written -> in a title (plain text) and -&gt; in a body (HTML)
-        return $this->htmlProcessor->applyOutsidePreBlocks(
-            $text, fn(string $chunk) : string => preg_replace('/(?<=\s)-{1,3}(?:>|&gt;)(?=\s)/u', '➡', $chunk)
-        );
+        return $this->htmlProcessor->applyOutsidePreBlocks($text, fn(string $chunk) : string => preg_replace(
+            ['/(?<=\s)-{1,3}(?:>|&gt;)(?=\s)/u', '/(?<=\s)(?:<|&lt;)-{1,3}(?=\s)/u'], ['➡', '⬅'], $chunk
+        ));
     }
 
 

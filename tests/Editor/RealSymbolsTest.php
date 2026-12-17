@@ -7,7 +7,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
  * The arrow typed on the keyboard (->, --> or --->) becomes ➡ on storage, in titles, bodies and abstracts, only with
- * a space on both sides and never inside a code block: what isn't a "menu -> item" arrow must stay as typed.
+ * a space on both sides and never inside a code block: what isn't a "menu -> item" arrow must stay as typed. The same
+ * goes for the one that points left (<-, <-- or <---), which becomes ⬅.
  *
  * The cases that must stay come from the published articles (scanned on 2026-12-17): the number is the article's ID.
  *
@@ -37,6 +38,20 @@ class RealSymbolsTest extends BaseT
             'glued double arrow stays (4439)'   => ['Associazioni articoli<->file perse', 'Associazioni articoli<->file perse'],
             'four dashes stay'                  => ['Apri Start ----> Impostazioni ora', 'Apri Start ----> Impostazioni ora'],
             'a lone greater-than stays'         => ['La prova: 10 > 5 - sempre > di 1', 'La prova: 10 > 5 - sempre > di 1'],
+
+            'left, one dash (483)'              => ['Collega PC <- cavo HDMI -> TV ora', 'Collega PC ⬅ cavo HDMI ➡ TV ora'],
+            'left, two dashes (1282)'           => ['Sfondo 1920x1080 <-- risoluzione FHD', 'Sfondo 1920x1080 ⬅ risoluzione FHD'],
+            'left, three dashes'                => ['Riavvia il PC <--- importante davvero', 'Riavvia il PC ⬅ importante davvero'],
+            'left, en dash'                     => ['Riavvia il PC <– importante davvero', 'Riavvia il PC ⬅ importante davvero'],
+            'left, em dash'                     => ['Riavvia il PC <— importante davvero', 'Riavvia il PC ⬅ importante davvero'],
+            'left, non-breaking spaces'         => ["Riavvia il PC\u{00A0}<-\u{00A0}importante davvero", 'Riavvia il PC ⬅ importante davvero'],
+
+            'left, no spaces stays'             => ['Il redirect HTTPS<-HTTP funziona', 'Il redirect HTTPS<-HTTP funziona'],
+            'left, no space before stays (2814)'    => ['Passo 3: Riavvio (<-- importante!)', 'Passo 3: Riavvio (<-- importante!)'],
+            'left, no space after stays'        => ['Se il valore è <-5 il disco è guasto', 'Se il valore è <-5 il disco è guasto'],
+            'left, first in the line stays'     => ['<- Torna alla pagina precedente', '<- Torna alla pagina precedente'],
+            'left, four dashes stay'            => ['Riavvia il PC <---- importante davvero', 'Riavvia il PC <---- importante davvero'],
+            'a lone less-than stays'            => ['La prova: 1 < 5 - sempre < di 10', 'La prova: 1 < 5 - sempre < di 10'],
         ];
     }
 
@@ -78,6 +93,23 @@ class RealSymbolsTest extends BaseT
                 '<p>Segui Start ➡ Impostazioni</p>'
             ],
 
+            'left, inline code' => [
+                '<p>Scrivi <code>timeout = 30 &lt;-- secondi</code></p>',
+                '<p>Scrivi <code>timeout = 30 ⬅ secondi</code></p>'
+            ],
+            'left, between two tags' => [
+                '<p><strong>TV</strong> &lt;- <em>PC</em></p>',
+                '<p><strong>TV</strong> ⬅ <em>PC</em></p>'
+            ],
+            'left, numeric references' => [
+                '<p>Riavvia il PC &#60;&#45; importante</p>',
+                '<p>Riavvia il PC ⬅ importante</p>'
+            ],
+            'left, numeric reference, en dash' => [
+                '<p>Riavvia il PC &lt;&#8211; importante</p>',
+                '<p>Riavvia il PC ⬅ importante</p>'
+            ],
+
             // code, in a sentence: the start and the end of the <code> don't count as spaces
             'inline code, an identifier stays (4967)' => [
                 '<p>Le opzioni (<code>ireq-&gt;ireq_opt</code>) passano al socket</p>',
@@ -91,6 +123,10 @@ class RealSymbolsTest extends BaseT
                 '<p>Il simbolo <code>-&gt;</code> fa parte della sintassi</p>',
                 '<p>Il simbolo <code>-&gt;</code> fa parte della sintassi</p>'
             ],
+            'left, inline code, the arrow itself stays (470)' => [
+                '<p>Cliccare su <code>&lt;-</code> in alto a sinistra</p>',
+                '<p>Cliccare su <code>&lt;-</code> in alto a sinistra</p>'
+            ],
 
             // a code block is for what must stay as it is, spaces or not
             'code block stays (3363), the text around changes' => [
@@ -100,6 +136,11 @@ class RealSymbolsTest extends BaseT
             'code block with a language stays (5028)' => [
                 '<pre><code class="language-php">fn() =&gt; $delay -&gt; seconds --&gt; 0</code></pre>',
                 '<pre><code class="language-php">fn() =&gt; $delay -&gt; seconds --&gt; 0</code></pre>'
+            ],
+
+            'left, code block stays, the text around changes' => [
+                '<p>PC &lt;- TV</p><pre><code>media &lt;- mean(x) &lt;-- nota</code></pre><p>TV &lt;- PC</p>',
+                '<p>PC ⬅ TV</p><pre><code>media &lt;- mean(x) &lt;-- nota</code></pre><p>TV ⬅ PC</p>'
             ],
 
             // the --> that closes a comment isn't an arrow: without it, HTMLPurifier drops all the text that follows
@@ -128,6 +169,15 @@ class RealSymbolsTest extends BaseT
 
         $this->assertSame('http-https-redirect', $urlGenerator->slugify('Da HTTP -> HTTPS: redirect'));
         $this->assertSame('http-https-redirect', $urlGenerator->slugify('Da HTTP ➡ HTTPS: redirect'));
+    }
+
+
+    /** The address drops what looks like a tag: with a typed <- in the title, all that follows it ("https" only). */
+    public function testTheLeftArrowDoesNotCutTheArticleAddress() : void
+    {
+        $title = static::getFactory()->createArticleEditor()->setTitle('Da HTTPS <- HTTP: redirect')->getTitle();
+
+        $this->assertSame('https-http-redirect', static::getFactory()->getArticleUrlGenerator()->slugify($title));
     }
 
 
