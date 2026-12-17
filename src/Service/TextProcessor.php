@@ -144,8 +144,9 @@ class TextProcessor
 
         // plain text: replacements must be raw chars (&apos;/&quot; must never reach the DB)
         $processing = $this->cleanTextBeforeStorage($processing, false);
+        $processing = $this->fixAccentSurrogates($processing);
 
-        return $this->fixAccentSurrogates($processing);
+        return $this->replaceWithRealSymbols($processing);
     }
 
 
@@ -174,6 +175,7 @@ class TextProcessor
         // and &apos;/&quot; must never reach the DB
         $finalHtml  = $this->cleanTextBeforeStorage($processing, false);
         $finalHtml  = $this->fixAccentSurrogates($finalHtml);
+        $finalHtml  = $this->replaceWithRealSymbols($finalHtml);
 
         $this->spotlightId  = $this->htmlProcessor->getSpotlightId();
         $this->fileIds      = $this->htmlProcessor->getFileIds();
@@ -182,7 +184,9 @@ class TextProcessor
         // treatment, or it would keep the fine typography (and the E') the body just lost
         $abstract       = $this->htmlProcessor->getAbstract();
         $this->abstract = empty($abstract) ? $abstract :
-            $this->fixAccentSurrogates( $this->cleanTextBeforeStorage($abstract, false) );
+            $this->replaceWithRealSymbols(
+                $this->fixAccentSurrogates( $this->cleanTextBeforeStorage($abstract, false) )
+            );
 
         return trim($finalHtml);
     }
@@ -255,6 +259,26 @@ class TextProcessor
 
             return $this->enforceHouseCapitalization($chunk);
         });
+    }
+
+
+    /**
+     * The arrow typed on the keyboard becomes the real symbol: -> (or --> or --->) becomes ➡
+     *
+     * Only with a space on both sides, as in a menu path (Start -> Impostazioni), inline <code> included: most of
+     * them are there. Without one of the two spaces it stays as typed: it may be code ($obj->method, <!-- ENDIF -->),
+     * a double arrow (<->) or the arrow itself, alone in its <code>. <pre> blocks are skipped whole: there it's
+     * code, spaces or not (alias /a/ -> /b/, in AppArmor's configuration).
+     *
+     * ⚠️ HTML must be purified first: on the raw input this would also take the --> that closes a comment, and
+     * HTMLPurifier would then drop all the text after it.
+     */
+    protected function replaceWithRealSymbols(string $text) : string
+    {
+        // the same arrow is written -> in a title (plain text) and -&gt; in a body (HTML)
+        return $this->htmlProcessor->applyOutsidePreBlocks(
+            $text, fn(string $chunk) : string => preg_replace('/(?<=\s)-{1,3}(?:>|&gt;)(?=\s)/u', '➡', $chunk)
+        );
     }
 
 
