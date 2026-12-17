@@ -43,6 +43,8 @@ L'indipendenza da servizi esterni, come *Hootsuite* o *dlvrit*, è necessaria pe
 
 Il sistema sfrutta il bundle Symfony [turbolabit/php-symfony-messenger](https://github.com/TurboLabIt/php-symfony-messenger) per l'effettivo invio dei contenuti alle piattaforme. I vari file `.env` devono quindi essere configurati come documentato nel bundle. Per il resto non c'è nulla da fare.
 
+Un servizio si spegne con `APP_<SERVIZIO>_ENABLED=false` (`TELEGRAM`, `FACEBOOK`, `TWITTER`, `LINKEDIN`; X è spento così, in [.env](https://github.com/TurboLabIt/TurboLab.it/blob/main/.env)). Il comando di invio lo salta senza errori: al posto dell'indirizzo del post ne stampa uno che non esiste e dice perché, come `https://t.me/tlitest/telegram-messenger-is-disable`.
+
 Il token per l'accesso a Facebook è particolamente delicato, in quanto tende a scadere dopo pochi mesi. TLI utilizza un token "never expiring", generato seguendo la tediosa procedura [documentata nel bundle](https://github.com/TurboLabIt/php-symfony-messenger/blob/main/docs/facebook.md).
 
 ⚠️ "Never expiring" non vuol dire per sempre: il token non vale più se cambia la password dell'account Facebook che l'ha generato, o per una misura di sicurezza di Facebook. Ogni invio fallisce allora con `Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.` e la procedura va ripetuta.
