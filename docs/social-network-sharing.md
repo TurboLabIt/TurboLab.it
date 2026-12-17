@@ -45,6 +45,10 @@ Il sistema sfrutta il bundle Symfony [turbolabit/php-symfony-messenger](https://
 
 Il token per l'accesso a Facebook è particolamente delicato, in quanto tende a scadere dopo pochi mesi. TLI utilizza un token "never expiring", generato seguendo la tediosa procedura [documentata nel bundle](https://github.com/TurboLabIt/php-symfony-messenger/blob/main/docs/facebook.md).
 
+⚠️ "Never expiring" non vuol dire per sempre: il token non vale più se cambia la password dell'account Facebook che l'ha generato, o per una misura di sicurezza di Facebook. Ogni invio fallisce allora con `Error validating access token: The session has been invalidated because the user changed their password or Facebook has changed the session for security reasons.` e la procedura va ripetuta.
+
+La versione della Graph API di Facebook è la costante [FacebookPageMessenger::API_VERSION](https://github.com/TurboLabIt/php-symfony-messenger/blob/main/src/FacebookPageMessenger.php) del bundle. Quando una versione scade le chiamate non si fermano: Facebook le esegue con la più vecchia ancora disponibile (la `v20.0`, scaduta il 2026-09-24, girava come `v21.0`). L'e-mail "Upgrade Reminder" di Meta chiede quindi solo di controllare, nei [changelog](https://developers.facebook.com/documentation/development/graph-api/changelog) delle versioni successive, che non cambi nulla per `POST /{page-id}/feed`, l'unica chiamata che facciamo, e di aggiornare la costante. Ciò che il bundle invia a Facebook è verificato, senza pubblicare nulla, da [tests/ZZ_Commands/ShareOnFacebookTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/ShareOnFacebookTest.php).
+
 
 ## Comando di invio
 
