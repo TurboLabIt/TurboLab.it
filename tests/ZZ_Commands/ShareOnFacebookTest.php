@@ -67,7 +67,18 @@ class ShareOnFacebookTest extends TestCase
     }
 
 
-    protected function buildMessenger(MockResponse $response) : FacebookPageMessenger
+    // APP_FACEBOOK_ENABLED=false: skipped like Twitter and LinkedIn, where it raised an error, so an alert, at every share
+    public function testADisabledMessengerSendsNothingAndRaisesNoError() : void
+    {
+        $messenger = $this->buildMessenger(new MockResponse(json_encode(['id' => static::POST_ID])), false);
+
+        $this->assertSame('facebook-messenger-is-disable', $messenger->sendUrl(static::URL));
+        $this->assertSame('facebook-messenger-is-disable', $messenger->sendMessage('test'));
+        $this->assertSame([], $this->arrRequests);
+    }
+
+
+    protected function buildMessenger(MockResponse $response, bool $enabled = true) : FacebookPageMessenger
     {
         $httpClient = new MockHttpClient(function(string $method, string $url) use($response) : MockResponse {
 
@@ -76,7 +87,7 @@ class ShareOnFacebookTest extends TestCase
         });
 
         return new FacebookPageMessenger(
-            ['Facebook' => ['enabled' => true, 'page' => ['id' => static::PAGE_ID, 'token' => static::TOKEN]]],
+            ['Facebook' => ['enabled' => $enabled, 'page' => ['id' => static::PAGE_ID, 'token' => static::TOKEN]]],
             $httpClient, new ParameterBag(['kernel.environment' => 'test']), $this->createStub(UrlGeneratorInterface::class)
         );
     }

@@ -8971,12 +8971,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/TurboLabIt/php-symfony-messenger.git",
-                "reference": "ca8c021c90600538f06e94b40920e0a1baf02131"
+                "reference": "6220437b33db597743bfebf2b9fc30a750d60fdc"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-messenger/zipball/ca8c021c90600538f06e94b40920e0a1baf02131",
-                "reference": "ca8c021c90600538f06e94b40920e0a1baf02131",
+                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-messenger/zipball/6220437b33db597743bfebf2b9fc30a750d60fdc",
+                "reference": "6220437b33db597743bfebf2b9fc30a750d60fdc",
                 "shasum": ""
             },
             "require": {
@@ -9013,8 +9013,8 @@
                 "issues": "https://github.com/TurboLabIt/php-symfony-messenger/issues",
                 "source": "https://github.com/TurboLabIt/php-symfony-messenger/tree/main"
             },
-            "time": "2026-12-17T06:50:46+00:00",
-            "published-time": "2026-12-17T06:50:53+00:00"
+            "time": "2026-12-17T07:40:55+00:00",
+            "published-time": "2026-12-17T07:41:01+00:00"
         },
         {
             "name": "turbolabit/php-traits",
