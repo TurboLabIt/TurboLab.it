@@ -19,12 +19,14 @@ class SearchController extends BaseController
     #[Route('/' . self::SECTION_SLUG . '/{termToSearch}', requirements: ['termToSearch' => '.*'], name: 'app_search')]
     public function search(string $termToSearch = '') : Response
     {
-        // legacy redirect
-        $legacyQueryStringParam = trim( $this->request->query->getString('query') );
+        // the legacy address, and the only one a term with a dot segment has (SearchDotSegmentListener)
+        $queryStringTerm = trim( $this->request->query->getString('query') );
 
-        if( !empty($legacyQueryStringParam) ){
-            return $this->redirect( $this->generateSearchUrl($legacyQueryStringParam), Response::HTTP_MOVED_PERMANENTLY);
+        if( !empty($queryStringTerm) && !static::hasDotSegment($queryStringTerm) ) {
+            return $this->redirect( $this->generateSearchUrl($queryStringTerm), Response::HTTP_MOVED_PERMANENTLY);
         }
+
+        $termToSearch = $queryStringTerm ?: $termToSearch;
 
         return
             $this->render('search/serp.html.twig', [
@@ -46,7 +48,7 @@ class SearchController extends BaseController
 
         } catch(AjaxOnlyException){
 
-            return $this->redirect( $this->generateSearchUrl($termToSearch) );
+            return $this->redirect( $this->generateSearchUrl( $this->getTermToSearch($termToSearch) ) );
         }
 
         return $this->searchResultResponse('search/results.html.twig', $termToSearch);
@@ -79,7 +81,8 @@ class SearchController extends BaseController
 
             return
                 $this->render('search/results-link-file.html.twig', [
-                    'LocalResults' => $this->factory->createFileCollection()->loadSerp($termToSearch, $authorId, $sort)
+                    'LocalResults' =>
+                        $this->factory->createFileCollection()->loadSerp($this->getTermToSearch($termToSearch), $authorId, $sort)
                 ]);
 
         } catch(Exception $ex) {
@@ -144,7 +147,9 @@ class SearchController extends BaseController
 
             return
                 $this->render($twigTemplatePath, [
-                    'LocalResults' => $this->factory->createArticleCollection()->loadSerp($termToSearch, $format, $authorId, $sort)
+                    'LocalResults' =>
+                        $this->factory->createArticleCollection()
+                            ->loadSerp($this->getTermToSearch($termToSearch), $format, $authorId, $sort)
                 ]);
 
         } catch(Exception $ex) {
@@ -154,18 +159,32 @@ class SearchController extends BaseController
     }
 
 
+    /** from the query string when the path has none: SearchDotSegmentListener moves a term with a dot segment there */
+    protected function getTermToSearch(string $termInPath) : string
+    {
+        return $termInPath === '' ? trim( $this->request->query->getString('query') ) : $termInPath;
+    }
+
+
     /**
-     * The term goes in as one encoded segment, as search.js puts it. Through the router, a "/" in the term stays a
-     * separator, so the "." or ".." of "./configure" or "cd ../.." became a path segment that the browser resolves
-     * away, even as %2E (the search lost its term, or led to the homepage), and that Symfony's router refuses to
-     * generate since 8.1.12: an exception, or in production an empty URL and a 500
+     * The term goes in as one encoded segment, as search.js puts it: through the router, its "/" would stay a separator.
+     * One with a dot segment goes in the query string: in a path, the browser resolves the segment away, even as %2E,
+     * and Symfony's router refuses it, both when it generates the address (since 8.1.12) and when it reads it (8.2.1)
      */
     protected function generateSearchUrl(string $termToSearch) : string
     {
-        $searchUrl  = $this->generateUrl('app_search');
-        $segment    = rawurlencode($termToSearch);
+        if( static::hasDotSegment($termToSearch) ) {
+            return $this->generateUrl('app_search', ['query' => $termToSearch]);
+        }
 
-        // a term made of one or two dots can't travel in the path at all
-        return in_array($segment, ['', '.', '..'], true) ? $searchUrl : "$searchUrl/$segment";
+        $searchUrl = $this->generateUrl('app_search');
+        return $termToSearch === '' ? $searchUrl : "$searchUrl/" . rawurlencode($termToSearch);
+    }
+
+
+    /** would the term leave a "." or a ".." between two slashes of the path (as Symfony's router looks for them)? */
+    public static function hasDotSegment(string $termToSearch) : bool
+    {
+        return preg_match('#/\.\.?(?:/|$)#D', "/$termToSearch") === 1;
     }
 }
