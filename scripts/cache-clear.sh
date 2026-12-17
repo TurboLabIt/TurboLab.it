@@ -81,7 +81,7 @@ sudo chmod ugo=rwX "${PROJECT_DIR}src/Forum/ext-turbolabit/forumintegration/styl
 if [ "$APP_ENV" == "dev" ]; then
 
   # before ForumIntegrationBuilder: on dev it runs as the developer, who can't write var/log/dev.log while var/ is
-  # webstackup's (above), so it died at its first log line, after emptying the forum's event templates
+  # webstackup's (above), so it would die at its first log line, leaving the forum the files of the previous build
   fxTitle "chown dev..."
   sudo chown $(logname):www-data "${PROJECT_DIR}" -R
   sudo chmod ugo= "${PROJECT_DIR}" -R

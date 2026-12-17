@@ -24,16 +24,19 @@ L'integrazione (estensione `forumintegration`) è gestita tramite:
 2. i template HTML: [templates/forum](https://github.com/TurboLabIt/TurboLab.it/tree/main/templates/forum)
 3. il comando Symfony: [ForumIntegrationBuilder](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ForumIntegrationBuilderCommand.php)
 
-Il modulo per phpBB ha una cartella non versionata: `Forum/ext-turbolabit/forumintegration/styles/prosilver/template/event`.  I file che si trovano in questa cartella vengono iniettati nel tema da phpBB.
+Il modulo per phpBB ha una cartella non versionata: `src/Forum/ext-turbolabit/forumintegration/styles/prosilver/template/event`. I file che si trovano in questa cartella vengono iniettati nel tema da phpBB.
 
 Il comando `ForumIntegrationBuilder` provvede dunque a:
 
-1. renderizzare i template Twig dedicati
-2. salvare l'output renderizzato nella cartella non-versionata del modulo
+1. renderizzare i template Twig dedicati, tutti prima di scrivere il primo file: un run che fallisce qui lascia al forum i file che ha
+2. salvare l'output renderizzato nella cartella non-versionata del modulo: ogni file viene scritto a parte e poi rinominato sopra quello vecchio
+3. eliminare i file degli eventi non più usati
+
+⚠️ Nessuno di quei file può mancare, nemmeno per un istante: una pagina del forum che non ne trova uno muore con `Twig\Error\LoaderError: Unable to find template "@turbolabit_forumintegration/event/overall_header_head_append.html"`. Il deploy ferma nginx e PHP-FPM prima del comando, ma in dev il forum resta aperto. Fino al 2026-12-17 il comando svuotava la cartella e poi la riempiva: durante la suite, che lo esegue con [IssueTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Forum/IssueTest.php), ogni tanto falliva un test che in quel momento apriva una pagina del forum. Lo verifica [ForumIntegrationBuilderTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Forum/ForumIntegrationBuilderTest.php).
 
 ⚠️ Gli indirizzi di `forum.css` e `forum.js` finiscono nei file generati come sono in quel momento in `public/build/manifest.json`: con `yarn build` hanno l'hash (`/build/forum.d9e5157a.css`), con `yarn dev` no. Ogni build svuota `public/build/` (`cleanupOutputBeforeBuild()` in [webpack.config.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/webpack.config.js)), quindi dopo un build che cambia quei nomi (`yarn dev` dopo `yarn build` o viceversa, o un `yarn build` che cambia il contenuto del forum) il forum chiede file che non ci sono più e resta senza i suoi stili e script (404), finché non si rigenerano i file e phpBB non ricompila i template: `php bin/console ForumIntegrationBuilder` e `bash scripts/phpbb-cli.sh cache:purge`, oppure tutto [scripts/cache-clear.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/cache-clear.sh). Il deploy non ne soffre: `cache-clear.sh` esegue il build prima di `ForumIntegrationBuilder`.
 
-⚠️ In dev, `cache-clear.sh` esegue `ForumIntegrationBuilder` solo dopo aver restituito il progetto allo sviluppatore (il passaggio *chown dev*), perché il comando gira con il suo utente. Fino al 2026-11-18 partiva quando `var/` apparteneva ancora a `webstackup:www-data`, in sola lettura per gli altri, e moriva alla prima riga di log, `The stream or file "/var/www/turbolab.it/var/log/dev.log" could not be opened in append mode: Failed to open stream: Permission denied`, dopo aver già svuotato la cartella dei file generati: il forum restava senza le personalizzazioni del sito finché il comando non veniva rieseguito. I test non se ne accorgevano, perché [IssueTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Forum/IssueTest.php) lo riesegue.
+⚠️ In dev, `cache-clear.sh` esegue `ForumIntegrationBuilder` solo dopo aver restituito il progetto allo sviluppatore (il passaggio *chown dev*), perché il comando gira con il suo utente. Fino al 2026-11-18 partiva quando `var/` apparteneva ancora a `webstackup:www-data`, in sola lettura per gli altri, e moriva alla prima riga di log, `The stream or file "/var/www/turbolab.it/var/log/dev.log" could not be opened in append mode: Failed to open stream: Permission denied`, dopo aver già svuotato la cartella dei file generati: il forum restava senza le personalizzazioni del sito finché il comando non veniva rieseguito. I test non se ne accorgevano, perché [IssueTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Forum/IssueTest.php) lo riesegue. Oggi la cartella non resterebbe vuota, ma l'ordine serve ancora: i file rimasti possono chiedere i `forum.css` e `forum.js` di un build che non c'è più.
 
 
 ## Pagine di servizio fuori dai risultati di ricerca
