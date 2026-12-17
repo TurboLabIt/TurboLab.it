@@ -24,6 +24,9 @@ class ForumSeoTest extends BaseT
 {
     const string EXTENSION_NAME = 'turbolabit/seo';
 
+    // the extension's listener::TEXT_LENGTH: a longer post, a log mostly, is cut there
+    const int TEXT_LENGTH       = 5000;
+
 
     #[\Override]
     protected function setUp() : void
@@ -156,8 +159,14 @@ class ForumSeoTest extends BaseT
             $message        = "Post $id, failing path: $path";
             $arrData        = $id === (int)$arrPost['topic_first_post_id'] ? $arrDiscussion : $arrById[$id] ?? [];
             $visibleText    = $this->getVisibleText($postOnPage);
+            $dataText       = (string)preg_replace('/\s+/u', '', $arrData['text'] ?? '');
 
-            $this->assertSame($visibleText, (string)preg_replace('/\s+/u', '', $arrData['text'] ?? ''), $message);
+            // cut at the end of a word, so a little before the limit, and closed by an ellipsis
+            if( str_ends_with($dataText, '…') && mb_strlen($arrData['text']) > static::TEXT_LENGTH - 500 ) {
+                $visibleText = mb_substr($visibleText, 0, mb_strlen($dataText) - 1) . '…';
+            }
+
+            $this->assertSame($visibleText, $dataText, $message);
 
             // a reply with nothing but a quote or a video: Google wants a text or an image
             if( empty($arrData) ) {
