@@ -13,6 +13,9 @@ nbproject
 *.code-workspace
 .vscode
 .run
+# vim's swap files: a copy of the file being edited, secrets included
+*.swp
+*.swo
 
 
 # Logs #
