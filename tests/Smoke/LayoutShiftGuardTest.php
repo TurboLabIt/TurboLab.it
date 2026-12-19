@@ -84,7 +84,7 @@ class LayoutShiftGuardTest extends BaseT
             '/@media\s*\(\s*max-width\s*:\s*991\.98px\s*\)\s*\{\s*' .
             preg_quote('.stellarnav:not(.mobile):not(.desktop) > ul', '/') . '\s*\{\s*display\s*:\s*none\s*;?\s*\}/';
 
-        $this->assertSame(1, preg_match($hideUntilScript, $css),
+        $this->assertMatchesRegularExpression($hideUntilScript, $css,
             "Below 992 px, where stellarnav's script (breakpoint 991 in main.js) turns the menu into its toggle, " .
             "the menu must stay hidden until the script runs, or it shows whole and then collapses ($url)");
     }
