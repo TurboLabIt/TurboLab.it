@@ -38,11 +38,17 @@ function setPublishedAt(calendar, endpoint, info)
     // today in Rome, whatever the browser's time zone. Swedish writes a date as 2026-12-19
     let today = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Rome'}).format(new Date());
 
-    let confirmMessage =
-        'Stai spostando "' + info.event.title + '" al ' + day.split('-').reverse().join('/') + ', una data già passata.\n\n' +
-        "Procedere?";
+    let previousDay = info.oldEvent.startStr.slice(0, 10);
 
-    if( day < today && !confirm(confirmMessage) ) {
+    // it asks when either day is past: rearranging from today on is free
+    let describeDay     = day => day.split('-').reverse().join('/') + (day < today ? ' (già passato)' : '');
+    let confirmMessage  =
+        'Stai spostando "' + info.event.title + '"\n\n' +
+        'dal ' + describeDay(previousDay) + '\n' +
+        'al ' + describeDay(day) + '\n\n' +
+        'Procedere?';
+
+    if( (previousDay < today || day < today) && !confirm(confirmMessage) ) {
         info.revert();
         return;
     }
