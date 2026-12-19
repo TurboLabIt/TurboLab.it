@@ -71,6 +71,13 @@ if [ -d "${PROJECT_DIR}var/youtube" ]; then
   sudo find "${PROJECT_DIR}var/youtube" -type f -exec chmod 0600 {} +
 fi
 
+fxTitle "Locking down the LinkedIn authorization (webstackup + www-data)..."
+# two users need it, so not 0600 as the ones above: the cron shares and renews the token as webstackup, PHP ${PHP_VER} FPM
+# stores a new authorization as www-data. var/ above has made them owner and group, both with write access
+if [ -d "${PROJECT_DIR}var/messenger" ]; then
+  sudo chmod o= "${PROJECT_DIR}var/messenger" -R
+fi
+
 
 fxTitle "Setting forum base owner and permissions..."
 sudo chown webstackup:www-data ${WEBROOT_DIR}forum -R
