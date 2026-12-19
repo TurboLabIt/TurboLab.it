@@ -26,8 +26,11 @@ programmato compare entro quel tempo.
 separata da quella degli articoli, che così non aspettano YouTube e restano al loro posto quando non risponde.
 
 - I video hanno il logo di YouTube al posto del pallino e si aprono in un'altra scheda
-- Un video programmato lo vedono tutti, come gli articoli futuri: titolo, data e ora, **senza link**, perché su YouTube è
-  ancora privato
+- Agli amministratori ogni video, uscito o programmato, si apre in YouTube Studio, pronto da modificare. Chi lo è lo decide
+  il server, che solo a loro dà l'ID dei video programmati: per questo `/calendario/video`, a differenza di
+  `/calendario/eventi`, non salta il login (`AUTH_IGNORED_ROUTES`)
+- Un video programmato lo vedono tutti, come gli articoli futuri: titolo, data e ora, ma **senza link** per chi non è
+  amministratore, perché su YouTube è ancora privato
 - I video privati senza una data di uscita e quelli non in elenco non escono mai da `getAllVideos()`
 - ⚠️ Al proprietario del canale l'API elenca alcuni video due volte (due su 254, sempre gli stessi, a dicembre 2026), cosa
   che con la API key non fa: `getAllVideos()` ne tiene uno per ID

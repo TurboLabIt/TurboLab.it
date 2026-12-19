@@ -95,7 +95,10 @@ class CalendarController extends BaseController
 
     /**
      * Every video of the YouTube channel, newest first, the scheduled ones included: a few hundred, asked for once for
-     * the whole calendar. Apart from the articles, which then neither wait for YouTube nor fail with it
+     * the whole calendar. Apart from the articles, which then neither wait for YouTube nor fail with it.
+     *
+     * An administrator's click opens a video in YouTube Studio, the scheduled ones too. Nobody else gets the ID of a
+     * scheduled video, which is still private: this route reads the user, unlike the articles' one
      */
     #[Route('/calendario/video', name: 'app_calendar_videos')]
     public function calendarVideos(YouTubeChannelApi $youTube) : JsonResponse
@@ -107,15 +110,18 @@ class CalendarController extends BaseController
             return $this->json([], Response::HTTP_SERVICE_UNAVAILABLE);
         }
 
-        $arrResponseData = [];
+        $isAdmin            = $this->getCurrentUser()?->isAdmin() ?? false;
+        $arrResponseData    = [];
 
         foreach($arrVideos as $video) {
+
+            $url = $isAdmin ? $youTube->getStudioUrl($video->id) : $video->url;
 
             $arrResponseData[] = [
                 'title' => $video->title,
                 'start' => $video->publishedAt->format('Y-m-d H:i')
             // a scheduled video has no address yet, and FullCalendar would link a null one to /null
-            ] + ( $video->url === null ? [] : ['url' => $video->url] );
+            ] + ( $url === null ? [] : ['url' => $url] );
         }
 
         return $this->json($arrResponseData);

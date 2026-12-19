@@ -122,8 +122,8 @@ class YouTubeChannelApi
 
     /**
      * Every video of the channel, newest first, for the calendar: the public ones and, when the owner of the channel has
-     * authorized the site (YouTubeOAuth), the ones scheduled on YouTube. Each with its title, publishedAt and url, which
-     * is null for a scheduled one: it is private until then, and its page opens for nobody else
+     * authorized the site (YouTubeOAuth), the ones scheduled on YouTube. Each with its id, title, publishedAt and url,
+     * which is null for a scheduled one: it is private until then, and its page opens for nobody else
      */
     public function getAllVideos() : array
     {
@@ -173,7 +173,9 @@ class YouTubeChannelApi
             // by ID: to the owner of the channel YouTube lists some videos twice (two out of 254, always the same, on
             // 2026-12-19), which it doesn't do with the API key
             foreach($this->parseLatestVideosResponse($txtJsonResponse) as $video) {
-                $arrVideos[$video->id] = (object)['title' => $video->title, 'url' => $video->url, 'publishedAt' => $video->publishedAt];
+                $arrVideos[$video->id] = (object)[
+                    'id' => $video->id, 'title' => $video->title, 'url' => $video->url, 'publishedAt' => $video->publishedAt
+                ];
             }
 
             $objResponse = json_decode($txtJsonResponse);
@@ -225,6 +227,7 @@ class YouTubeChannelApi
                 }
 
                 $arrVideos[] = (object)[
+                    'id'            => $oneVideo->id,
                     'title'         => $oneVideo->snippet->title,
                     'url'           => null,
                     'publishedAt'   => new DateTimeImmutable($publishAt)->setTimezone($currentTimeZone)
@@ -234,6 +237,10 @@ class YouTubeChannelApi
 
         return $arrVideos;
     }
+
+
+    /** Where who runs the channel edits a video, out or scheduled */
+    public function getStudioUrl(string $videoId) : string { return "https://studio.youtube.com/video/$videoId/edit"; }
 
 
     /**

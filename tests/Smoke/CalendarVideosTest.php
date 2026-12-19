@@ -186,6 +186,54 @@ class CalendarVideosTest extends BaseT
     }
 
 
+    public function testAnAdministratorEditsTheVideosInYouTubeStudio() : void
+    {
+        $this->authorize();
+        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $arrEvents = $this->fetchVideoEvents();
+
+        $this->assertCount(self::PUBLIC_VIDEOS + 1, $arrEvents);
+        $this->assertSame([
+            'title' => 'In programma', 'start' => '2036-12-24 16:30', 'url' => 'https://studio.youtube.com/video/tliSchedul0/edit'
+        ], $arrEvents[0]);
+        $this->assertSame([
+            'title' => 'Video 0 & "altro"', 'start' => '2026-06-30 14:00', 'url' => 'https://studio.youtube.com/video/tliPublic00/edit'
+        ], $arrEvents[1]);
+
+        foreach($arrEvents as $event) {
+            $this->assertStringStartsWith('https://studio.youtube.com/video/', $event['url']);
+        }
+    }
+
+
+    public static function whoWatchesTheVideosProvider() : array
+    {
+        return [
+            'a visitor'             => [null],
+            'a registered user'     => ['tester'],
+            // the staff edits every article, but the channel is the administrators'
+            'a member of the staff' => ['editor']
+        ];
+    }
+
+
+    #[DataProvider('whoWatchesTheVideosProvider')]
+    public function testWhoIsNoAdministratorWatchesThemOnYouTube(?string $who) : void
+    {
+        $this->authorize();
+        $who === null ? $this->bootWithYouTube() : $this->loginWithForgedPhpBBCookies( $who === 'editor' ? $this->findEditorWhoIsNoAdministrator() : User::ID_TESTER );
+        $arrEvents = $this->fetchVideoEvents();
+
+        $this->assertSame(['title' => 'In programma', 'start' => '2036-12-24 16:30'], $arrEvents[0]);
+        $this->assertSame('https://www.youtube.com/watch?v=tliPublic00', $arrEvents[1]['url']);
+
+        // the scheduled one is private: not even its ID
+        $content = (string)static::$client->getResponse()->getContent();
+        $this->assertStringNotContainsString('tliSchedul0', $content);
+        $this->assertStringNotContainsString('studio.youtube.com', $content);
+    }
+
+
     public function testTheCalendarStaysUpWhenYouTubeFails() : void
     {
         $this->youTubeIsDown = true;
@@ -379,6 +427,14 @@ class CalendarVideosTest extends BaseT
         $this->assertSame(Response::HTTP_BAD_REQUEST, static::$client->getResponse()->getStatusCode());
         $this->assertStringStartsWith('text/plain', (string)static::$client->getResponse()->headers->get('Content-Type'));
         $this->assertSame([], $this->arrRequests);
+    }
+
+
+    private function fetchVideoEvents() : array
+    {
+        $this->get('/calendario/video');
+        $this->assertSame(Response::HTTP_OK, static::$client->getResponse()->getStatusCode());
+        return json_decode((string)static::$client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
     }
 
 
@@ -631,6 +687,33 @@ class CalendarVideosTest extends BaseT
         $cookieJar->set( new Cookie($cookieBasename . 'u',   (string)$userId) );
         $cookieJar->set( new Cookie($cookieBasename . 'sid', $this->fakeSessionId($userId)) );
         $cookieJar->set( new Cookie($cookieBasename . 'k',   self::FAKE_PHPBB_RAW_KEY_PREFIX . $userId) );
+    }
+
+
+    // user_type 0: a normal user, no founder (3), who is an administrator whatever the groups
+    private function findEditorWhoIsNoAdministrator() : int
+    {
+        $memberOf = fn(string $groupNames) => "
+            SELECT 1 FROM " . $this->forumTable('user_group') . " AS user_group
+            INNER JOIN " . $this->forumTable('groups') . " AS `groups` ON `groups`.group_id = user_group.group_id
+            WHERE user_group.user_id = users.user_id AND user_group.user_pending = 0 AND `groups`.group_name IN($groupNames)
+        ";
+
+        $userId =
+            $this->getConnection()->fetchOne("
+                SELECT users.user_id FROM " . $this->forumTable('users') . " AS users
+                WHERE
+                    users.user_type = 0 AND
+                    EXISTS(" . $memberOf("'TLI-Staff', 'GLOBAL_MODERATORS'") . ") AND
+                    NOT EXISTS(" . $memberOf("'ADMINISTRATORS'") . ")
+                ORDER BY users.user_id LIMIT 1
+            ");
+
+        if( $userId === false ) {
+            $this->markTestSkipped("The forum has no member of the staff who is no administrator");
+        }
+
+        return (int)$userId;
     }
 
 
