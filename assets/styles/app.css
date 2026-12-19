@@ -11,6 +11,13 @@ body {
     min-width: 0;
 }
 
+/* tablets in portrait: Bootstrap's fixed widths (540px, 720px) would leave wide empty bands at the sides */
+@media (min-width: 576px) and (max-width: 991.98px) {
+    .container {
+        max-width: 100%;
+    }
+}
+
 .tli-readable-text {
     font-size: 20px;
     line-height: 1.5;

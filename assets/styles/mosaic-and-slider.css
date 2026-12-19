@@ -52,6 +52,15 @@
     object-fit: cover !important;
 }
 
+/* a card as wide as a tablet: at 250px its picture would lose the top and the bottom */
+@media (min-width: 576px) and (max-width: 991.98px) {
+    .tli-uniform-slider-image {
+        height: auto !important;
+        min-height: 250px;
+        aspect-ratio: 2 / 1;
+    }
+}
+
 .trending-news-item {
     margin-bottom: 20px;
 }
