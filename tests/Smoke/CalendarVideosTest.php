@@ -102,6 +102,7 @@ class CalendarVideosTest extends BaseT
 
         $this->assertCount(self::PUBLIC_VIDEOS + 1, $arrVideos);
         $this->assertNewestFirst($arrVideos);
+        $this->assertCount(self::PUBLIC_VIDEOS + 1, array_unique( array_column($arrVideos, 'title') ), "A video is listed twice");
 
         // private until it comes out: no address. In winter Rome is one hour ahead of UTC
         $this->assertSame('In programma', $arrVideos[0]->title);
@@ -548,7 +549,7 @@ class CalendarVideosTest extends BaseT
     }
 
 
-    // the uploads playlist: the owner finds the private videos and the unlisted ones in it, first here
+    // the uploads playlist: the owner finds the private videos and the unlisted ones in it, first here, and some twice
     private function answerWithAPage(array $arrParams, bool $isOwner) : MockResponse
     {
         $this->assertSame('UUCalendarVideosTest', $arrParams['playlistId']);
@@ -571,6 +572,12 @@ class CalendarVideosTest extends BaseT
 
             $publishedAt = new DateTimeImmutable('2026-06-30T12:00:00Z')->modify("-$i days")->format('Y-m-d\TH:i:s\Z');
             $arrItems[] = $fxItem(sprintf('tliPublic%02d', $i), "Video $i & \"altro\"", 'public', $publishedAt);
+        }
+
+        // on another page, the public one
+        if( $isOwner ) {
+            array_splice($arrItems, 2, 0, [$arrItems[1]]);
+            $arrItems[] = $arrItems[10];
         }
 
         $offset     = (int)($arrParams['pageToken'] ?? 0);

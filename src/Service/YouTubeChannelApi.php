@@ -170,8 +170,10 @@ class YouTubeChannelApi
 
             $txtJsonResponse = $this->callApi("playlistItems", $arrParams, null, $accessToken);
 
+            // by ID: to the owner of the channel YouTube lists some videos twice (two out of 254, always the same, on
+            // 2026-12-19), which it doesn't do with the API key
             foreach($this->parseLatestVideosResponse($txtJsonResponse) as $video) {
-                $arrVideos[] = (object)['title' => $video->title, 'url' => $video->url, 'publishedAt' => $video->publishedAt];
+                $arrVideos[$video->id] = (object)['title' => $video->title, 'url' => $video->url, 'publishedAt' => $video->publishedAt];
             }
 
             $objResponse = json_decode($txtJsonResponse);
@@ -179,7 +181,7 @@ class YouTubeChannelApi
             foreach($objResponse->items ?? [] as $oneVideoItem) {
 
                 if( ($oneVideoItem->status->privacyStatus ?? null) === 'private' ) {
-                    $arrPrivateIds[] = $oneVideoItem->contentDetails->videoId;
+                    $arrPrivateIds[$oneVideoItem->contentDetails->videoId] = $oneVideoItem->contentDetails->videoId;
                 }
             }
 

@@ -29,6 +29,8 @@ separata da quella degli articoli, che così non aspettano YouTube e restano al 
 - Un video programmato lo vedono tutti, come gli articoli futuri: titolo, data e ora, **senza link**, perché su YouTube è
   ancora privato
 - I video privati senza una data di uscita e quelli non in elenco non escono mai da `getAllVideos()`
+- ⚠️ Al proprietario del canale l'API elenca alcuni video due volte (due su 254, sempre gli stessi, a dicembre 2026), cosa
+  che con la API key non fa: `getAllVideos()` ne tiene uno per ID
 - Nessuno può trascinare un video, nemmeno gli amministratori: la sua data si cambia su YouTube
 - Per chi non è amministratore il calendario finisce con l'ultimo articolo o con l'ultimo video programmato, se viene dopo
 
