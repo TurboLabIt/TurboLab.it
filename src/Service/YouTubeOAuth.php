@@ -194,10 +194,25 @@ class YouTubeOAuth
 
     protected function storeRefreshToken(#[\SensitiveParameter] string $refreshToken) : static
     {
-        $filePath   = $this->projectDir->createVarDirFromFilePath(static::TOKEN_FILE);
+        $filePath   = $this->projectDir->getVarDirFromFilePath(static::TOKEN_FILE);
+        $dirPath    = dirname($filePath);
         $json       = json_encode(['refresh_token' => $refreshToken, 'authorized_at' => now()->format(DATE_ATOM)], JSON_PRETTY_PRINT);
 
-        if( @file_put_contents($filePath, $json) === false ) {
+        // for the web server's user only: var/ is readable by everyone on the server. cache-clear.sh, which resets the
+        // permissions of var/ at every deploy, locks this folder again
+        if( !is_dir($dirPath) ) {
+            @mkdir($dirPath, 0700, true);
+        }
+
+        // tempnam() creates the file 0600, before the token is in it; outside a folder it can write to, it falls back to /tmp
+        $tempFilePath = is_writable($dirPath) ? @tempnam($dirPath, 'token') : false;
+
+        if( $tempFilePath === false || @file_put_contents($tempFilePath, $json) === false || !@rename($tempFilePath, $filePath) ) {
+
+            if( $tempFilePath !== false ) {
+                @unlink($tempFilePath);
+            }
+
             throw new YouTubeException(Response::HTTP_INTERNAL_SERVER_ERROR, "Impossibile scrivere $filePath");
         }
 

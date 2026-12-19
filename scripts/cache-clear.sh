@@ -63,6 +63,14 @@ if [ -d "${PROJECT_DIR}var/encryptor" ]; then
   sudo find "${PROJECT_DIR}var/encryptor" -type f -name '*.key' -exec chmod 0600 {} +
 fi
 
+fxTitle "Locking down the YouTube authorization (www-data, 0600)..."
+# 📚 https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/youtube.md
+if [ -d "${PROJECT_DIR}var/youtube" ]; then
+  sudo chown www-data:www-data "${PROJECT_DIR}var/youtube" -R
+  sudo chmod 0700 "${PROJECT_DIR}var/youtube"
+  sudo find "${PROJECT_DIR}var/youtube" -type f -exec chmod 0600 {} +
+fi
+
 
 fxTitle "Setting forum base owner and permissions..."
 sudo chown webstackup:www-data ${WEBROOT_DIR}forum -R

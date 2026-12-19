@@ -260,6 +260,22 @@ class CalendarVideosTest extends BaseT
     }
 
 
+    public function testTheAuthorizationIsForTheWebServerOnly() : void
+    {
+        $filePath = $this->workDir . '/var/' . YouTubeOAuth::TOKEN_FILE;
+
+        // the second time over the first one, as when it is given again
+        foreach(['first', 'again'] as $time) {
+
+            $this->authorize();
+            clearstatcache();
+            $this->assertSame('0600', substr(sprintf('%o', fileperms($filePath)), -4), $time);
+            $this->assertSame('0700', substr(sprintf('%o', fileperms(dirname($filePath))), -4), $time);
+            $this->assertSame([basename($filePath)], array_values( array_diff((array)scandir(dirname($filePath)), ['.', '..']) ), $time);
+        }
+    }
+
+
     public static function wrongAnswerProvider() : array
     {
         return [

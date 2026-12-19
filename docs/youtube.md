@@ -38,7 +38,8 @@ separata da quella degli articoli, che così non aspettano YouTube e restano al 
 Un video programmato è privato fino alla sua uscita: una API key non lo vede, e YouTube
 [non supporta i service account](https://developers.google.com/youtube/v3/guides/authentication). Serve quindi OAuth:
 un amministratore autorizza il sito una volta, con l'account del canale, e il sito conserva il *refresh token* in
-`var/youtube/oauth-token.json`. Il permesso richiesto è `youtube.readonly`: il sito legge e non può modificare nulla.
+`var/youtube/oauth-token.json`, leggibile solo dal web server (a ogni deploy lo richiude
+[scripts/cache-clear.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/cache-clear.sh)). Il permesso richiesto è `youtube.readonly`: il sito legge e non può modificare nulla.
 
 ### 1. Preparare il progetto su Google Cloud
 
