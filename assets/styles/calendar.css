@@ -1,0 +1,16 @@
+/* YouTube's logo, where an article has its dot */
+.tli-calendar-video .fc-daygrid-event-dot {
+    width: auto;
+    height: auto;
+    margin: 0 3px;
+    border: 0;
+    font-size: 0.85em;
+    line-height: 1;
+}
+
+.tli-calendar-video .fc-daygrid-event-dot::before {
+    content: "\f167";
+    font-family: "Font Awesome 7 Brands";
+    font-weight: 400;
+    color: #f00;
+}

@@ -1,5 +1,12 @@
 {% extends 'base.html.twig' %}
 
+{% block stylesheets %}
+
+    {{ parent() }}
+    {{ inline_css('build/calendar.css') }}
+
+{% endblock %}
+
 {% block bodyMainContent %}
     <!-- ARCHIVE bodyMainContent START -->
 
@@ -17,8 +24,15 @@
         <div class="container">
             <div class="row">
                 <div class="col-lg-12">
+                    {% if youTubeAuthUrl %}
+                        <p class="alert alert-warning">
+                            Nel calendario mancano i video programmati su YouTube: il sito può leggerli solo se
+                            <a href="{{ youTubeAuthUrl }}">lo autorizzi con l'account del canale</a>.
+                        </p>
+                    {% endif %}
                     {# data-set-published-at-url: calendar.js puts the article's ID in. The route wants a number, hence the 1 #}
                     <div id="calendar" data-events-loading-url="{{ calendarEventsLoadingUrl }}"
+                         data-videos-loading-url="{{ calendarVideosLoadingUrl }}"
                          data-min-date="{{ minCalendarDate }}" data-max-date="{{ maxCalendarDate }}"
                          {% if canMoveArticles %}data-set-published-at-url="{{ path('app_editor_article_set-published-at', {articleId: 1})|replace({'/1/': '/{id}/'}) }}"{% endif %}></div>
                 </div>

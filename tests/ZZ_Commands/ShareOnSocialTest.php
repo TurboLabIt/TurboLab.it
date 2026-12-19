@@ -6,10 +6,12 @@ use App\Enum\ArticleFormat;
 use App\Enum\PublishingStatus;
 use App\Service\IndexNow;
 use App\Service\YouTubeChannelApi;
+use App\Service\YouTubeOAuth;
 use App\Tests\BaseT;
 use DateTimeImmutable;
 use DateTimeZone;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Log\NullLogger;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\TagAwareAdapter;
 use Symfony\Component\Clock\Clock;
@@ -956,7 +958,9 @@ class ShareOnSocialTest extends BaseT
             ['apiKey' => 'no-key', 'channelId' => 'UCShareOnSocialTest'], $httpClient,
             new TagAwareAdapter( new ArrayAdapter(clock: new Clock()) ), $projectDir,
             // in production the list comes from the cache; elsewhere from a stored response, which would hide it
-            new ParameterBag(['kernel.environment' => 'prod'])
+            new ParameterBag(['kernel.environment' => 'prod']),
+            // ShareOnSocial asks for the public videos only
+            $this->createStub(YouTubeOAuth::class), new NullLogger()
         );
     }
 

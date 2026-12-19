@@ -6,6 +6,7 @@ use DateInterval;
 use DateTimeImmutable;
 use DateTimeZone;
 use Exception;
+use Psr\Log\LoggerInterface;
 use stdClass;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
@@ -39,6 +40,10 @@ class YouTubeChannelApi
     const string CHANNEL_URL    = 'https://www.youtube.com/c/turbolabit?sub_confirmation=1';
     // a Short is square or vertical, and up to 3 minutes long (YouTube's rule for the videos uploaded since 2024-10-15)
     const int SHORTS_MAX_SECONDS= 180;
+    // the most that playlistItems.list and videos.list take at a time
+    const int MAX_PER_REQUEST   = 50;
+    // a stop for a list that never ended, far above the channel's: 6 pages in 2026-12
+    const int MAX_PAGES         = 100;
 
     use EnvTrait;
 
@@ -47,7 +52,8 @@ class YouTubeChannelApi
         #[\SensitiveParameter] #[Autowire(['apiKey' => '%env(APP_YOUTUBE_API_KEY)%', 'channelId' => '%env(APP_YOUTUBE_CHANNEL_ID)%'])]
         protected array $arrConfig, protected HttpClientInterface $httpClient,
         protected TagAwareCacheInterface $cache, protected ProjectDir $projectDir,
-        protected ParameterBagInterface $parameters
+        protected ParameterBagInterface $parameters,
+        protected YouTubeOAuth $oAuth, protected LoggerInterface $logger
     ) {}
 
 
@@ -111,6 +117,120 @@ class YouTubeChannelApi
             ], $storeFileName);
 
         return $this->parseLatestVideosResponse($txtJsonResponse);
+    }
+
+
+    /**
+     * Every video of the channel, newest first, for the calendar: the public ones and, when the owner of the channel has
+     * authorized the site (YouTubeOAuth), the ones scheduled on YouTube. Each with its title, publishedAt and url, which
+     * is null for a scheduled one: it is private until then, and its page opens for nobody else
+     */
+    public function getAllVideos() : array
+    {
+        return
+            $this->cache->get($this->getAllVideosCacheKey(), function (ItemInterface $cacheItem) {
+
+                $cacheItem->expiresAfter(static::CACHE_MINUTES * 60);
+                return $this->getAllVideosUncached();
+            });
+    }
+
+
+    public function forgetAllVideos() : static
+    {
+        $this->cache->delete( $this->getAllVideosCacheKey() );
+        return $this;
+    }
+
+
+    protected function getAllVideosCacheKey() : string { return "youtube_all-videos_" . $this->arrConfig["channelId"]; }
+
+
+    protected function getAllVideosUncached() : array
+    {
+        try {
+            $accessToken = $this->oAuth->getAccessToken();
+
+        } catch(YouTubeException $ex) {
+
+            // the public videos don't need it
+            $this->logger->error("The videos scheduled on YouTube can't be read: " . $ex->getMessage());
+            $accessToken = null;
+        }
+
+        $arrParams = [
+            "part"          => "snippet,contentDetails,status",
+            "playlistId"    => $this->getUploadsPlaylistId(),
+            "maxResults"    => static::MAX_PER_REQUEST
+        ] + ( $accessToken === null ? ["key" => $this->arrConfig["apiKey"]] : [] );
+
+        $arrVideos = $arrPrivateIds = [];
+
+        for($page = 1; $page <= static::MAX_PAGES; $page++) {
+
+            $txtJsonResponse = $this->callApi("playlistItems", $arrParams, null, $accessToken);
+
+            foreach($this->parseLatestVideosResponse($txtJsonResponse) as $video) {
+                $arrVideos[] = (object)['title' => $video->title, 'url' => $video->url, 'publishedAt' => $video->publishedAt];
+            }
+
+            $objResponse = json_decode($txtJsonResponse);
+
+            foreach($objResponse->items ?? [] as $oneVideoItem) {
+
+                if( ($oneVideoItem->status->privacyStatus ?? null) === 'private' ) {
+                    $arrPrivateIds[] = $oneVideoItem->contentDetails->videoId;
+                }
+            }
+
+            if( empty($objResponse->nextPageToken) ) {
+                break;
+            }
+
+            $arrParams["pageToken"] = $objResponse->nextPageToken;
+        }
+
+        if( $accessToken !== null ) {
+            $arrVideos = array_merge($arrVideos, $this->getScheduledVideos($arrPrivateIds, $accessToken));
+        }
+
+        usort($arrVideos, fn(stdClass $video1, stdClass $video2) => $video2->publishedAt <=> $video1->publishedAt);
+
+        return $arrVideos;
+    }
+
+
+    /**
+     * The ones of these private videos that have a date to come out. The others are private to stay so: nothing of them
+     * leaves this method
+     */
+    protected function getScheduledVideos(array $arrVideoIds, #[\SensitiveParameter] string $accessToken) : array
+    {
+        $currentTimeZone = new DateTimeZone(date_default_timezone_get());
+
+        $arrVideos = [];
+        foreach(array_chunk($arrVideoIds, static::MAX_PER_REQUEST) as $arrSomeVideoIds) {
+
+            $txtJsonResponse =
+                $this->callApi("videos", ["part" => "snippet,status", "id" => implode(',', $arrSomeVideoIds)], null, $accessToken);
+
+            foreach(json_decode($txtJsonResponse)->items ?? [] as $oneVideo) {
+
+                $publishAt = $oneVideo->status->publishAt ?? null;
+
+                if( ($oneVideo->status->privacyStatus ?? null) !== 'private' || !is_string($publishAt) ) {
+                    continue;
+                }
+
+                $arrVideos[] = (object)[
+                    'title'         => $oneVideo->snippet->title,
+                    'url'           => null,
+                    'publishedAt'   => new DateTimeImmutable($publishAt)->setTimezone($currentTimeZone)
+                ];
+            }
+        }
+
+        return $arrVideos;
     }
 
 
@@ -182,14 +302,18 @@ class YouTubeChannelApi
 
     /**
      * The API's answer to a GET of one of its methods, stored on disk as it came when a name is given (for when YouTube
-     * fails), or a YouTubeException with YouTube's own status
+     * fails), or a YouTubeException with YouTube's own status. The caller gives our API key ("key") or, to read as the
+     * owner of the channel, the access token: never both, since YouTube refuses the two from different Google projects
      */
-    protected function callApi(string $apiMethod, array $arrParams, ?string $storeFileName = null) : string
+    protected function callApi(
+        string $apiMethod, array $arrParams, ?string $storeFileName = null, #[\SensitiveParameter] ?string $accessToken = null
+    ) : string
     {
         $response =
             $this->httpClient->request('GET', static::API_ENDPOINT . $apiMethod, [
-                'query'     => $arrParams,
-                'timeout'   => 5
+                'query'         => $arrParams,
+                'auth_bearer'   => $accessToken,
+                'timeout'       => 5
             ]);
 
         try {

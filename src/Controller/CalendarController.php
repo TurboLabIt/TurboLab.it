@@ -1,8 +1,11 @@
 <?php
 namespace App\Controller;
 
+use App\Exception\YouTubeException;
 use App\Service\HtmlProcessorBase;
 use App\Service\Sentinel\ArticleSentinel;
+use App\Service\YouTubeChannelApi;
+use App\Service\YouTubeOAuth;
 use DateTimeImmutable;
 use Error;
 use Exception;
@@ -17,7 +20,7 @@ use function Symfony\Component\Clock\now;
 class CalendarController extends BaseController
 {
     #[Route('/calendario', name: 'app_calendar')]
-    public function calendar(ArticleSentinel $sentinel) : Response
+    public function calendar(ArticleSentinel $sentinel, YouTubeOAuth $youTubeOAuth) : Response
     {
         $now = now();
 
@@ -37,6 +40,12 @@ class CalendarController extends BaseController
                 'minCalendarDate'           => $minCalendarDate->modify('-1 day')->format('Y-m-d'),
                 'maxCalendarDate'           => $maxCalendarDate->modify('+1 day')->format('Y-m-d'),
                 'calendarEventsLoadingUrl'  => $this->generateUrl('app_calendar_events'),
+                'calendarVideosLoadingUrl'  => $this->generateUrl('app_calendar_videos'),
+                // the administrators are asked for the authorization YouTube's scheduled videos need, the first time and
+                // when Google stops taking the one they gave
+                'youTubeAuthUrl'            =>
+                    ( $this->getCurrentUser()?->isAdmin() ?? false ) && $youTubeOAuth->isConfigured() && !$youTubeOAuth->isAuthorized()
+                        ? $this->generateUrl('app_youtube_auth') : null,
                 'canMoveArticles'           => $sentinel->canMoveOnCalendar(),
                 'hasAds'                    => $this->hasAdsForCurrentUser()
             ]);
@@ -78,6 +87,35 @@ class CalendarController extends BaseController
                 'start' => $article->getPublishedAt()->format('Y-m-d H:i'),
                 'color' => $article->isNews() ? 'green' : 'blue'
             ];
+        }
+
+        return $this->json($arrResponseData);
+    }
+
+
+    /**
+     * Every video of the YouTube channel, newest first, the scheduled ones included: a few hundred, asked for once for
+     * the whole calendar. Apart from the articles, which then neither wait for YouTube nor fail with it
+     */
+    #[Route('/calendario/video', name: 'app_calendar_videos')]
+    public function calendarVideos(YouTubeChannelApi $youTube) : JsonResponse
+    {
+        try {
+            $arrVideos = $youTube->getAllVideos();
+
+        } catch(YouTubeException) {
+            return $this->json([], Response::HTTP_SERVICE_UNAVAILABLE);
+        }
+
+        $arrResponseData = [];
+
+        foreach($arrVideos as $video) {
+
+            $arrResponseData[] = [
+                'title' => $video->title,
+                'start' => $video->publishedAt->format('Y-m-d H:i')
+            // a scheduled video has no address yet, and FullCalendar would link a null one to /null
+            ] + ( $video->url === null ? [] : ['url' => $video->url] );
         }
 
         return $this->json($arrResponseData);

@@ -1,4 +1,5 @@
 //import $ from 'jquery';
+import './styles/calendar.css';
 
 document.addEventListener('DOMContentLoaded', function() {
     var calendarEl = document.getElementById('calendar');
@@ -19,13 +20,44 @@ document.addEventListener('DOMContentLoaded', function() {
         events: {
             url: jQuery('#calendar').data('events-loading-url')
         },
+        eventDidMount(info) {
+            if( info.event.source?.id === 'videos' && info.event.url ) {
+                info.el.target = '_blank';
+            }
+        },
         eventStartEditable: Boolean(setPublishedAtUrl),
         eventDrop(info) {
             setPublishedAt(calendar, setPublishedAtUrl.replace('{id}', info.event.id), info);
         }
     });
     calendar.render();
+
+    // all the videos in one request, apart from the articles: those don't wait for YouTube, nor miss when it fails
+    jQuery.getJSON(jQuery('#calendar').data('videos-loading-url'), function(videos) {
+        addVideos(calendar, videos);
+    });
 });
+
+
+// the videos of the YouTube channel, newest first. Nobody moves them from here: their date is YouTube's
+function addVideos(calendar, videos)
+{
+    calendar.addEventSource({id: 'videos', events: videos, className: 'tli-calendar-video', startEditable: false});
+
+    // who can't go past the last article goes as far as the last scheduled video: the end is the day after it
+    let validRange = calendar.getOption('validRange');
+    if( !videos.length || !validRange.end ) {
+        return;
+    }
+
+    let end = new Date(videos[0].start.slice(0, 10) + 'T00:00:00Z');
+    end.setUTCDate(end.getUTCDate() + 1);
+    end = end.toISOString().slice(0, 10);
+
+    if( end > validRange.end ) {
+        calendar.setOption('validRange', {start: validRange.start, end: end});
+    }
+}
 
 
 // (admin) saves the day an article was dropped on, with the time it had. FullCalendar has already moved it
