@@ -32,23 +32,25 @@ document.addEventListener('DOMContentLoaded', function() {
 function setPublishedAt(calendar, endpoint, info)
 {
     // the site's wall clock to the minute, as the events give it and the endpoint reads it: 2026-12-19T06:30
-    let publishedAt = info.event.startStr.slice(0, 16);
-    let day         = publishedAt.slice(0, 10);
+    let publishedAt         = info.event.startStr.slice(0, 16);
+    let previousPublishedAt = info.oldEvent.startStr.slice(0, 16);
 
-    // today in Rome, whatever the browser's time zone. Swedish writes a date as 2026-12-19
-    let today = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Rome'}).format(new Date());
+    // now in Rome, whatever the browser's time zone, written the same way: Swedish gives 2026-12-19 06:30
+    let now = new Intl.DateTimeFormat('sv-SE', {timeZone: 'Europe/Rome', dateStyle: 'short', timeStyle: 'short'})
+        .format(new Date()).replace(' ', 'T');
 
-    let previousDay = info.oldEvent.startStr.slice(0, 10);
+    // it asks when either date is past, the time included: rearranging what is still to come out is free
+    let isPast          = date => date <= now;
+    let describeDate    = date =>
+        date.slice(0, 10).split('-').reverse().join('/') + ', ' + date.slice(11) + (isPast(date) ? ' (già passato)' : '');
 
-    // it asks when either day is past: rearranging from today on is free
-    let describeDay     = day => day.split('-').reverse().join('/') + (day < today ? ' (già passato)' : '');
-    let confirmMessage  =
+    let confirmMessage =
         'Stai spostando "' + info.event.title + '"\n\n' +
-        'dal ' + describeDay(previousDay) + '\n' +
-        'al ' + describeDay(day) + '\n\n' +
+        'dal ' + describeDate(previousPublishedAt) + '\n' +
+        'al ' + describeDate(publishedAt) + '\n\n' +
         'Procedere?';
 
-    if( (previousDay < today || day < today) && !confirm(confirmMessage) ) {
+    if( (isPast(previousPublishedAt) || isPast(publishedAt)) && !confirm(confirmMessage) ) {
         info.revert();
         return;
     }

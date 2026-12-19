@@ -84,8 +84,8 @@ quando lo stato cambia dal menu dell'editor:
   guida già uscita da anni e ripubblicata dopo un aggiornamento
 - **Gli amministratori** possono scegliere la data a mano, fuori da queste regole: con il selettore nella barra dei
   metadati dell'articolo, oppure trascinando l'articolo su un altro giorno del [calendario](https://turbolab.it/calendario).
-  Il trascinamento cambia solo il giorno, non l'ora, e chiede conferma solo se il giorno di partenza o quello di arrivo è
-  già passato
+  Il trascinamento cambia solo il giorno, non l'ora, e chiede conferma solo se la data di partenza o quella di arrivo,
+  ora compresa, è già passata
 - ⚠️ **L'articolo di Natale** torna al 23 dicembre ogni notte, dal 7 al 31 dicembre, qualunque data gli sia stata data a
   mano: la reimposta [ChristmasArticleGeneratorCommand](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ChristmasArticleGeneratorCommand.php)
 
