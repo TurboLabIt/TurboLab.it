@@ -11,6 +11,8 @@ document.addEventListener('DOMContentLoaded', function() {
         locale: 'it',
         firstDay: 1,
         initialView: 'dayGridMonth',
+        // as tall as its events: by default it keeps its proportions, and scrolls inside
+        height: 'auto',
         defaultTimedEventDuration: '00:01',
         validRange: {
             start: jQuery('#calendar').data('min-date'),
@@ -21,6 +23,8 @@ document.addEventListener('DOMContentLoaded', function() {
             url: jQuery('#calendar').data('events-loading-url')
         },
         eventDidMount(info) {
+            info.el.title = info.event.title;
+
             if( info.event.source?.id === 'videos' && info.event.url ) {
                 info.el.target = '_blank';
             }

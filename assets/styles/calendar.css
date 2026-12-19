@@ -10,6 +10,28 @@
     text-align: center;
 }
 
+/* two lines at most, then "…": the whole title shows on hover (calendar.js). One on phones, where a day is too narrow */
+@media (min-width: 768px) {
+
+    #calendar .fc-daygrid-dot-event {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        overflow: hidden;
+        white-space: normal;
+        line-height: 1.35;
+    }
+
+    #calendar .fc-daygrid-dot-event .fc-daygrid-event-dot,
+    #calendar .fc-daygrid-dot-event .fc-event-time {
+        display: inline-block;
+    }
+
+    #calendar .fc-daygrid-dot-event .fc-event-title {
+        display: inline;
+    }
+}
+
 @media (min-width: 992px) {
 
     #calendar .fc-daygrid-event-dot {
