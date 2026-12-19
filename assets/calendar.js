@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', function() {
 // the videos of the YouTube channel, newest first. Nobody moves them from here: their date is YouTube's
 function addVideos(calendar, videos)
 {
-    calendar.addEventSource({id: 'videos', events: videos, className: 'tli-calendar-video', startEditable: false});
+    calendar.addEventSource({id: 'videos', events: videos, startEditable: false});
 
     // who can't go past the last article goes as far as the last scheduled video: the end is the day after it
     let validRange = calendar.getOption('validRange');

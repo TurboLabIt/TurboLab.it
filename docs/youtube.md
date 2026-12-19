@@ -14,9 +14,9 @@ l'autorizzazione che serve per leggere quelli programmati.
 - `getAllVideos()` — tutti i video, per il calendario. Con la sola API key sono quelli pubblici; con l'autorizzazione
   del proprietario del canale ci sono anche quelli programmati
 
-Un aggiornamento di `getAllVideos()` costa 1 unità ogni 50 video (6 chiamate per i 254 di dicembre 2026), più una o due
-con l'autorizzazione, sulle 10.000 al giorno. La lista resta in cache 17 minuti (`CACHE_MINUTES`): un video appena
-programmato compare entro quel tempo.
+Un aggiornamento di `getAllVideos()` costa 2 unità ogni 50 video, una per la lista e una per riconoscere gli Shorts (12
+chiamate per i 254 di dicembre 2026), più una o due con l'autorizzazione, sulle 10.000 al giorno. La lista resta in
+cache 17 minuti (`CACHE_MINUTES`): un video appena programmato compare entro quel tempo.
 
 
 ## Calendario: tutti i video, anche quelli programmati - /calendario/video
@@ -25,7 +25,12 @@ programmato compare entro quel tempo.
 [CalendarController::calendarVideos()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/CalendarController.php). È una richiesta
 separata da quella degli articoli, che così non aspettano YouTube e restano al loro posto quando non risponde.
 
-- I video hanno il logo di YouTube al posto del pallino e si aprono in un'altra scheda
+- I video hanno il logo di YouTube al posto del pallino, gli Shorts quello di YouTube Shorts, e si aprono in un'altra
+  scheda. Le icone sono in [assets/styles/calendar.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/calendar.css), una per `className` dell'evento
+- Uno Short, uscito o programmato, si riconosce da durata e proporzioni, perché l'API non lo dice
+  (`YouTubeChannelApi::isShort()`): quadrato o verticale e fino a 3 minuti, o fino a 60 secondi se caricato prima del
+  2024-10-15. A dicembre 2026 il risultato era identico alla lista Shorts di YouTube. Se quella richiesta fallisce, gli
+  Shorts restano nel calendario con il logo degli altri video
 - Agli amministratori ogni video, uscito o programmato, si apre in YouTube Studio, pronto da modificare. Chi lo è lo decide
   il server, che solo a loro dà l'ID dei video programmati: per questo `/calendario/video`, a differenza di
   `/calendario/eventi`, non salta il login (`AUTH_IGNORED_ROUTES`)

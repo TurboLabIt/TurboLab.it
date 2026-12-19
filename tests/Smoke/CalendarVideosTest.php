@@ -48,6 +48,23 @@ class CalendarVideosTest extends BaseT
     // more than a page of playlistItems.list, which gives 50 at most
     private const int PUBLIC_VIDEOS = 60;
 
+    // [length, width of the player, its height, upload date]: the public videos that aren't the usual 10 minutes in 16:9.
+    // 55 is past the 50 that videos.list takes at a time
+    private const array PUBLIC_VIDEOS_OF_INTEREST = [
+        'tliPublic01' => ['PT29S',  '1000', '1778', '2026-06-29T12:00:00Z'],
+        'tliPublic02' => ['PT3M',   '1000', '1000', '2026-06-28T12:00:00Z'],
+        'tliPublic03' => ['PT3M1S', '1000', '1778', '2026-06-27T12:00:00Z'],
+        'tliPublic04' => ['PT29S',  '1000', '563',  '2026-06-26T12:00:00Z'],
+        'tliPublic05' => ['PT29S',  null,   null,   '2026-06-25T12:00:00Z'],
+        'tliPublic06' => ['PT1M16S','1000', '1778', '2024-10-14T23:59:59Z'],
+        'tliPublic07' => ['PT1M',   '1000', '1778', '2024-10-14T23:59:59Z'],
+        'tliPublic08' => ['PT1M16S','1000', '1778', '2024-10-15T00:00:00Z'],
+        'tliPublic09' => ['P0D',    '1000', '563',  '2026-06-21T12:00:00Z'],
+        'tliPublic55' => ['PT29S',  '1000', '1778', '2026-05-06T12:00:00Z']
+    ];
+
+    private const array PUBLIC_SHORTS = ['tliPublic01', 'tliPublic02', 'tliPublic07', 'tliPublic08', 'tliPublic55'];
+
     private string $workDir;
     private ArrayAdapter $cache;
 
@@ -56,6 +73,8 @@ class CalendarVideosTest extends BaseT
     private bool $tokenIsRevoked    = false;
     private bool $tokenServiceIsDown= false;
     private bool $youTubeIsDown     = false;
+    private bool $videosListIsDown  = false;
+    private bool $scheduledIsAShort = false;
     private array $arrRequests      = [];
     private array $arrLoggedErrors  = [];
     private array $arrForgedUserIds = [];
@@ -87,11 +106,51 @@ class CalendarVideosTest extends BaseT
         $this->assertSame('https://www.youtube.com/watch?v=tliPublic00', $arrVideos[0]->url);
         $this->assertSame('2026-06-30 14:00', $arrVideos[0]->publishedAt->format('Y-m-d H:i'));
 
-        // the two pages, with the API key, and nothing else
-        $this->assertSame(['playlistItems', 'playlistItems'], array_column($this->arrRequests, 'method'));
-        $this->assertSame([self::API_KEY, self::API_KEY], array_column($this->arrRequests, 'key'));
-        $this->assertSame([null, null], array_column($this->arrRequests, 'bearer'));
+        // the two pages, then what tells the Shorts, with the API key, and nothing else
+        $this->assertSame(['playlistItems', 'playlistItems', 'videos', 'videos'], array_column($this->arrRequests, 'method'));
+        $this->assertSame(array_fill(0, 4, self::API_KEY), array_column($this->arrRequests, 'key'));
+        $this->assertSame(array_fill(0, 4, null), array_column($this->arrRequests, 'bearer'));
         $this->assertSame([], $this->arrLoggedErrors);
+    }
+
+
+    public function testTheShortsAreToldFromTheOtherVideos() : void
+    {
+        $arrVideos  = $this->buildYouTubeChannelApi()->getAllVideos();
+        $arrShorts  = array_filter($arrVideos, fn(stdClass $video) => $video->isShort);
+
+        $this->assertSame(self::PUBLIC_SHORTS, array_column($arrShorts, 'id'));
+    }
+
+
+    public static function scheduledVideoProvider() : array
+    {
+        return ['a Short' => [true], 'a full-length video' => [false]];
+    }
+
+
+    #[DataProvider('scheduledVideoProvider')]
+    public function testAScheduledShortToo(bool $isShort) : void
+    {
+        $this->authorize();
+        $this->scheduledIsAShort = $isShort;
+        $arrVideos = $this->buildYouTubeChannelApi()->getAllVideos();
+
+        $this->assertSame('In programma', $arrVideos[0]->title);
+        $this->assertSame($isShort, $arrVideos[0]->isShort);
+    }
+
+
+    public function testWithoutTheShortsTheVideosStay() : void
+    {
+        $this->videosListIsDown = true;
+        $arrVideos = $this->buildYouTubeChannelApi()->getAllVideos();
+
+        $this->assertCount(self::PUBLIC_VIDEOS, $arrVideos);
+        $this->assertSame([false], array_values( array_unique( array_column($arrVideos, 'isShort') ) ));
+
+        $this->assertCount(1, $this->arrLoggedErrors);
+        $this->assertStringContainsString('Shorts', $this->arrLoggedErrors[0]);
     }
 
 
@@ -115,12 +174,16 @@ class CalendarVideosTest extends BaseT
         }
 
         // as the owner, never with the key of another Google project beside the token
-        $this->assertSame(['token', 'playlistItems', 'playlistItems', 'videos'], array_column($this->arrRequests, 'method'));
-        $this->assertSame([null, null, null, null], array_column($this->arrRequests, 'key'));
-        $this->assertSame([null, self::ACCESS_TOKEN, self::ACCESS_TOKEN, self::ACCESS_TOKEN], array_column($this->arrRequests, 'bearer'));
+        $this->assertSame(
+            ['token', 'playlistItems', 'playlistItems', 'videos', 'videos', 'videos'], array_column($this->arrRequests, 'method')
+        );
+        $this->assertSame([null, null, null, self::API_KEY, self::API_KEY, null], array_column($this->arrRequests, 'key'));
+        $this->assertSame(
+            [null, self::ACCESS_TOKEN, self::ACCESS_TOKEN, null, null, self::ACCESS_TOKEN], array_column($this->arrRequests, 'bearer')
+        );
 
         // only the private ones are worth a question
-        $this->assertSame('tliPrivate0,tliSchedul0', $this->arrRequests[3]['params']['id']);
+        $this->assertSame('tliPrivate0,tliSchedul0', $this->arrRequests[5]['params']['id']);
     }
 
 
@@ -129,7 +192,7 @@ class CalendarVideosTest extends BaseT
         $youTube = $this->buildYouTubeChannelApi();
         $youTube->getAllVideos();
         $youTube->getAllVideos();
-        $this->assertCount(2, $this->arrRequests);
+        $this->assertCount(4, $this->arrRequests);
 
         $this->authorize();
         $this->assertCount(self::PUBLIC_VIDEOS, $youTube->getAllVideos());
@@ -179,10 +242,17 @@ class CalendarVideosTest extends BaseT
         $arrEvents = json_decode((string)static::$client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
         $this->assertCount(self::PUBLIC_VIDEOS + 1, $arrEvents);
 
-        $this->assertSame(['title' => 'In programma', 'start' => '2036-12-24 16:30'], $arrEvents[0]);
+        $this->assertSame(
+            ['title' => 'In programma', 'start' => '2036-12-24 16:30', 'className' => 'tli-calendar-video'], $arrEvents[0]
+        );
         $this->assertSame([
-            'title' => 'Video 0 & "altro"', 'start' => '2026-06-30 14:00', 'url' => 'https://www.youtube.com/watch?v=tliPublic00'
+            'title' => 'Video 0 & "altro"', 'start' => '2026-06-30 14:00', 'className' => 'tli-calendar-video',
+            'url' => 'https://www.youtube.com/watch?v=tliPublic00'
         ], $arrEvents[1]);
+        $this->assertSame([
+            'title' => 'Video 1 & "altro"', 'start' => '2026-06-29 14:00', 'className' => 'tli-calendar-short',
+            'url' => 'https://www.youtube.com/watch?v=tliPublic01'
+        ], $arrEvents[2]);
     }
 
 
@@ -194,10 +264,12 @@ class CalendarVideosTest extends BaseT
 
         $this->assertCount(self::PUBLIC_VIDEOS + 1, $arrEvents);
         $this->assertSame([
-            'title' => 'In programma', 'start' => '2036-12-24 16:30', 'url' => 'https://studio.youtube.com/video/tliSchedul0/edit'
+            'title' => 'In programma', 'start' => '2036-12-24 16:30', 'className' => 'tli-calendar-video',
+            'url' => 'https://studio.youtube.com/video/tliSchedul0/edit'
         ], $arrEvents[0]);
         $this->assertSame([
-            'title' => 'Video 0 & "altro"', 'start' => '2026-06-30 14:00', 'url' => 'https://studio.youtube.com/video/tliPublic00/edit'
+            'title' => 'Video 0 & "altro"', 'start' => '2026-06-30 14:00', 'className' => 'tli-calendar-video',
+            'url' => 'https://studio.youtube.com/video/tliPublic00/edit'
         ], $arrEvents[1]);
 
         foreach($arrEvents as $event) {
@@ -224,7 +296,9 @@ class CalendarVideosTest extends BaseT
         $who === null ? $this->bootWithYouTube() : $this->loginWithForgedPhpBBCookies( $who === 'editor' ? $this->findEditorWhoIsNoAdministrator() : User::ID_TESTER );
         $arrEvents = $this->fetchVideoEvents();
 
-        $this->assertSame(['title' => 'In programma', 'start' => '2036-12-24 16:30'], $arrEvents[0]);
+        $this->assertSame(
+            ['title' => 'In programma', 'start' => '2036-12-24 16:30', 'className' => 'tli-calendar-video'], $arrEvents[0]
+        );
         $this->assertSame('https://www.youtube.com/watch?v=tliPublic00', $arrEvents[1]['url']);
 
         // the scheduled one is private: not even its ID
@@ -571,7 +645,8 @@ class CalendarVideosTest extends BaseT
             return match($method) {
                 'channels'      => $this->answer(['items' => array_map(fn(string $id) => ['id' => $id], $this->arrChannelIds)]),
                 'playlistItems' => $this->answerWithAPage($arrParams, $isOwner),
-                'videos'        => $this->answerWithTheVideos(explode(',', $arrParams['id']), $isOwner),
+                'videos'        => $this->videosListIsDown ?
+                    $this->answer(['error' => ['code' => 500, 'message' => 'backendError']], 500) : $this->answerWithTheVideos($arrParams, $isOwner),
                 default         => static::fail("YouTube is asked for $method")
             };
         });
@@ -646,17 +721,41 @@ class CalendarVideosTest extends BaseT
     }
 
 
-    private function answerWithTheVideos(array $arrIds, bool $isOwner) : MockResponse
+    // with the parts asked for only, and the size of the player only with a maxWidth, as YouTube does
+    private function answerWithTheVideos(array $arrParams, bool $isOwner) : MockResponse
     {
-        $arrPrivateVideos = [
-            'tliPrivate0' => ['id' => 'tliPrivate0', 'snippet' => ['title' => 'Privato'], 'status' => ['privacyStatus' => 'private']],
-            'tliSchedul0' => [
-                'id' => 'tliSchedul0', 'snippet' => ['title' => 'In programma'],
-                'status' => ['privacyStatus' => 'private', 'publishAt' => '2036-12-24T15:30:00Z']
-            ]
-        ];
+        $arrIds     = explode(',', $arrParams['id']);
+        $arrParts   = explode(',', $arrParams['part']);
+        $this->assertLessThanOrEqual(50, count($arrIds), "YouTube refuses more than 50 videos at a time");
 
-        return $this->answer(['items' => $isOwner ? array_values( array_intersect_key($arrPrivateVideos, array_flip($arrIds)) ) : []]);
+        $arrItems = [];
+        foreach($arrIds as $id) {
+
+            $isPrivate = in_array($id, ['tliPrivate0', 'tliSchedul0'], true);
+            if( $isPrivate && !$isOwner ) {
+                continue;
+            }
+
+            [$length, $width, $height, $publishedAt] =
+                $id === 'tliSchedul0' && $this->scheduledIsAShort ? ['PT29S', '1000', '1778', '2026-07-01T12:00:00Z'] :
+                self::PUBLIC_VIDEOS_OF_INTEREST[$id] ?? ['PT10M', '1000', '563', '2026-07-01T12:00:00Z'];
+
+            $arrItems[] = ['id' => $id] + array_intersect_key([
+                'snippet'           => [
+                    'title'         => match($id) { 'tliPrivate0' => 'Privato', 'tliSchedul0' => 'In programma', default => $id },
+                    'publishedAt'   => $publishedAt
+                ],
+                'status'            =>
+                    ['privacyStatus' => $isPrivate ? 'private' : 'public'] +
+                    ( $id === 'tliSchedul0' ? ['publishAt' => '2036-12-24T15:30:00Z'] : [] ),
+                'contentDetails'    => ['duration' => $length],
+                'player'            =>
+                    ['embedHtml' => '<iframe></iframe>'] +
+                    ( $width === null || empty($arrParams['maxWidth']) ? [] : ['embedWidth' => $width, 'embedHeight' => $height] )
+            ], array_flip($arrParts));
+        }
+
+        return $this->answer(['items' => $arrItems]);
     }
     //</editor-fold>
 

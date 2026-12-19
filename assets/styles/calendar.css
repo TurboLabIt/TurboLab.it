@@ -1,16 +1,49 @@
-/* YouTube's logo, where an article has its dot */
-.tli-calendar-video .fc-daygrid-event-dot {
-    width: auto;
+/* an icon, where FullCalendar puts a dot. All as wide, so the times line up */
+#calendar .fc-daygrid-event-dot {
+    flex-shrink: 0;
+    width: 1.25em;
     height: auto;
-    margin: 0 3px;
+    margin: 0 2px 0 0;
     border: 0;
     font-size: 0.85em;
     line-height: 1;
+    text-align: center;
 }
 
-.tli-calendar-video .fc-daygrid-event-dot::before {
-    content: "\f167";
+@media (min-width: 992px) {
+
+    #calendar .fc-daygrid-event-dot {
+        margin-right: 4px;
+        font-size: 1em;
+    }
+}
+
+#calendar .fc-daygrid-event-dot::before {
+    font-family: "Font Awesome 7 Free";
+    font-weight: 900;
+}
+
+#calendar .tli-calendar-news .fc-daygrid-event-dot::before {
+    content: "\f1ea";
+    color: #008000;
+}
+
+#calendar .tli-calendar-article .fc-daygrid-event-dot::before {
+    content: "\f02d";
+    color: #00f;
+}
+
+#calendar .tli-calendar-video .fc-daygrid-event-dot::before,
+#calendar .tli-calendar-short .fc-daygrid-event-dot::before {
     font-family: "Font Awesome 7 Brands";
     font-weight: 400;
     color: #f00;
+}
+
+#calendar .tli-calendar-video .fc-daygrid-event-dot::before {
+    content: "\f167";
+}
+
+#calendar .tli-calendar-short .fc-daygrid-event-dot::before {
+    content: "\e8bc";
 }

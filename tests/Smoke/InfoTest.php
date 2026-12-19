@@ -145,6 +145,32 @@ class InfoTest extends BaseT
             ]);
 
         $this->fetchHtml($url);
+
+        // the class gives each article its icon: the news one or the guides' one
+        $arrEvents = json_decode((string)static::$client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertNotEmpty($arrEvents);
+
+        foreach($arrEvents as $event) {
+
+            $isNews = static::getFactory()->createArticle()->load($event['id'])->isNews();
+            $this->assertSame($isNews ? 'tli-calendar-news' : 'tli-calendar-article', $event['className'], $event['title']);
+        }
+    }
+
+
+    public function testCalendarIcons() : void
+    {
+        $styles     = $this->fetchStyles( $this->generateUrl('app_calendar') );
+        $arrIcons   = [];
+
+        foreach(['news', 'article', 'video', 'short'] as $type) {
+
+            $regex = '/\.tli-calendar-' . $type . ' \.fc-daygrid-event-dot::?before\s*{\s*content:\s*"([^"]+)"/';
+            $this->assertSame(1, preg_match($regex, $styles, $arrMatches), "No icon on the calendar for: $type");
+            $arrIcons[] = $arrMatches[1];
+        }
+
+        $this->assertCount(4, array_unique($arrIcons), "Two kinds share an icon on the calendar");
     }
 
 

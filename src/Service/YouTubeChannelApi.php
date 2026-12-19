@@ -38,8 +38,15 @@ class YouTubeChannelApi
     const string RESPONSE_KIND  = 'youtube#playlistItemListResponse';
     // the channel's page, with YouTube's prompt to subscribe: the footer's links, the homepage's player, the newsletter
     const string CHANNEL_URL    = 'https://www.youtube.com/c/turbolabit?sub_confirmation=1';
-    // a Short is square or vertical, and up to 3 minutes long (YouTube's rule for the videos uploaded since 2024-10-15)
-    const int SHORTS_MAX_SECONDS= 180;
+    // a Short is square or vertical, and up to 3 minutes long: one, if uploaded before 2024-10-15 (YouTube's rule)
+    const int SHORTS_MAX_SECONDS            = 180;
+    const string SHORTS_MAX_SECONDS_SINCE   = '2024-10-15';
+    const int SHORTS_MAX_SECONDS_BEFORE     = 60;
+    // what isShort() reads of a videos.list: snippet for the date, contentDetails for the length, player for the aspect
+    // ratio. A part costs nothing more
+    const string SHORTS_PARTS   = 'snippet,contentDetails,player';
+    // any width: the height that goes with it gives the aspect ratio
+    const int SHORTS_MAX_WIDTH  = 1000;
     // the most that playlistItems.list and videos.list take at a time
     const int MAX_PER_REQUEST   = 50;
     // a stop for a list that never ended, far above the channel's: 6 pages in 2026-12
@@ -122,8 +129,8 @@ class YouTubeChannelApi
 
     /**
      * Every video of the channel, newest first, for the calendar: the public ones and, when the owner of the channel has
-     * authorized the site (YouTubeOAuth), the ones scheduled on YouTube. Each with its id, title, publishedAt and url,
-     * which is null for a scheduled one: it is private until then, and its page opens for nobody else
+     * authorized the site (YouTubeOAuth), the ones scheduled on YouTube. Each with its id, title, publishedAt, isShort and
+     * url, which is null for a scheduled one: it is private until then, and its page opens for nobody else
      */
     public function getAllVideos() : array
     {
@@ -174,7 +181,8 @@ class YouTubeChannelApi
             // 2026-12-19), which it doesn't do with the API key
             foreach($this->parseLatestVideosResponse($txtJsonResponse) as $video) {
                 $arrVideos[$video->id] = (object)[
-                    'id' => $video->id, 'title' => $video->title, 'url' => $video->url, 'publishedAt' => $video->publishedAt
+                    'id' => $video->id, 'title' => $video->title, 'url' => $video->url, 'publishedAt' => $video->publishedAt,
+                    'isShort' => false
                 ];
             }
 
@@ -192,6 +200,17 @@ class YouTubeChannelApi
             }
 
             $arrParams["pageToken"] = $objResponse->nextPageToken;
+        }
+
+        try {
+            foreach($this->getShortIdsUncached( array_keys($arrVideos) ) as $shortId) {
+                $arrVideos[$shortId]->isShort = true;
+            }
+
+        } catch(YouTubeException $ex) {
+
+            // they stay in the list, as videos like the others
+            $this->logger->error("The Shorts can't be told from the other YouTube videos: " . $ex->getMessage());
         }
 
         if( $accessToken !== null ) {
@@ -216,7 +235,11 @@ class YouTubeChannelApi
         foreach(array_chunk($arrVideoIds, static::MAX_PER_REQUEST) as $arrSomeVideoIds) {
 
             $txtJsonResponse =
-                $this->callApi("videos", ["part" => "snippet,status", "id" => implode(',', $arrSomeVideoIds)], null, $accessToken);
+                $this->callApi("videos", [
+                    "part"      => "status," . static::SHORTS_PARTS,
+                    "id"        => implode(',', $arrSomeVideoIds),
+                    "maxWidth"  => static::SHORTS_MAX_WIDTH
+                ], null, $accessToken);
 
             foreach(json_decode($txtJsonResponse)->items ?? [] as $oneVideo) {
 
@@ -230,7 +253,8 @@ class YouTubeChannelApi
                     'id'            => $oneVideo->id,
                     'title'         => $oneVideo->snippet->title,
                     'url'           => null,
-                    'publishedAt'   => new DateTimeImmutable($publishAt)->setTimezone($currentTimeZone)
+                    'publishedAt'   => new DateTimeImmutable($publishAt)->setTimezone($currentTimeZone),
+                    'isShort'       => $this->isShort($oneVideo)
                 ];
             }
         }
@@ -269,43 +293,51 @@ class YouTubeChannelApi
 
     protected function getShortIdsUncached(array $arrVideoIds) : array
     {
-        $txtJsonResponse =
-            $this->callApi("videos", [
-                // the parts cost nothing more: contentDetails for the length, player for the aspect ratio
-                "part"      => "contentDetails,player",
-                "id"        => implode(',', $arrVideoIds),
-                "key"       => $this->arrConfig["apiKey"],
-                // any width: the height that goes with it gives the aspect ratio
-                "maxWidth"  => 1000
-            ]);
-
-        $objResponse = json_decode($txtJsonResponse);
-        if( !$objResponse instanceof stdClass ) {
-            return [];
-        }
-
         $arrShortIds = [];
-        foreach($objResponse->items ?? [] as $oneVideo) {
+        foreach(array_chunk($arrVideoIds, static::MAX_PER_REQUEST) as $arrSomeVideoIds) {
 
-            // an ISO 8601 duration: PT9S, PT4M18S, P0D for a live stream still to come
-            try {
-                $duration       = new DateInterval($oneVideo->contentDetails->duration ?? '');
-                $lengthSeconds  = new DateTimeImmutable('@0')->add($duration)->getTimestamp();
+            $txtJsonResponse =
+                $this->callApi("videos", [
+                    "part"      => static::SHORTS_PARTS,
+                    "id"        => implode(',', $arrSomeVideoIds),
+                    "key"       => $this->arrConfig["apiKey"],
+                    "maxWidth"  => static::SHORTS_MAX_WIDTH
+                ]);
 
-            } catch(Exception) {
-                continue;
-            }
+            foreach(json_decode($txtJsonResponse)->items ?? [] as $oneVideo) {
 
-            // no size when YouTube doesn't know the aspect ratio (yet): a video like the others
-            $width  = (int)($oneVideo->player->embedWidth ?? 0);
-            $height = (int)($oneVideo->player->embedHeight ?? 0);
-
-            if( $width > 0 && $height >= $width && $lengthSeconds <= static::SHORTS_MAX_SECONDS ) {
-                $arrShortIds[] = $oneVideo->id;
+                if( $this->isShort($oneVideo) ) {
+                    $arrShortIds[] = $oneVideo->id;
+                }
             }
         }
 
         return $arrShortIds;
+    }
+
+
+    /** For an item of videos.list asked with SHORTS_PARTS and SHORTS_MAX_WIDTH */
+    protected function isShort(stdClass $oneVideo) : bool
+    {
+        // an ISO 8601 duration: PT9S, PT4M18S, P0D for a live stream still to come
+        try {
+            $duration       = new DateInterval($oneVideo->contentDetails->duration ?? '');
+            $lengthSeconds  = new DateTimeImmutable('@0')->add($duration)->getTimestamp();
+
+        } catch(Exception) {
+            return false;
+        }
+
+        // 2025-05-03T07:30:18Z: as text, it sorts as the date does
+        $publishedAt    = $oneVideo->snippet->publishedAt ?? static::SHORTS_MAX_SECONDS_SINCE;
+        $maxSeconds     =
+            $publishedAt < static::SHORTS_MAX_SECONDS_SINCE ? static::SHORTS_MAX_SECONDS_BEFORE : static::SHORTS_MAX_SECONDS;
+
+        // no size when YouTube doesn't know the aspect ratio (yet): a video like the others
+        $width  = (int)($oneVideo->player->embedWidth ?? 0);
+        $height = (int)($oneVideo->player->embedHeight ?? 0);
+
+        return $width > 0 && $height >= $width && $lengthSeconds <= $maxSeconds;
     }
 
 

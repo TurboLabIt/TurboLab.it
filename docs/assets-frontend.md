@@ -130,6 +130,7 @@ In [/calendario](https://turbolab.it/calendario) un amministratore trascina un a
 - Chi può spostare lo dice la pagina, non gli eventi: `/calendario/eventi` salta il login (`AUTH_IGNORED_ROUTES`) ed è uguale per tutti. Solo agli amministratori ([ArticleSentinel::canMoveOnCalendar()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Sentinel/ArticleSentinel.php)) la pagina dà `data-set-published-at-url`, e senza quell'indirizzo lo script non rende trascinabile nulla
 - Per tutti gli altri il calendario finisce con il giorno dell'ultimo articolo (`data-max-date`), o dell'ultimo video programmato se viene dopo ([vedi youtube.md](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/youtube.md)); per gli amministratori non finisce, altrimenti l'ultimo articolo in programma non si potrebbe spostare più avanti
 - Dopo ogni salvataggio, riuscito o no, il calendario ricarica gli eventi: quello che si vede è quello che c'è nel database
+- Ogni evento ha un'icona al posto del pallino di FullCalendar, la stessa che il sito usa altrove: il giornale verde per le news, il libro blu per gli articoli, il logo di YouTube o di YouTube Shorts per i video. Il server dà la classe (`className`), [assets/styles/calendar.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/calendar.css) l'icona
 
 
 ### Menu dell'editor con scelte lunghe: vanno a capo sui telefoni e si aprono dove c'è posto

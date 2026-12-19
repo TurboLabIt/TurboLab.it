@@ -85,7 +85,8 @@ class CalendarController extends BaseController
                 'title' => HtmlProcessorBase::decode( $article->getTitle() ),
                 'url'   => $article->getUrl(),
                 'start' => $article->getPublishedAt()->format('Y-m-d H:i'),
-                'color' => $article->isNews() ? 'green' : 'blue'
+                // its icon: calendar.css
+                'className' => $article->isNews() ? 'tli-calendar-news' : 'tli-calendar-article'
             ];
         }
 
@@ -118,8 +119,10 @@ class CalendarController extends BaseController
             $url = $isAdmin ? $youTube->getStudioUrl($video->id) : $video->url;
 
             $arrResponseData[] = [
-                'title' => $video->title,
-                'start' => $video->publishedAt->format('Y-m-d H:i')
+                'title'     => $video->title,
+                'start'     => $video->publishedAt->format('Y-m-d H:i'),
+                // its icon: calendar.css
+                'className' => $video->isShort ? 'tli-calendar-short' : 'tli-calendar-video'
             // a scheduled video has no address yet, and FullCalendar would link a null one to /null
             ] + ( $url === null ? [] : ['url' => $url] );
         }
