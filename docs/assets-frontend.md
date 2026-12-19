@@ -123,6 +123,15 @@ Agli amministratori, nella *strip* sotto il titolo di un articolo pubblicato, la
 - ⚠️ Il `display: inline-flex` del form sta in article-edit.css, non nella classe `d-inline-flex`: le utility di Bootstrap sono `!important` come `[hidden] { display: none !important }` del suo reboot, e venendo dopo vincono, quindi il form chiuso resterebbe visibile.
 
 
+### Calendario: gli amministratori spostano gli articoli trascinandoli
+
+In [/calendario](https://turbolab.it/calendario) un amministratore trascina un articolo su un altro giorno (su un telefono, tenendolo premuto per un secondo) e ne cambia così la data di pubblicazione: [assets/calendar.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/calendar.js) la salva con lo stesso endpoint del selettore qui sopra. Il giorno cambia, l'ora resta. La conferma compare solo se il nuovo giorno è già passato, contando da oggi a Roma, qualunque sia il fuso del browser. Se il server rifiuta o non risponde, l'articolo torna dov'era, con il motivo.
+
+- Chi può spostare lo dice la pagina, non gli eventi: `/calendario/eventi` salta il login (`AUTH_IGNORED_ROUTES`) ed è uguale per tutti. Solo agli amministratori ([ArticleSentinel::canMoveOnCalendar()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Sentinel/ArticleSentinel.php)) la pagina dà `data-set-published-at-url`, e senza quell'indirizzo lo script non rende trascinabile nulla
+- Per tutti gli altri il calendario finisce con il giorno dell'ultimo articolo (`data-max-date`); per gli amministratori non finisce, altrimenti l'ultimo articolo in programma non si potrebbe spostare più avanti
+- Dopo ogni salvataggio, riuscito o no, il calendario ricarica gli eventi: quello che si vede è quello che c'è nel database
+
+
 ### Menu dell'editor con scelte lunghe: vanno a capo sui telefoni e si aprono dove c'è posto
 
 Le scelte dei menu "Uso AI" e "Stato di pubblicazione" ([ai-badge.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/ckeditor-plugins/ai-badge.js), [publishing-status.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/ckeditor-plugins/publishing-status.js)) arrivano a una sessantina di caratteri. CKEditor limita il pannello di un menu al 75% della finestra (`max-width: 75vw`) e il suo reset (`.ck-reset_all`) mette `white-space: nowrap` a tutta la sua interfaccia: su un telefono da 390 px le scelte uscivano dal pannello e dallo schermo, e la pagina si allargava (426 px con "Uso AI", 578 con il menu di stato di un amministratore, 502 con quello di un autore). Entrambi i menu passano da `fitLongChoices()` ([assets/js/article-edit-dropdown.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/article-edit-dropdown.js)), che dà loro la classe `.tli-dropdown-long-labels`, con le sue regole in [assets/styles/article-edit-ckeditor.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/article-edit-ckeditor.css):

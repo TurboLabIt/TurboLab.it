@@ -58,8 +58,13 @@ class ArticleSentinel extends BaseSentinel
     public function canSetPublishedAt(?Article $article = null) : bool
     {
         $article ??= $this->article;
-        return $article->isPublished() && ( $this->getCurrentUser()?->isAdmin() ?? false );
+        return $article->isPublished() && $this->canMoveOnCalendar();
     }
+
+
+    // dragging an article to another day of the calendar, which changes its publishing date: the calendar lists
+    // published articles only, so it depends on who is looking, not on the article
+    public function canMoveOnCalendar() : bool { return $this->getCurrentUser()?->isAdmin() ?? false; }
 
 
     protected function isAuthor(?Article $article = null) : bool

@@ -21,8 +21,9 @@ use Symfony\Component\Routing\Attribute\Route;
 
 class ArticleEditorController extends ArticleEditBaseController
 {
-    // what the publishing date picker sends, its day, hour and minute put together by article-edit-publishable.js: an
-    // HTML local date and time, the site's wall clock to the minute, as published_at keeps it. The picker's template
+    // what the publishing date picker sends, its day, hour and minute put together by article-edit-publishable.js, and
+    // the calendar, for an article dropped on another day (calendar.js): an HTML local date and time, the site's wall
+    // clock to the minute, as published_at keeps it. The picker's template
     // (templates/article/editor/published-at-picker.html.twig) renders the stored date in it, to tell a change
     const string PUBLISHED_AT_INPUT_FORMAT = 'Y-m-d\TH:i';
 

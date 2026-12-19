@@ -82,8 +82,11 @@ quando lo stato cambia dal menu dell'editor:
 - **Gli altri formati** (guide comprese): un giorno lavorativo a testa, senza weekend né festività italiane, e nemmeno
   il 24 e il 31 dicembre. Oggi fino alle 12:59, dalle 13:00 il primo giorno libero a mezzanotte. Lo stesso vale per una
   guida già uscita da anni e ripubblicata dopo un aggiornamento
-- **Gli amministratori** possono scegliere la data a mano, fuori da queste regole (il selettore nella barra dei metadati
-  dell'articolo)
+- **Gli amministratori** possono scegliere la data a mano, fuori da queste regole: con il selettore nella barra dei
+  metadati dell'articolo, oppure trascinando l'articolo su un altro giorno del [calendario](https://turbolab.it/calendario).
+  Il trascinamento cambia solo il giorno, non l'ora, e chiede conferma solo se il nuovo giorno è già passato
+- ⚠️ **L'articolo di Natale** torna al 23 dicembre ogni notte, dal 7 al 31 dicembre, qualunque data gli sia stata data a
+  mano: la reimposta [ChristmasArticleGeneratorCommand](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ChristmasArticleGeneratorCommand.php)
 
 Quindi un articolo resta online con la data nel futuro da qualche ora (news) a qualche giorno (guide, quando la coda è
 lunga).

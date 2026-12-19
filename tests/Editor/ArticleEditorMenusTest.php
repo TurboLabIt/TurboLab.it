@@ -18,9 +18,10 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 
 /**
- * The editor's format, "Uso AI" and publishing-status menus, and the administrators' publishing date picker, through
- * HTTP as their JavaScript calls them (format.js, ai-badge.js, publishing-status.js, article-edit-publishable.js): the
- * choices the status menu gets with the article page, who gets the picker, what a change answers (StatusBar shows the
+ * The editor's format, "Uso AI" and publishing-status menus, the administrators' publishing date picker and the
+ * calendar's articles they drag to another day, through HTTP as their JavaScript calls them (format.js, ai-badge.js,
+ * publishing-status.js, article-edit-publishable.js, calendar.js): the choices the status menu gets with the article
+ * page, who gets the picker and who may move the calendar's articles, what a change answers (StatusBar shows the
  * message, ArticleMeta.update() reads the rest of the JSON), and the refusals: 403 for what the user may not do, 400 for
  * a request the menus never send. The planner and the Sentinel behind them have their own tests (ArticlePlannerTest,
  * CommentsTopicModerationBypassTest...).
@@ -429,6 +430,39 @@ class ArticleEditorMenusTest extends BaseT
     }
 
 
+    public function testTheAdministratorMovesAnArticleOnTheCalendar() : void
+    {
+        $articleId = $this->createPublishedArticleOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+
+        $calendar = static::$client->request('GET', $this->generateUrl('app_calendar'))->filter('#calendar');
+        $this->assertSame(Response::HTTP_OK, static::$client->getResponse()->getStatusCode());
+
+        // the address calendar.js calls: the page's, with the ID of the event in
+        $event  = $this->findInTheCalendar($articleId, '2006-05-01', '2006-05-31');
+        $url    = str_replace('{id}', (string)$event['id'], (string)$calendar->attr('data-set-published-at-url'));
+        $this->assertSame($this->setPublishedAtUrl($articleId, UrlGeneratorInterface::ABSOLUTE_PATH), $url);
+
+        // dropped on another day, with the time it had
+        $this->assertSame('2006-05-04 03:02', $event['start']);
+        $this->postOk($url, ['publishedAt' => '2006-05-20T03:02']);
+
+        $this->assertSame('2006-05-20 03:02:00', $this->storedPublishedAt($articleId));
+        $this->assertSame('2006-05-20 03:02', $this->findInTheCalendar($articleId, '2006-05-01', '2006-05-31')['start']);
+    }
+
+
+    #[DataProvider('noAdministratorProvider')]
+    public function testWhoIsNoAdministratorOnlyReadsTheCalendar(string $who) : void
+    {
+        $this->loginWithForgedPhpBBCookies( $this->findUserWhoIsNoAdministrator($who) );
+        $this->assertTheCalendarIsReadOnly();
+    }
+
+
+    public function testAVisitorOnlyReadsTheCalendar() : void { $this->assertTheCalendarIsReadOnly(); }
+
+
     public function testADraftHasNoDateToSet() : void
     {
         $articleId = $this->createDraftOfTheTester();
@@ -557,6 +591,32 @@ class ArticleEditorMenusTest extends BaseT
                 "SELECT user_id FROM article_badge WHERE article_id = ? AND badge_id = ?", [$articleId, Badge::ID_AI]
             )
         );
+    }
+
+
+    // the article's event, as the calendar's page asks for the ones of a month
+    private function findInTheCalendar(int $articleId, string $start, string $end) : array
+    {
+        static::$client->request('GET', $this->generateUrl('app_calendar_events', ['start' => $start, 'end' => $end]));
+        $this->assertSame(Response::HTTP_OK, static::$client->getResponse()->getStatusCode());
+
+        $arrEvents = json_decode((string)static::$client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        $event = array_find($arrEvents, fn(array $event) => $event['id'] === $articleId);
+        $this->assertNotNull($event, "Article $articleId is not in the calendar from $start to $end");
+        return $event;
+    }
+
+
+    // without the address that moves an article, calendar.js makes nothing draggable
+    private function assertTheCalendarIsReadOnly() : void
+    {
+        $calendar = static::$client->request('GET', $this->generateUrl('app_calendar'))->filter('#calendar');
+        $this->assertSame(Response::HTTP_OK, static::$client->getResponse()->getStatusCode());
+        $this->assertCount(1, $calendar);
+
+        $this->assertNull($calendar->attr('data-set-published-at-url'));
+        $this->assertNotEmpty($calendar->attr('data-max-date'));
     }
 
 

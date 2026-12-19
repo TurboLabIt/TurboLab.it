@@ -2,6 +2,7 @@
 namespace App\Controller;
 
 use App\Service\HtmlProcessorBase;
+use App\Service\Sentinel\ArticleSentinel;
 use DateTimeImmutable;
 use Error;
 use Exception;
@@ -16,7 +17,7 @@ use function Symfony\Component\Clock\now;
 class CalendarController extends BaseController
 {
     #[Route('/calendario', name: 'app_calendar')]
-    public function calendar() : Response
+    public function calendar(ArticleSentinel $sentinel) : Response
     {
         $now = now();
 
@@ -36,6 +37,7 @@ class CalendarController extends BaseController
                 'minCalendarDate'           => $minCalendarDate->modify('-1 day')->format('Y-m-d'),
                 'maxCalendarDate'           => $maxCalendarDate->modify('+1 day')->format('Y-m-d'),
                 'calendarEventsLoadingUrl'  => $this->generateUrl('app_calendar_events'),
+                'canMoveArticles'           => $sentinel->canMoveOnCalendar(),
                 'hasAds'                    => $this->hasAdsForCurrentUser()
             ]);
     }
@@ -67,6 +69,9 @@ class CalendarController extends BaseController
         foreach($articles as $article) {
 
             $arrResponseData[] = [
+                // calendar.js puts it in the address that moves the article. The events are the same for everyone, since
+                // this route skips the login (AUTH_IGNORED_ROUTES): who may move them comes with the page
+                'id'    => $article->getId(),
                 // html_entity_decode is DANGEROUS! But here it's safe+needed, bc $this->json() re-encodes
                 'title' => HtmlProcessorBase::decode( $article->getTitle() ),
                 'url'   => $article->getUrl(),

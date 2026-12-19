@@ -17,8 +17,10 @@
         <div class="container">
             <div class="row">
                 <div class="col-lg-12">
+                    {# data-set-published-at-url: calendar.js puts the article's ID in. The route wants a number, hence the 1 #}
                     <div id="calendar" data-events-loading-url="{{ calendarEventsLoadingUrl }}"
-                         data-min-date="{{ minCalendarDate }}" data-max-date="{{ maxCalendarDate }}"></div>
+                         data-min-date="{{ minCalendarDate }}" data-max-date="{{ maxCalendarDate }}"
+                         {% if canMoveArticles %}data-set-published-at-url="{{ path('app_editor_article_set-published-at', {articleId: 1})|replace({'/1/': '/{id}/'}) }}"{% endif %}></div>
                 </div>
             </div>
         </div>
