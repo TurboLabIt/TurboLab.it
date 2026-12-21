@@ -23,17 +23,23 @@ const StatusBar = {
         setArticleSavingStatusBar('alert-success', 0, 0, responseText);
         return this;
     },
-    setSavedIfNotFurtherEdited(responseText) {
-        let unsavedWarning = articleSavingStatusBar.find('.tli-warning-unsaved');
-        if( !unsavedWarning.is(':visible') ) {
-            this.setSaved(responseText);
-        }
+    setInfo(text) {
+        this.show();
+        setArticleSavingStatusBar('alert-primary', 0, 0, text);
+        return this;
+    },
+    // the article was modified elsewhere while this page has unsaved changes: reload or overwrite
+    setChangedElsewhere() {
+        this.show();
+        setArticleSavingStatusBar('alert-warning', 0, 0, 0);
+        articleSavingStatusBar.find('.tli-changed-elsewhere').removeClass('collapse');
         return this;
     },
     setError(jqXHR, responseText) {
         if(responseText != 'abort') {
             this.show();
-            setArticleSavingStatusBar('alert-danger', 0, 0, jqXHR.responseText);
+            // no text at all when the server can't be reached or takes too long
+            setArticleSavingStatusBar('alert-danger', 0, 0, jqXHR.responseText || 'Il server non ha risposto: riprova tra poco.');
         }
         return this;
     },
@@ -49,6 +55,13 @@ const StatusBar = {
     hide() {
         articleSavingStatusBar.addClass('collapse');
         return this;
+    },
+    // only a warning that no longer holds: "saved" and the errors stay
+    hideWarning() {
+        if( articleSavingStatusBar.find('.tli-warning-unsaved, .tli-changed-elsewhere').not('.collapse').length > 0 ) {
+            this.hide();
+        }
+        return this;
     }
 };
 
@@ -58,7 +71,7 @@ export default StatusBar;
 function setArticleSavingStatusBar(alertClass, showUnsavedTextMessage, showLoaderino, responseText)
 {
     let articleSavingStatusBar = jQuery('#tli-article-saving-status-bar');
-    articleSavingStatusBar.find('.tli-action-try-again').addClass('collapse');
+    articleSavingStatusBar.find('.tli-action-try-again, .tli-changed-elsewhere').addClass('collapse');
 
     let alertContainer = articleSavingStatusBar.find('.alert');
     alertContainer

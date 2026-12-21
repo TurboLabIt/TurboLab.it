@@ -16,6 +16,7 @@ use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\ConflictHttpException;
+use Symfony\Component\HttpKernel\Exception\PreconditionFailedHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 
@@ -34,12 +35,16 @@ class ArticleEditorController extends ArticleEditBaseController
         try {
             $this->loadArticleEditor($articleId);
 
+            $storedRevision = $this->articleEditor->getContentRevision();
+
             foreach(['title', 'body'] as $param) {
 
                 $value = $this->request->request->get($param);
                 $method = "set" . ucfirst($param);
                 $this->articleEditor->$method($value);
             }
+
+            $this->enforceNotChangedElsewhere($storedRevision);
 
             $this->articleEditor->save();
 
@@ -49,7 +54,9 @@ class ArticleEditorController extends ArticleEditBaseController
                 $this
                     ->clearCachedArticle()
                     ->createCommentsTopicPlaceholder($jsonOkMessage)
-                    ->jsonOKResponse($jsonOkMessage);
+                    // for the page's next save. Only here: any other change leaves the page's text as it was, and a new
+                    // revision would hide that the stored one has changed elsewhere
+                    ->jsonOKResponse($jsonOkMessage, ["revision" => $this->articleEditor->getContentRevision()]);
 
         } catch(UniqueConstraintViolationException $ex) {
 
@@ -68,6 +75,37 @@ class ArticleEditorController extends ArticleEditBaseController
                         Per favore, presta attenzione a non creare articoli duplicati.
                     '))
                 );
+
+        } catch(Exception|Error $ex) { return $this->textErrorResponse($ex); }
+    }
+
+
+    // the revision the page sends is the one of the text it started from (none: a script, or the author's choice to
+    // overwrite). Not the stored one any more: this save would wipe out an edit made elsewhere, by someone else, in another
+    // tab or straight in the database. A save that stores the text already there wipes out nothing: it's the second try
+    // of one whose answer got lost
+    protected function enforceNotChangedElsewhere(string $storedRevision) : static
+    {
+        $pageRevision = $this->request->request->get('revision');
+
+        if( in_array($pageRevision, [null, $storedRevision], true) || $this->articleEditor->getContentRevision() === $storedRevision ) {
+            return $this;
+        }
+
+        // 412, not 409: that's a title already taken
+        throw new PreconditionFailedHttpException(
+            "Non è stato salvato nulla: l'articolo è stato modificato altrove dopo che hai aperto questa pagina."
+        );
+    }
+
+
+    // asked by the open editor every few seconds (article-edit-freshness.js)
+    #[Route('/ajax/editor/article/{articleId<[1-9]+[0-9]*>}/revision', name: 'app_editor_article_revision', methods: ['GET'])]
+    public function revision(int $articleId) : JsonResponse|Response
+    {
+        try {
+            $this->loadArticleEditor($articleId);
+            return $this->json(["revision" => $this->articleEditor->getContentRevision()]);
 
         } catch(Exception|Error $ex) { return $this->textErrorResponse($ex); }
     }

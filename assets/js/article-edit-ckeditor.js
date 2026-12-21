@@ -40,6 +40,7 @@ import 'ckeditor5/ckeditor5.css';
 // ---- TLI plugins ---- \\
 import debounce from './debouncer';
 import ArticleContentEditable from './article-edit-contenteditable';
+import ArticleFreshness from './article-edit-freshness';
 import TliSavePlugin from "./ckeditor-plugins/save";
 import TliUpdatePlugin from "./ckeditor-plugins/update";
 import TliIstruzioniPlugin from "./ckeditor-plugins/istruzioni";
@@ -208,8 +209,8 @@ ClassicEditor.create(document.querySelector('#tli-article-body'), editorConfig)
             addAttribute();
         });
 
-        ArticleContentEditable.cacheTextHashForComparison();
-
+        ArticleContentEditable.start(editor);
+        ArticleFreshness.start(editor);
 
         const debouncedShowWarning = debounce(() => {
             ArticleContentEditable.showWarningIfChanged();

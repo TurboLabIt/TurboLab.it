@@ -18,12 +18,13 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
 
 /**
- * The editor's format, "Uso AI" and publishing-status menus, the administrators' publishing date picker and the
- * calendar's articles they drag to another day, through HTTP as their JavaScript calls them (format.js, ai-badge.js,
- * publishing-status.js, article-edit-publishable.js, calendar.js): the choices the status menu gets with the article
- * page, who gets the picker and who may move the calendar's articles, what a change answers (StatusBar shows the
- * message, ArticleMeta.update() reads the rest of the JSON), and the refusals: 403 for what the user may not do, 400 for
- * a request the menus never send. The planner and the Sentinel behind them have their own tests (ArticlePlannerTest,
+ * The editor's format, "Uso AI" and publishing-status menus, the administrators' publishing date picker, the
+ * calendar's articles they drag to another day and the save, through HTTP as their JavaScript calls them (format.js,
+ * ai-badge.js, publishing-status.js, article-edit-publishable.js, calendar.js, article-edit-contenteditable.js): the
+ * choices the status menu gets with the article page, who gets the picker and who may move the calendar's articles, what
+ * a change answers (StatusBar shows the message, ArticleMeta.update() reads the rest of the JSON), and the refusals: 403
+ * for what the user may not do, 400 for a request the menus never send, 412 for a save that would wipe out an edit made
+ * elsewhere, which the open page also looks for (article-edit-freshness.js). The planner and the Sentinel behind them have their own tests (ArticlePlannerTest,
  * CommentsTopicModerationBypassTest...).
  *
  * The article is a draft of the tester, a plain registered user, created for each test and deleted after it; the
@@ -514,6 +515,296 @@ class ArticleEditorMenusTest extends BaseT
         $this->assertSame(Response::HTTP_BAD_REQUEST, static::$client->getResponse()->getStatusCode());
         $this->assertSame(self::PUBLISHED_AT, $this->storedPublishedAt($articleId));
     }
+
+
+    //<editor-fold defaultstate="collapsed" desc="*** 🔄 An edit made elsewhere, while the page is open ***">
+    public function testTheEditorsPageCarriesTheRevisionTheServerAnswers() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+
+        $page       = $this->requestTheArticlePage($articleId);
+        $article    = $page->filter('article');
+
+        $this->assertSame($this->askRevision($articleId), $article->attr('data-revision'));
+        $this->assertSame($this->revisionUrl($articleId, UrlGeneratorInterface::ABSOLUTE_PATH), $article->attr('data-revision-url'));
+
+        // Firefox would put the old title back in the field after the page reloads, and the next save would store it
+        $this->assertSame('off', $page->filter('textarea[data-tli-editable-id="title"]')->attr('autocomplete'));
+
+        // what StatusBar.setChangedElsewhere() shows, hidden until then
+        $this->assertCount(1, $page->filter('#tli-article-saving-status-bar .tli-changed-elsewhere.collapse'));
+        $this->assertCount(1, $page->filter('.tli-changed-elsewhere .tli-reload-article'));
+        $this->assertCount(1, $page->filter('.tli-changed-elsewhere .tli-overwrite-article'));
+    }
+
+
+    public function testWhoMayNotEditTheArticleGetsNoRevision() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies( $this->findRegisteredUserWhoIsNoAuthor() );
+
+        $article = $this->requestTheArticlePage($articleId)->filter('article');
+        $this->assertNull( $article->attr('data-revision') );
+        $this->assertNull( $article->attr('data-revision-url') );
+
+        static::$client->request('GET', $this->revisionUrl($articleId));
+        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 You're not authorized to edit this article");
+
+        // logged out: the page stops asking until its author comes back to it
+        static::$client->getCookieJar()->clear();
+        static::$client->request('GET', $this->revisionUrl($articleId));
+        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 Per accedere a questa risorsa devi eseguire login");
+    }
+
+
+    public function testADeletedArticleHasNoRevision() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        static::deleteTestArticles(self::FIXTURE_TITLE_PREFIX, [$articleId]);
+        // the first request shares this process's entity manager, which still has the article
+        static::getEntityManager()->clear();
+
+        static::$client->request('GET', $this->revisionUrl($articleId));
+        $this->assertSame(Response::HTTP_NOT_FOUND, static::$client->getResponse()->getStatusCode());
+    }
+
+
+    public static function editInTheDatabaseProvider() : array
+    {
+        return [
+            // updated_at isn't touched: an edit made with a query often leaves it as it is
+            'the body'              => ["body = '<p>Modificato altrove</p>'", true],
+            'one letter\'s case'    => ["body = REPLACE(body, 'Testo', 'testo')", true],
+            'the title'             => ["title = CONCAT(title, ' (modificato altrove)')", true],
+            // the comments topic's sync, a visit, a change of status: the text is the same, the page must not reload
+            'the update date'       => ["updated_at = '2030-01-02 03:04:05'", false],
+            'the comments sync'     => ["comments_topic_needs_update = 1 - comments_topic_needs_update", false],
+            'the views'             => ["views = views + 1", false],
+            'the status'            => ["publishing_status = " . PublishingStatus::READY_FOR_REVIEW->value, false]
+        ];
+    }
+
+
+    #[DataProvider('editInTheDatabaseProvider')]
+    public function testTheRevisionFollowsTheStoredTextOnly(string $sqlSet, bool $expectedChange) : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->saveOk($articleId, '<p>Testo di prova</p>');
+
+        $before = $this->askRevision($articleId);
+        $this->editInTheDatabase($articleId, $sqlSet);
+        $after  = $this->askRevision($articleId);
+
+        $expectedChange ? $this->assertNotSame($before, $after) : $this->assertSame($before, $after);
+    }
+
+
+    public function testTheRevisionTellsTheTitleFromTheBody() : void
+    {
+        $fxRevision = function(string $title, string $body) : string {
+
+            $article = static::getFactory()->createArticleEditor();
+            $article->getEntity()->setTitle($title)->setBody($body);
+            return $article->getContentRevision();
+        };
+
+        $this->assertNotSame( $fxRevision('ab', 'c'), $fxRevision('a', 'bc') );
+        $this->assertSame( $fxRevision('ab', 'c'), $fxRevision('ab', 'c') );
+    }
+
+
+    public function testASaveFromAStalePageIsRefusedAndStoresNothing() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+
+        $pageRevision = $this->saveOk($articleId, '<p>Testo di partenza</p>')['revision'];
+        $this->editInTheDatabase($articleId, "body = '<p>Modificato altrove</p>', updated_at = '2020-01-02 03:04:05'");
+        $storedBefore = $this->storedArticle($articleId);
+
+        $this->requestSave($articleId, '<p>Testo scritto nel browser</p>', ['revision' => $pageRevision]);
+
+        $this->assertTextResponse(
+            Response::HTTP_PRECONDITION_FAILED,
+            "🚨 Non è stato salvato nulla: l'articolo è stato modificato altrove dopo che hai aperto questa pagina."
+        );
+        $this->assertSame($storedBefore, $this->storedArticle($articleId));
+
+        // still refused at the second try, and with the title alone changed elsewhere
+        $this->requestSave($articleId, '<p>Testo scritto nel browser</p>', ['revision' => $pageRevision]);
+        $this->assertSame(Response::HTTP_PRECONDITION_FAILED, static::$client->getResponse()->getStatusCode());
+
+        $pageRevision = $this->askRevision($articleId);
+        $this->editInTheDatabase($articleId, "title = CONCAT(title, '-altrove')");
+        $this->requestSave($articleId, '<p>Testo scritto nel browser</p>', ['revision' => $pageRevision]);
+        $this->assertSame(Response::HTTP_PRECONDITION_FAILED, static::$client->getResponse()->getStatusCode());
+        $this->assertSame('<p>Modificato altrove</p>', $this->storedArticle($articleId)['body']);
+    }
+
+
+    public function testEachSaveAnswersTheRevisionForTheNextOne() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+
+        $revision = $this->requestTheArticlePage($articleId)->filter('article')->attr('data-revision');
+
+        // the server corrects the text as it saves it ("perchè", the arrow): the revision is the one of what it stored
+        foreach(['<p>Primo: perchè no</p>', '<p>Secondo -> terzo</p>', '<p>Terzo</p>'] as $body) {
+
+            $previous   = $revision;
+            $revision   = $this->saveOk($articleId, $body, ['revision' => $revision])['revision'];
+
+            $this->assertNotSame($previous, $revision);
+            $this->assertSame($this->askRevision($articleId), $revision);
+        }
+
+        $this->assertSame('<p>Terzo</p>', $this->storedArticle($articleId)['body']);
+    }
+
+
+    // "Salva lo stesso", and the scripts that save like the editor does (the tli-unlinked-downloads skill)
+    public function testASaveWithoutRevisionOverwritesAnEditMadeElsewhere() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+
+        $this->saveOk($articleId, '<p>Testo di partenza</p>');
+        $this->editInTheDatabase($articleId, "body = '<p>Modificato altrove</p>'");
+
+        $json = $this->saveOk($articleId, '<p>Testo scritto nel browser</p>');
+        $this->assertSame('<p>Testo scritto nel browser</p>', $this->storedArticle($articleId)['body']);
+        $this->assertSame($this->askRevision($articleId), $json['revision']);
+    }
+
+
+    // the answer of the first save got lost: the page tries again with the revision it had before
+    public function testASecondTryOfTheSameSaveIsNoEditMadeElsewhere() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+
+        $revision   = $this->askRevision($articleId);
+        $first      = $this->saveOk($articleId, '<p>Testo -> salvato</p>', ['revision' => $revision]);
+        $second     = $this->saveOk($articleId, '<p>Testo -> salvato</p>', ['revision' => $revision]);
+
+        $this->assertNotSame($revision, $first['revision']);
+        $this->assertSame($first['revision'], $second['revision']);
+    }
+
+
+    public static function noRevisionProvider() : array
+    {
+        return [
+            'empty'     => ['', Response::HTTP_PRECONDITION_FAILED],
+            'a word'    => ['null', Response::HTTP_PRECONDITION_FAILED],
+            'a list'    => [['x'], Response::HTTP_BAD_REQUEST]
+        ];
+    }
+
+
+    #[DataProvider('noRevisionProvider')]
+    public function testAValueThatIsNoRevisionSavesNothing(string|array $revision, int $expectedStatusCode) : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $storedBefore = $this->storedArticle($articleId);
+
+        $this->requestSave($articleId, '<p>Testo</p>', ['revision' => $revision]);
+
+        $this->assertSame($expectedStatusCode, static::$client->getResponse()->getStatusCode());
+        $this->assertSame($storedBefore, $this->storedArticle($articleId));
+    }
+
+
+    // the page's text stays the one it was: with a new revision, it would no longer notice the edit made elsewhere
+    public function testOnlyASaveAnswersARevision() : void
+    {
+        $articleId = $this->createDraftOfTheTester();
+        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+
+        $arrAnswers = [
+            $this->postOk( $this->setAiBadgeUrl($articleId), ['aiBadge' => '1'] ),
+            $this->postOk( $this->changeFormatUrl($articleId, ArticleFormat::NEWS->value) ),
+            $this->postOk( $this->setPublishingStatusUrl($articleId), ['status' => PublishingStatus::DRAFT->value] )
+        ];
+
+        foreach($arrAnswers as $json) {
+            $this->assertArrayNotHasKey('revision', $json);
+        }
+    }
+
+
+    private function requestTheArticlePage(int $articleId) : Crawler
+    {
+        // a draft answers 503, its page included
+        return static::$client->request('GET', static::getArticle($articleId)->getUrl());
+    }
+
+
+    private function revisionUrl(int $articleId, int $urlType = UrlGeneratorInterface::ABSOLUTE_URL) : string
+    {
+        return $this->generateUrl('app_editor_article_revision', ['articleId' => $articleId], $urlType);
+    }
+
+
+    private function askRevision(int $articleId) : string
+    {
+        static::$client->request('GET', $this->revisionUrl($articleId));
+        $response = static::$client->getResponse();
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), (string)$response->getContent());
+
+        $arrJson = json_decode((string)$response->getContent(), true, 512, JSON_THROW_ON_ERROR);
+        $this->assertSame(['revision'], array_keys($arrJson));
+
+        return $arrJson['revision'];
+    }
+
+
+    private function saveParameters(int $articleId, string $body) : array
+    {
+        return ['title' => $this->storedArticle($articleId)['title'], 'body' => $body];
+    }
+
+
+    private function requestSave(int $articleId, string $body, array $arrParameters = []) : void
+    {
+        static::$client->request('POST', $this->saveUrl($articleId), $this->saveParameters($articleId, $body) + $arrParameters);
+    }
+
+
+    private function saveOk(int $articleId, string $body, array $arrParameters = []) : array
+    {
+        $json = $this->postOk($this->saveUrl($articleId), $this->saveParameters($articleId, $body) + $arrParameters);
+        $this->assertStringStartsWith('✅ OK! Articolo salvato', $json['message']);
+        return $json;
+    }
+
+
+    private function saveUrl(int $articleId) : string
+    {
+        return $this->generateUrl('app_editor_article_update', ['articleId' => $articleId]);
+    }
+
+
+    private function editInTheDatabase(int $articleId, string $sqlSet) : void
+    {
+        $this->assertSame(1, $this->getConnection()->executeStatement("UPDATE article SET $sqlSet WHERE id = ?", [$articleId]));
+    }
+
+
+    private function storedArticle(int $articleId) : array
+    {
+        $arrArticle =
+            $this->getConnection()->fetchAssociative("SELECT title, body, abstract, updated_at FROM article WHERE id = ?", [$articleId]);
+
+        $this->assertIsArray($arrArticle);
+        return $arrArticle;
+    }
+    //</editor-fold>
 
 
     //<editor-fold defaultstate="collapsed" desc="*** 🧰 requests ***">

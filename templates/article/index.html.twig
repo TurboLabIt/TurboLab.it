@@ -65,7 +65,9 @@
                     data-set-publishing-status-url="{{ path('app_editor_article_set-publishing-status', {articleId: Article.id}) }}"
                     data-advise-url="{{ path('app_editor_article_advise', {articleId: Article.id}) }}"
                     {% if Article.isEditable %}data-ai-badge="{{ Article.hasAiBadge ? 1 : 0 }}"
-                    data-set-ai-badge-url="{{ path('app_editor_article_set-ai-badge', {articleId: Article.id}) }}"{% endif %}
+                    data-set-ai-badge-url="{{ path('app_editor_article_set-ai-badge', {articleId: Article.id}) }}"
+                    data-revision="{{ Article.contentRevision }}"
+                    data-revision-url="{{ path('app_editor_article_revision', {articleId: Article.id}) }}"{% endif %}
                     {% if Sentinel.canDelete %}data-delete-url="{{ path('app_editor_article_delete', {articleId: Article.id}) }}"{% endif %}>
 
                     <div class="post-layout-top-content post-layout-top-content-3 tli-article-main-content">
@@ -92,7 +94,8 @@
 
                                 {% endembed %}
 
-                                <textarea class="title form-control" data-tli-editable-id="title"
+                                {# autocomplete: when the page reloads, Firefox puts the old title back in the field #}
+                                <textarea class="title form-control" data-tli-editable-id="title" autocomplete="off"
                                           maxlength="{{ constant('App\\Entity\\Cms\\Article::TITLE_MAX_LENGTH') }}">{{ Article.title }}</textarea>
 
                             {% else %}

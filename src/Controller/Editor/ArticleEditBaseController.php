@@ -89,7 +89,7 @@ abstract class ArticleEditBaseController extends BaseController
     }
 
 
-    protected function jsonOKResponse(string $okMessage) : JsonResponse
+    protected function jsonOKResponse(string $okMessage, array $arrMoreJson = []) : JsonResponse
     {
         $arrData = [
             "Article"           => $this->articleEditor,
@@ -112,7 +112,7 @@ abstract class ArticleEditBaseController extends BaseController
             "bios"          => $this->twig->render('article/authors-bio.html.twig', $arrData),
             // the AI badge follows the "Uso AI" menu, the others the tags
             "badges"        => $this->twig->render('article/badges.html.twig', $arrData),
-        ]);
+        ] + $arrMoreJson);
     }
 
 

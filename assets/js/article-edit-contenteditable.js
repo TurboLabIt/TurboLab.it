@@ -6,17 +6,28 @@ import ArticleMeta from "./article-edit-meta";
 
 
 const ArticleContentEditable = {
+    // CKEditor is ready: from here on the page knows what is saved and what isn't
+    start(editor) {
+        start(editor);
+    },
     save(title, body, token) {
         saveArticle(title, body, token);
-    },
-    cacheTextHashForComparison() {
-        cacheTextHashForComparison();
     },
     showWarningIfChanged() {
         showWarningIfChanged();
     },
     hasUnsavedChanges() {
         return detectUnsavedChanges();
+    },
+    isSaving() {
+        return saveInProgress;
+    },
+    getRevision() {
+        return revision;
+    },
+    // what the server says is stored now (article-edit-freshness.js)
+    compareWithStored(storedRevision) {
+        compareWithStored(storedRevision);
     }
 };
 
@@ -24,59 +35,116 @@ export default ArticleContentEditable;
 
 // --------------- //
 
-const TITLE_FIELD = $('[data-tli-editable-id="title"]');
+const TITLE_FIELD       = $('[data-tli-editable-id="title"]');
+const SAVE_TIMEOUT_MS   = 60 * 1000;
+// for this tab, across the reload: the stored revision the page reloaded for
+const RELOADED_FOR_KEY  = 'tli-article-reloaded-for';
+
+let bodyEditor = null;
+
+// the text as last saved: the one the page was loaded with, then the one the last successful save sent
+let savedTextHash = null;
+
+// Article::getContentRevision() of the stored text this page started from. Each save sends it, and the server refuses one
+// that would wipe out an edit made elsewhere in the meantime
+let revision = $('article').attr('data-revision');
+
+// the stored text is no longer the one this page started from, and the page has unsaved changes
+let changedElsewhere = false;
+
+// a reload that didn't bring the stored text it was for: not to be tried again, or the page would reload forever
+let reloadedInVainFor = null;
+
+let saveInProgress = false;
+let queuedSave = null;
 
 
-function cacheTextHashForComparison()
+function start(editor)
 {
-    let editableId      = TITLE_FIELD.data('tli-editable-id');
-    window[editableId]  = fastHash16ElementHtml( TITLE_FIELD.val() );
+    bodyEditor = editor;
 
-    let bodyField       = $('[data-tli-editable-id="body"]');
-    editableId          = bodyField.data('tli-editable-id');
-    window[editableId]  = fastHash16ElementHtml( bodyField.html() );
+    // defaultValue: the title may have been edited already, while CKEditor was loading
+    savedTextHash = hashText(TITLE_FIELD[0].defaultValue, editor.getData());
+    showWarningIfChanged();
+
+    const reloadedFor = sessionStorage.getItem(RELOADED_FOR_KEY);
+    if( reloadedFor === null ) {
+        return;
+    }
+
+    sessionStorage.removeItem(RELOADED_FOR_KEY);
+    reloadedInVainFor = reloadedFor === revision ? null : reloadedFor;
+
+    if( !detectUnsavedChanges() ) {
+        StatusBar.setInfo('🔄 Articolo ricaricato: era stato modificato altrove');
+    }
 }
 
 
+function hashText(title, body)
+{
+    return fastHash16ElementHtml(title) + '|' + fastHash16ElementHtml(body);
+}
+
+
+// on the editor's data, not on its HTML: there a click on a link or an image adds a class, and would pass for a change
 function detectUnsavedChanges()
 {
-    let fastHashedHtml  = fastHash16ElementHtml( TITLE_FIELD.val() );
-    let editableId      = TITLE_FIELD.data('tli-editable-id');
-    let differenceFound = fastHashedHtml != window[editableId];
-
-    if( !differenceFound ) {
-
-        let bodyField   = $('[data-tli-editable-id="body"]');
-        fastHashedHtml  = fastHash16ElementHtml( bodyField.html() );
-        editableId      = bodyField.data('tli-editable-id');
-        differenceFound = fastHashedHtml != window[editableId];
-    }
-
-    return differenceFound;
+    return bodyEditor === null || saveInProgress || hashText(TITLE_FIELD.val(), bodyEditor.getData()) !== savedTextHash;
 }
 
 
 function showWarningIfChanged()
 {
-    if( detectUnsavedChanges() ) {
+    // the end of the save shows what's left to save
+    if( saveInProgress ) {
+        return;
+    }
 
-        StatusBar.setUnsaved();
+    if( !detectUnsavedChanges() ) {
+
+        StatusBar.hideWarning();
+
+    } else if( changedElsewhere ) {
+
+        StatusBar.setChangedElsewhere();
 
     } else {
 
-        StatusBar.hide();
+        StatusBar.setUnsaved();
     }
 }
 
 
-function clearCacheTextHashForComparison()
+function compareWithStored(storedRevision)
 {
-    let editableId      = TITLE_FIELD.data('tli-editable-id');
-    window[editableId]  = null;
+    if( storedRevision === revision ) {
 
-    let bodyField       = $('[data-tli-editable-id="body"]');
-    editableId          = bodyField.data('tli-editable-id');
-    window[editableId]  = null
+        // the edit made elsewhere is gone
+        if( changedElsewhere ) {
+            changedElsewhere = false;
+            showWarningIfChanged();
+        }
+
+        return;
+    }
+
+    if( detectUnsavedChanges() ) {
+
+        changedElsewhere = true;
+        StatusBar.setChangedElsewhere();
+
+    } else if( storedRevision !== reloadedInVainFor ) {
+
+        reloadArticle(storedRevision);
+    }
+}
+
+
+function reloadArticle(storedRevision)
+{
+    sessionStorage.setItem(RELOADED_FOR_KEY, storedRevision);
+    location.reload();
 }
 
 
@@ -131,8 +199,7 @@ $(document).on('input', '[data-tli-editable-id="title"]', debounce(function() {
 }, 350));
 
 
-var articleSaveRequest = null;
-function saveArticle(title, body, token)
+function saveArticle(title, body, token, overwrite)
 {
     // Block saves while pasted images are still being uploaded, otherwise the body
     // would be persisted with huge "data:image/...;base64,..." payloads.
@@ -144,41 +211,87 @@ function saveArticle(title, body, token)
         return;
     }
 
+    // one save at a time, the last one asked for goes next. Aborting the running one wouldn't stop the server from storing
+    // it, and the revision sent by the next would then be the old one, refused as if someone else had edited the article
+    if( saveInProgress ) {
+        queuedSave = [title, body, token, overwrite];
+        return;
+    }
+
     // clean the title in case the user hit Ctrl+S without blurring the field first
     cleanTitleField();
 
-    // set to "unknown" until actually saved
-    clearCacheTextHashForComparison();
-
     StatusBar.setSaving();
 
-    if( articleSaveRequest != null ) {
-        articleSaveRequest.abort();
-    }
-
-    let article = $('article');
-    let endpoint= article.attr('data-save-url');
     let payload = {
-        "title" : title ?? $('[data-tli-editable-id="title"]').val(),
-        "body"  : body ?? $('[data-tli-editable-id="body"]').html(),
+        "title" : title ?? TITLE_FIELD.val(),
+        "body"  : body ?? bodyEditor.getData(),
         "token" : token ?? null
     };
 
-    articleSaveRequest =
-        $.post(endpoint, payload, function(json) {
+    // without it, the server saves whatever is stored now
+    if( !overwrite ) {
+        payload.revision = revision;
+    }
 
-            StatusBar.setSavedIfNotFurtherEdited(json.message);
+    saveInProgress = true;
+
+    $.ajax({
+        url: $('article').attr('data-save-url'),
+        type: 'POST',
+        data: payload,
+        dataType: 'json',
+        timeout: SAVE_TIMEOUT_MS
+    })
+        .always(function() {
+            saveInProgress = false;
+        })
+
+        .done(function(json) {
+
+            revision            = json.revision;
+            savedTextHash       = hashText(payload.title, payload.body);
+            changedElsewhere    = false;
+            reloadedInVainFor   = null;
+
+            StatusBar.setSaved(json.message);
             ArticleMeta.update(json);
-            cacheTextHashForComparison();
 
-        }, 'json')
+            // something was typed while it was being saved
+            if( detectUnsavedChanges() ) {
+                StatusBar.setUnsaved();
+            }
+        })
 
-            .fail(function(jqXHR, responseText) {
+        .fail(function(jqXHR, responseText) {
+
+            // 412: the article was modified elsewhere, nothing was saved
+            if( jqXHR.status !== 412 ) {
 
                 StatusBar
                     .setError(jqXHR, responseText)
                     .showTrySaveAgain();
-            });
+
+            } else if( detectUnsavedChanges() ) {
+
+                changedElsewhere = true;
+                StatusBar.setChangedElsewhere();
+
+            } else {
+
+                reloadArticle('');
+            }
+        })
+
+        .always(function() {
+
+            if( queuedSave !== null ) {
+
+                const nextSave = queuedSave;
+                queuedSave = null;
+                saveArticle(...nextSave);
+            }
+        });
 }
 
 
@@ -186,6 +299,16 @@ $(document).on('click', '.tli-warning-unsaved,.tli-action-try-again',  function(
 
     event.preventDefault();
     $('#tli-ckeditor-save').trigger('click');
+});
+
+
+$(document).on('click', '.tli-reload-article', function() {
+    reloadArticle('');
+});
+
+
+$(document).on('click', '.tli-overwrite-article', function() {
+    saveArticle(null, null, null, true);
 });
 
 

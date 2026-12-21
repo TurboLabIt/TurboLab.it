@@ -537,6 +537,18 @@ class Article extends BaseCmsService
     }
 
 
+    /**
+     * A fingerprint of the stored title and body, what a save from the editor overwrites: the page keeps the one it was
+     * built from, to notice an edit made elsewhere. Not updated_at: an edit straight in the database can leave it as it
+     * is, and the comments topic's sync moves it after a save. From the entity: getTitle() and getBody() mask the text
+     * of an article the viewer can't list
+     */
+    public function getContentRevision() : string
+    {
+        return hash('xxh128', $this->entity->getTitle() . "\0" . $this->entity->getBody());
+    }
+
+
     public function getBodyForDisplay() : string
     {
         if( is_string($this->articleBodyForDisplay) ) {

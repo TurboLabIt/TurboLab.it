@@ -115,6 +115,21 @@ Le tre tabelle di `/info` (Applicazione, Stack tecnologico, Hardware: [templates
 - i link sono `#0a6cc9`, come nelle card di `/scarica/da-controllare`. Il tema colora ogni `a` di `#17222B`, quasi il nero delle celle, e il link al commit su GitHub e "Rimosso" sembravano testo. Il blu ha un contrasto di 4:1 col nero intorno e di 5,25:1 sul bianco.
 
 
+### Editor: un articolo modificato altrove si ricarica da solo, e non si sovrascrive per sbaglio
+
+Con la pagina aperta nell'editor, lo stesso articolo può cambiare altrove: in un'altra scheda, da un coautore, da uno script, direttamente nel database. Salvare il testo vecchio cancellerebbe quelle modifiche, e il sito non tiene le versioni precedenti. Le difese sono due, basate sulla stessa impronta di titolo e corpo salvati ([Article::getContentRevision()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Article.php)), che chi può modificare l'articolo riceve con la pagina (`data-revision`):
+
+1. **La pagina se ne accorge** ([assets/js/article-edit-freshness.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/article-edit-freshness.js)): chiede l'impronta al server ogni 20 secondi, solo finché la scheda è visibile, e subito quando l'autore torna sulla pagina. Se è cambiata e non c'è nulla da salvare, la pagina si ricarica e lo dice (`Articolo ricaricato: era stato modificato altrove`); se ci sono modifiche non salvate resta com'è, e la barra in basso fa scegliere tra `Ricarica` e `Salva lo stesso`
+2. **Il server rifiuta il salvataggio** ([ArticleEditorController::update()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/Editor/ArticleEditorController.php)): ogni salvataggio manda l'impronta del testo da cui è partito. Se nel database ce n'è un'altra, la risposta è 412 e non viene scritto nulla. Senza impronta (`Salva lo stesso`, o uno script) si salva comunque
+
+- L'impronta non è `updated_at`: una query può lasciarlo com'è, e la sincronizzazione del topic dei commenti lo sposta dopo un normale salvataggio, quindi la pagina si ricaricherebbe per niente
+- Solo il salvataggio risponde con la nuova impronta. Se lo facesse anche un cambio di tag o di stato, la pagina prenderebbe per suo un testo che non ha mai mostrato
+- "Non salvato" si decide su `editor.getData()`, non sull'HTML dell'editor: lì un clic su un link o su un'immagine aggiunge una classe, e sembrerebbe una modifica
+- I salvataggi partono uno alla volta: un Ctrl+S dato mentre il precedente è in corso aspetta. Annullare il primo dal browser non impedisce al server di scriverlo, e il secondo, con l'impronta di prima, verrebbe rifiutato
+- La ricarica aspetta finché c'è una finestra modale aperta, un caricamento in corso o un campo in uso. Dopo un 403 (login scaduto) o un 404 la pagina smette di chiedere, finché l'autore non ci torna sopra
+- ⚠️ Il campo del titolo ha `autocomplete="off"`: senza, dopo una ricarica Firefox rimette nel campo il titolo di prima, e il salvataggio successivo lo riscriverebbe nel database
+
+
 ### Data di pubblicazione: per gli amministratori si apre in un selettore a 24 ore
 
 Agli amministratori, nella *strip* sotto il titolo di un articolo pubblicato, la data è un pulsante ([templates/article/editor/published-at-picker.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/editor/published-at-picker.html.twig)): lo stesso testo che vedono tutti, `#17222B` come i link della strip e con una matita, che al clic lascia il posto al selettore (giorno, ora, minuti, "Adesso", "Salva" e ✕; "Adesso" mette l'ora corrente di Roma, qualunque sia il fuso del browser, lasciando il giorno com'è e senza salvarla), gestito da [assets/js/article-edit-publishable.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/article-edit-publishable.js), con gli stili in [assets/styles/article-edit.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/article-edit.css).
