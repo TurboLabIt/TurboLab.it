@@ -5,6 +5,8 @@ use App\Security\phpBBCookiesAuthenticator;
 use App\Service\User;
 use App\Tests\BaseT;
 use Doctrine\DBAL\Connection;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
@@ -27,6 +29,14 @@ use Symfony\Contracts\HttpClient\ResponseInterface;
  * Black-box, through nginx and PHP-FPM like a browser (the hook calls phpBB over HTTP, and the CLI can't set cookies
  * once PHPUnit has printed): a forged "remember me" login, a same-origin POST to /logout with the stateless token, then
  * both rows must be gone. Skipped when the site doesn't answer.
+ *
+ * 🔒 Also the guard of finding #49 ("Login "Ricordami" riconosciuto dal sito con cookie che phpBB legge diversamente:
+ * il logout dal sito non ne cancella la chiave", RESOLVED 2026-12-21). phpBB reads the same cookies its own way: when
+ * the "sid" names a live session it never looks at the key, and its input filter can change a value the site took as
+ * it was. With such cookies the site logged the user in with the key, /ajax/logout/ found a guest, and the key outlived
+ * the site's logout. onLogout() now asks again while the key still logs in, with cookies of its own making: the user
+ * ID, the key and a "sid" that names no session, which is what phpBB gets once its garbage collection has deleted a
+ * session. testLogoutKillsAKeyPhpBBDoesntFindInTheCookies has the cases.
  */
 class LogoutKillsPhpBBSessionTest extends BaseT
 {
@@ -36,6 +46,7 @@ class LogoutKillsPhpBBSessionTest extends BaseT
     private ?string $sessionId  = null;
     private ?string $rawKey     = null;
     private ?int $keyOnlyUserId = null;
+    private ?string $guestSessionId = null;
 
 
     public function testSameOriginLogoutKillsThePhpBBSessionAndItsKey() : void
@@ -79,7 +90,68 @@ class LogoutKillsPhpBBSessionTest extends BaseT
     public function testLogoutKillsAKeyWhoseSessionIsGone() : void
     {
         $logoutUrl = $this->reachableLogoutUrlOrSkip();
+        [$userId, $rawKey] = $this->forgeKeyOnlyLogin();
 
+        $basename = phpBBCookiesAuthenticator::COOKIE_BASENAME_PHPBB;
+        $staleSessionId = bin2hex(random_bytes(16));
+        $this->postLogout($logoutUrl, "{$basename}u=$userId; {$basename}sid=$staleSessionId; {$basename}k=$rawKey");
+
+        $this->assertSame([0, 0], $this->countRowsOfUser($userId),
+            'The logout of a "remember me" login whose session was gone left a session and/or a key [sessions, keys]');
+    }
+
+
+    // {b} the cookies' basename, {u} the user ID, {k} their key, {dead} an id no session has, {guest} a guest's live session
+    public static function cookiesPhpBBReadsItsOwnWayProvider() : array
+    {
+        return [
+            // phpBB continues the session the "sid" names and never looks at the key: for it, the visitor is that guest
+            'the "sid" of a guest\'s live session'  => ['{b}u={u}; {b}sid={guest}; {b}k={k}'],
+            // phpBB casts "u" to an int, 0 with a NUL in front; the site trims it and reads the ID
+            'a NUL before the user ID'              => ['{b}u=%00{u}; {b}sid={dead}; {b}k={k}'],
+            // phpBB's input filter empties a string that isn't UTF-8, and drops a BOM: no "sid" for it, so no key either
+            'a "sid" that is not UTF-8'             => ['{b}u={u}; {b}sid=%FF; {b}k={k}'],
+            'a "sid" made of a BOM'                 => ['{b}u={u}; {b}sid=%EF%BB%BF; {b}k={k}'],
+        ];
+    }
+
+
+    /**
+     * Finding #49: cookies the site takes for a "remember me" login and phpBB doesn't. The first call to /ajax/logout/,
+     * with the browser's cookies, kills nothing; the key must be gone all the same
+     */
+    #[DataProvider('cookiesPhpBBReadsItsOwnWayProvider')]
+    public function testLogoutKillsAKeyPhpBBDoesntFindInTheCookies(string $cookiesTemplate) : void
+    {
+        $logoutUrl = $this->reachableLogoutUrlOrSkip();
+        [$userId, $rawKey] = $this->forgeKeyOnlyLogin();
+
+        $cookieHeader = strtr($cookiesTemplate, [
+            '{b}'       => phpBBCookiesAuthenticator::COOKIE_BASENAME_PHPBB,
+            '{u}'       => (string)$userId,
+            '{k}'       => $rawKey,
+            '{dead}'    => bin2hex(random_bytes(16)),
+            '{guest}'   => str_contains($cookiesTemplate, '{guest}') ? $this->forgeGuestSession() : '',
+        ]);
+
+        // the premise: the site takes these cookies for a login. The day it no longer does, its logout has nothing to
+        // end with them, and the case has to go
+        $this->assertTrue($this->siteSeesALogin($cookieHeader),
+            'The site no longer takes these cookies for a "remember me" login: this case guards nothing');
+
+        $this->postLogout($logoutUrl, $cookieHeader);
+
+        $this->assertSame([0, 0], $this->countRowsOfUser($userId),
+            "The site's logout left the \"remember me\" key it had logged in with [sessions, keys]: phpBB doesn't find " .
+            "that login in these cookies, and the second call to /ajax/logout/, with the cookies the site makes, " .
+            "didn't run or didn't work (security-audit #49)");
+    }
+
+
+    //<editor-fold defaultstate="collapsed" desc="*** 👷 Fixtures: forged phpBB login ***">
+    // a "remember me" key, and no session, for the newest active user who has neither: [user ID, raw key]
+    private function forgeKeyOnlyLogin() : array
+    {
         $conn = $this->getConnection();
         $userId = (int)$conn->fetchOne("
             SELECT users.user_id FROM " . $this->forumTable('users') . " AS users
@@ -102,16 +174,46 @@ class LogoutKillsPhpBBSessionTest extends BaseT
 
         $this->assertSame([0, 1], $this->countRowsOfUser($userId), 'The forged "remember me" key was not written');
 
-        $basename = phpBBCookiesAuthenticator::COOKIE_BASENAME_PHPBB;
-        $staleSessionId = bin2hex(random_bytes(16));
-        $this->postLogout($logoutUrl, "{$basename}u=$userId; {$basename}sid=$staleSessionId; {$basename}k=$rawKey");
-
-        $this->assertSame([0, 0], $this->countRowsOfUser($userId),
-            'The logout of a "remember me" login whose session was gone left a session and/or a key [sessions, keys]');
+        return [$userId, $rawKey];
     }
 
 
-    //<editor-fold defaultstate="collapsed" desc="*** 👷 Fixtures: forged phpBB login ***">
+    // a live session of phpBB's guest (user 1, ANONYMOUS), like the one the forum gives whoever opens a page without
+    // logging in. session_ip and session_browser as in forgeRememberMeLogin()
+    private function forgeGuestSession() : string
+    {
+        $this->guestSessionId = bin2hex(random_bytes(16));
+
+        $this->getConnection()->executeStatement(
+            "INSERT INTO " . $this->forumTable('sessions') . "
+                (session_id, session_user_id, session_last_visit, session_start, session_time,
+                 session_ip, session_browser, session_forwarded_for, session_page, session_autologin)
+            VALUES (?, 1, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), '127.0.0.1', ?, '', 'index.php', 0)",
+            [$this->guestSessionId, self::USER_AGENT]
+        );
+
+        return $this->guestSessionId;
+    }
+
+
+    // whether the userbar the site builds for these cookies, through nginx like the logout, is a logged-in user's
+    private function siteSeesALogin(string $cookieHeader) : bool
+    {
+        $html =
+            HttpClient::create(['verify_peer' => false, 'verify_host' => false, 'timeout' => 20, 'max_redirects' => 0])
+                ->request('POST', $this->generateUrl('app_ajax_userbar'), [
+                    'headers' => [
+                        'Cookie'        => $cookieHeader,
+                        'User-Agent'    => self::USER_AGENT,
+                    ],
+                    'body' => ['originUrl' => $this->generateUrl()],
+                ])
+                ->getContent();
+
+        return new Crawler($html)->filter('#tli-userbar.user-logged')->count() === 1;
+    }
+
+
     private function postLogout(string $logoutUrl, string $cookieHeader) : ResponseInterface
     {
         $response =
@@ -201,6 +303,12 @@ class LogoutKillsPhpBBSessionTest extends BaseT
             );
             $conn->executeStatement(
                 "DELETE FROM " . $this->forumTable('sessions_keys') . " WHERE key_id = MD5(?)", [$this->rawKey]
+            );
+        }
+
+        if( $this->guestSessionId !== null ) {
+            $this->getConnection()->executeStatement(
+                "DELETE FROM " . $this->forumTable('sessions') . " WHERE session_id = ?", [$this->guestSessionId]
             );
         }
 

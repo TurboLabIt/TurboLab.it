@@ -38,7 +38,11 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
     }
 
 
-    protected function getUserFromPhpBBCookies(Request $request) : ?User
+    /**
+     * The login the phpBB cookies carry, as the site reads them: "sid" and "u" (a positive int) always, "k" when it is
+     * a "remember me" login. null when they can't be a login
+     */
+    protected function readPhpBBLoginCookies(Request $request) : ?array
     {
         $arrLoginData = [];
         foreach(["sid", "u", 'k'] as $oneCookieName) {
@@ -51,11 +55,8 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
             $arrLoginData[$oneCookieName] = $value;
         }
 
-        // no "sid" cookie, no login, as for phpBB: its session_begin() ignores "u" and "k" without one, so the logout
-        // special page, given the same cookies, would find nobody to log out
+        // no "sid" cookie, no login, as for phpBB: its session_begin() ignores "u" and "k" without one
         if( empty($arrLoginData["sid"]) || empty($arrLoginData["u"]) ) {
-
-            $this->removeNoRememberMeCookie();
             return null;
         }
 
@@ -65,12 +66,23 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
         // treat a malformed id as "no login data", so the request falls back to anonymous.
         $userId = filter_var($arrLoginData["u"], FILTER_VALIDATE_INT);
         if( $userId === false || $userId < 1 ) {
-
-            $this->removeNoRememberMeCookie();
             return null;
         }
 
         $arrLoginData["u"] = $userId;
+
+        return $arrLoginData;
+    }
+
+
+    protected function getUserFromPhpBBCookies(Request $request) : ?User
+    {
+        $arrLoginData = $this->readPhpBBLoginCookies($request);
+        if( $arrLoginData === null ) {
+
+            $this->removeNoRememberMeCookie();
+            return null;
+        }
 
         // "remember me" flow: the user ID and the autologin key are the login, as for phpBB. The "sid" is never
         // looked up: it may name a session phpBB's garbage collection has already deleted, and the forum then makes a
@@ -162,7 +174,34 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
             return;
         }
 
+        $this->postToLogoutSpecialPage($request, $cookieHeader);
 
+        // phpBB reads the same cookies its own way: when the "sid" names a live session it never looks at the key, and
+        // its input filter can change a value the site took as it was. It then finds nobody to log out, and the
+        // "remember me" key the site logged in with would outlive the logout. So, while that key still logs in, the
+        // site asks again with cookies of its own making: the user ID, the key and a "sid" that names no session.
+        // It is what phpBB gets once its garbage collection has deleted a session: it makes a new one from the key,
+        // and session_kill() deletes both
+        $arrLoginData = $this->readPhpBBLoginCookies($request);
+        if(
+            empty($arrLoginData["k"]) ||
+            $this->userRepository->findOneByUserIdAndAutologinKey($arrLoginData["u"], $arrLoginData["k"]) === null
+        ) {
+            return;
+        }
+
+        $cookieBasename = self::COOKIE_BASENAME_PHPBB;
+        $this->postToLogoutSpecialPage(
+            $request,
+            $cookieBasename . 'u=' . $arrLoginData["u"] . '; ' .
+            $cookieBasename . 'k=' . rawurlencode($arrLoginData["k"]) . '; ' .
+            $cookieBasename . 'sid=' . bin2hex(random_bytes(16))
+        );
+    }
+
+
+    protected function postToLogoutSpecialPage(Request $request, string $cookieHeader) : void
+    {
         $endpoint = $this->urlGenerator->generate('app_home', [], UrlGeneratorInterface::ABSOLUTE_URL) . 'ajax/logout/';
 
         try {
