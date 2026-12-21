@@ -51,7 +51,9 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
             $arrLoginData[$oneCookieName] = $value;
         }
 
-        if( empty($arrLoginData["u"]) ) {
+        // no "sid" cookie, no login, as for phpBB: its session_begin() ignores "u" and "k" without one, so the logout
+        // special page, given the same cookies, would find nobody to log out
+        if( empty($arrLoginData["sid"]) || empty($arrLoginData["u"]) ) {
 
             $this->removeNoRememberMeCookie();
             return null;
@@ -70,8 +72,9 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
 
         $arrLoginData["u"] = $userId;
 
-        // "remember me" flow: the user ID and the autologin key are the whole login, as for phpBB. The "sid" may point
-        // to a session phpBB's garbage collection has already deleted: the forum makes a new one from the key
+        // "remember me" flow: the user ID and the autologin key are the login, as for phpBB. The "sid" is never
+        // looked up: it may name a session phpBB's garbage collection has already deleted, and the forum then makes a
+        // new one from the key
         if( !empty($arrLoginData["k"]) ) {
             return $this->userRepository->findOneByUserIdAndAutologinKey($arrLoginData["u"], $arrLoginData["k"]);
         }
@@ -80,7 +83,6 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
         // "no-remember me" workaround flow
         $arrFallbackCookie = $this->getNoRememberMeCookie();
         if(
-            empty($arrLoginData["sid"]) ||
             empty($arrFallbackCookie) ||
             $arrLoginData["sid"] != $arrFallbackCookie["session_id"] ||
             $arrLoginData["u"] != $arrFallbackCookie["id"]
@@ -148,8 +150,10 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
 
     /**
      * Calls the logout special page (which bootstraps phpBB and runs session_kill()) over HTTP,
-     * forwarding the current request's cookies, so phpBB destroys the session row in the DB.
-     * Best-effort: on failure the session still expires on its own (session_length / M1).
+     * forwarding the current request's cookies, so phpBB destroys the session row in the DB and,
+     * for a "remember me" login, its autologin key.
+     * Best-effort: on failure the session still expires on its own (session_length / M1). A "remember me" key
+     * doesn't while the board's max_autologin_time is 0: it stays until phpBB deletes it, e.g. on a password change.
      */
     protected function killPhpBBSessionServerSide(Request $request) : void
     {

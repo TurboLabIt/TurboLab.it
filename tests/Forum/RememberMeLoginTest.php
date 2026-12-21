@@ -14,7 +14,8 @@ use Symfony\Component\DomCrawler\Crawler;
  * A "remember me" login is the user ID and the autologin key, as for phpBB (session_create()): the "sid" cookie can
  * point to a session phpBB has already deleted. Its session_gc() (hourly) deletes every session idle longer than
  * session_length (a day on TLI), autologin ones included, and only phpBB's pages refresh a session: the site took
- * for anonymous whoever had opened no forum page for a day, until a forum page made a new session from the key
+ * for anonymous whoever had opened no forum page for a day, until a forum page made a new session from the key.
+ * The cookie itself must be there, as for phpBB: tests/Security/RememberMeLoginNeedsSessionCookieTest.php
  */
 class RememberMeLoginTest extends BaseT
 {
@@ -27,15 +28,6 @@ class RememberMeLoginTest extends BaseT
 
         // no phpbb_sessions row has this id: phpBB's garbage collection deleted it
         $crawler = $this->requestUserbar(User::ID_TESTER, $rawKey, bin2hex(random_bytes(16)));
-        $this->assertLoggedInAs(User::ID_TESTER, $crawler);
-    }
-
-
-    public function testAKeyWithoutTheSessionCookieLogsIn() : void
-    {
-        $rawKey = $this->forgeAutologinKey(User::ID_TESTER);
-
-        $crawler = $this->requestUserbar(User::ID_TESTER, $rawKey, null);
         $this->assertLoggedInAs(User::ID_TESTER, $crawler);
     }
 
@@ -100,7 +92,7 @@ class RememberMeLoginTest extends BaseT
     }
 
 
-    private function requestUserbar(int $userId, string $rawKey, ?string $sessionId) : Crawler
+    private function requestUserbar(int $userId, string $rawKey, string $sessionId) : Crawler
     {
         static::ensureKernelShutdown();
         static::$client = static::createClient();
@@ -111,10 +103,7 @@ class RememberMeLoginTest extends BaseT
         $cookieJar      = static::$client->getCookieJar();
         $cookieJar->set( new Cookie($cookieBasename . 'u', (string)$userId) );
         $cookieJar->set( new Cookie($cookieBasename . 'k', $rawKey) );
-
-        if( $sessionId !== null ) {
-            $cookieJar->set( new Cookie($cookieBasename . 'sid', $sessionId) );
-        }
+        $cookieJar->set( new Cookie($cookieBasename . 'sid', $sessionId) );
 
         $crawler =
             static::$client->request('POST', '/ajax/userbar', ['originUrl' => 'https://' . $_ENV["APP_SITE_DOMAIN"] . '/']);
