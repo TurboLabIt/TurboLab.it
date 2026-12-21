@@ -727,8 +727,9 @@ class ArticleEditorMenusTest extends BaseT
 
 
     /**
-     * A fresh browser authenticated as $userId. Symfony-side cookie auth (UserRepository::findOneByUserSidKey) only
-     * needs matching rows in phpbb_sessions + phpbb_sessions_keys (key_id = md5 of the raw "k" cookie)
+     * A fresh browser authenticated as $userId. Symfony-side cookie auth (UserRepository::findOneByUserIdAndAutologinKey)
+     * only needs the phpbb_sessions_keys row (key_id = md5 of the raw "k" cookie); the phpbb_sessions row is for
+     * phpBB's own pages
      */
     private function loginWithForgedPhpBBCookies(int $userId) : void
     {

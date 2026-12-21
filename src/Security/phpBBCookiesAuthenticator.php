@@ -51,7 +51,7 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
             $arrLoginData[$oneCookieName] = $value;
         }
 
-        if( empty($arrLoginData["sid"]) || empty($arrLoginData["u"]) ) {
+        if( empty($arrLoginData["u"]) ) {
 
             $this->removeNoRememberMeCookie();
             return null;
@@ -70,17 +70,17 @@ class phpBBCookiesAuthenticator extends AbstractAuthenticator
 
         $arrLoginData["u"] = $userId;
 
-        // "remember me" flow
+        // "remember me" flow: the user ID and the autologin key are the whole login, as for phpBB. The "sid" may point
+        // to a session phpBB's garbage collection has already deleted: the forum makes a new one from the key
         if( !empty($arrLoginData["k"]) ) {
-
-            $user = $this->userRepository->findOneByUserSidKey($arrLoginData["u"], $arrLoginData["sid"], $arrLoginData["k"]);
-            return empty($user) ? null : $user;
+            return $this->userRepository->findOneByUserIdAndAutologinKey($arrLoginData["u"], $arrLoginData["k"]);
         }
 
 
         // "no-remember me" workaround flow
         $arrFallbackCookie = $this->getNoRememberMeCookie();
         if(
+            empty($arrLoginData["sid"]) ||
             empty($arrFallbackCookie) ||
             $arrLoginData["sid"] != $arrFallbackCookie["session_id"] ||
             $arrLoginData["u"] != $arrFallbackCookie["id"]

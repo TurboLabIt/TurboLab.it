@@ -27,20 +27,30 @@ class UserRepository extends BasePhpBBRepository
     protected ?array $arrPhpBBSessionConfig = null;
 
 
-    public function findOneByUserSidKey(int $userId, string $sessionId, string $sessionKey) : ?User
+    /**
+     * The "remember me" login, as phpBB's own session_create() accepts it: the user ID and the autologin key, whatever
+     * the session ID. phpBB's session_gc() (hourly) deletes every session idle longer than session_length, autologin
+     * ones included, and only phpBB's own pages refresh session_time, never the site's: joined on the "sid" cookie, the
+     * site took for anonymous whoever had opened no forum page for a day, until the forum made a new session from
+     * the key. A logout, from the forum or from the site, deletes the key
+     */
+    public function findOneByUserIdAndAutologinKey(int $userId, string $autologinKey) : ?User
     {
+        $arrConfig = $this->getPhpBBSessionConfig();
+
+        // phpBB ignores the key when the board doesn't allow "remember me"
+        if( !$arrConfig['allow_autologin'] ) {
+            return null;
+        }
+
         // max_autologin_time is in DAYS; 0 = autologin keys never expire (phpBB default)
-        $maxAutologinDays = $this->getPhpBBSessionConfig()['max_autologin_time'];
+        $maxAutologinDays = $arrConfig['max_autologin_time'];
 
         $sql = "
             SELECT
                 " . static::AUTHENTICATED_USER_FIELDS . "
             FROM
                 " . $this->getPhpBBTableName() . "
-            INNER JOIN
-                " . $this->getPhpBBTableName('sessions') . "
-            ON
-                users.user_id = sessions.session_user_id
             INNER JOIN
                 " . $this->getPhpBBTableName('sessions_keys') . "
             ON
@@ -49,8 +59,7 @@ class UserRepository extends BasePhpBBRepository
                 users.user_id			= :userId AND
                 ## forum/includes/constants.php: USER_NORMAL, USER_FOUNDER
                 users.user_type			IN(0, 3) AND
-                sessions.session_id		= :sessionId AND
-                sessions_keys.key_id	= :sessionKey
+                sessions_keys.key_id	= :autologinKey
         ";
 
         // enforce the autologin-key lifetime only when the admin has configured one
@@ -60,8 +69,7 @@ class UserRepository extends BasePhpBBRepository
 
         $stmt = $this->getEntityManager()->getConnection()->prepare($sql);
         $stmt->bindValue('userId', $userId, ParameterType::INTEGER);
-        $stmt->bindValue('sessionId', $sessionId);
-        $stmt->bindValue('sessionKey', md5($sessionKey) );
+        $stmt->bindValue('autologinKey', md5($autologinKey) );
 
         if( $maxAutologinDays > 0 ) {
             $stmt->bindValue('minLastLogin', time() - ($maxAutologinDays * 86400), ParameterType::INTEGER);
@@ -103,8 +111,8 @@ class UserRepository extends BasePhpBBRepository
 
 
     /**
-     * phpBB's session_length (seconds) and max_autologin_time (days), read live from phpbb_config
-     * and cached per request. Drives the session/autologin expiry checks in the auth finders.
+     * phpBB's session_length (seconds), max_autologin_time (days) and allow_autologin, read live from phpbb_config
+     * and cached per request. Drives the session/autologin checks in the auth finders.
      */
     protected function getPhpBBSessionConfig() : array
     {
@@ -115,7 +123,7 @@ class UserRepository extends BasePhpBBRepository
         $sql = "
             SELECT config_name, config_value
             FROM " . $this->getPhpBBTableName('config', false) . "
-            WHERE config_name IN ('session_length', 'max_autologin_time')
+            WHERE config_name IN ('session_length', 'max_autologin_time', 'allow_autologin')
         ";
 
         $arrRows = $this->sqlQueryExecute($sql)->fetchAllKeyValue();
@@ -123,6 +131,7 @@ class UserRepository extends BasePhpBBRepository
         return $this->arrPhpBBSessionConfig = [
             'session_length'        => (int)($arrRows['session_length'] ?? 3600),
             'max_autologin_time'    => (int)($arrRows['max_autologin_time'] ?? 0),
+            'allow_autologin'       => (bool)(int)($arrRows['allow_autologin'] ?? 1),
         ];
     }
 

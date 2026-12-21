@@ -8,6 +8,7 @@ use Doctrine\DBAL\Connection;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Security\Csrf\CsrfTokenManagerInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 
 /**
@@ -34,6 +35,7 @@ class LogoutKillsPhpBBSessionTest extends BaseT
 
     private ?string $sessionId  = null;
     private ?string $rawKey     = null;
+    private ?int $keyOnlyUserId = null;
 
 
     public function testSameOriginLogoutKillsThePhpBBSessionAndItsKey() : void
@@ -45,22 +47,7 @@ class LogoutKillsPhpBBSessionTest extends BaseT
         $this->assertSame([1, 1], $this->countForgedRows($userId), 'The forged phpBB login was not written');
 
         $basename = phpBBCookiesAuthenticator::COOKIE_BASENAME_PHPBB;
-
-        $response =
-            HttpClient::create(['verify_peer' => false, 'verify_host' => false, 'timeout' => 20, 'max_redirects' => 0])
-                ->request('POST', $logoutUrl, [
-                    'headers' => [
-                        'Cookie'        => "{$basename}u=$userId; {$basename}sid={$this->sessionId}; {$basename}k={$this->rawKey}",
-                        'Origin'        => rtrim($this->generateUrl(), '/'),
-                        'User-Agent'    => self::USER_AGENT,
-                    ],
-                    'body' => [
-                        '_csrf_token' => static::getService(CsrfTokenManagerInterface::class)->getToken('logout')->getValue()
-                    ],
-                ]);
-
-        $this->assertSame(Response::HTTP_FOUND, $response->getStatusCode(),
-            'The same-origin POST to /logout was not accepted (expected the 302 to the logout target)');
+        $response = $this->postLogout($logoutUrl, "{$basename}u=$userId; {$basename}sid={$this->sessionId}; {$basename}k={$this->rawKey}");
 
         $this->assertSame([0, 0], $this->countForgedRows($userId),
             "The logout left phpBB's session row and/or its \"remember me\" key in place [sessions, keys]: " .
@@ -83,9 +70,84 @@ class LogoutKillsPhpBBSessionTest extends BaseT
     }
 
 
-    //<editor-fold defaultstate="collapsed" desc="*** 👷 Fixtures: forged phpBB login ***">
     /**
-     * The rows UserRepository::findOneByUserSidKey() and phpBB's session_begin() read. session_ip is the loopback
+     * A "remember me" login whose session phpBB's garbage collection has deleted still logs in on the site
+     * (UserRepository::findOneByUserIdAndAutologinKey()), so its logout must delete the key too. phpBB, at
+     * /ajax/logout/, first makes a new session from the key and gives it a new key (set_login_key()), then kills
+     * both: the rows are counted by user, since the key's id changes on the way
+     */
+    public function testLogoutKillsAKeyWhoseSessionIsGone() : void
+    {
+        $logoutUrl = $this->reachableLogoutUrlOrSkip();
+
+        $conn = $this->getConnection();
+        $userId = (int)$conn->fetchOne("
+            SELECT users.user_id FROM " . $this->forumTable('users') . " AS users
+            WHERE
+                users.user_type = 0 AND users.user_id <> ? AND
+                NOT EXISTS(SELECT 1 FROM " . $this->forumTable('sessions_keys') . " AS k WHERE k.user_id = users.user_id) AND
+                NOT EXISTS(SELECT 1 FROM " . $this->forumTable('sessions') . " AS s WHERE s.session_user_id = users.user_id)
+            ORDER BY users.user_id DESC LIMIT 1
+        ", [User::ID_TESTER]);
+
+        $this->assertGreaterThan(0, $userId, 'The forum has no active user without sessions and keys');
+        $this->keyOnlyUserId = $userId;
+
+        $rawKey = 'tli-test-logout-key-only-' . bin2hex(random_bytes(8));
+        $conn->executeStatement(
+            "INSERT INTO " . $this->forumTable('sessions_keys') . " (key_id, user_id, last_ip, last_login)
+            VALUES (MD5(?), ?, '127.0.0.1', UNIX_TIMESTAMP())",
+            [$rawKey, $userId]
+        );
+
+        $this->assertSame([0, 1], $this->countRowsOfUser($userId), 'The forged "remember me" key was not written');
+
+        $basename = phpBBCookiesAuthenticator::COOKIE_BASENAME_PHPBB;
+        $staleSessionId = bin2hex(random_bytes(16));
+        $this->postLogout($logoutUrl, "{$basename}u=$userId; {$basename}sid=$staleSessionId; {$basename}k=$rawKey");
+
+        $this->assertSame([0, 0], $this->countRowsOfUser($userId),
+            'The logout of a "remember me" login whose session was gone left a session and/or a key [sessions, keys]');
+    }
+
+
+    //<editor-fold defaultstate="collapsed" desc="*** 👷 Fixtures: forged phpBB login ***">
+    private function postLogout(string $logoutUrl, string $cookieHeader) : ResponseInterface
+    {
+        $response =
+            HttpClient::create(['verify_peer' => false, 'verify_host' => false, 'timeout' => 20, 'max_redirects' => 0])
+                ->request('POST', $logoutUrl, [
+                    'headers' => [
+                        'Cookie'        => $cookieHeader,
+                        'Origin'        => rtrim($this->generateUrl(), '/'),
+                        'User-Agent'    => self::USER_AGENT,
+                    ],
+                    'body' => [
+                        '_csrf_token' => static::getService(CsrfTokenManagerInterface::class)->getToken('logout')->getValue()
+                    ],
+                ]);
+
+        $this->assertSame(Response::HTTP_FOUND, $response->getStatusCode(),
+            'The same-origin POST to /logout was not accepted (expected the 302 to the logout target)');
+
+        return $response;
+    }
+
+
+    // all the session rows of the user, then all their key rows
+    private function countRowsOfUser(int $userId) : array
+    {
+        $conn = $this->getConnection();
+
+        return [
+            (int)$conn->fetchOne("SELECT COUNT(1) FROM " . $this->forumTable('sessions') . " WHERE session_user_id = ?", [$userId]),
+            (int)$conn->fetchOne("SELECT COUNT(1) FROM " . $this->forumTable('sessions_keys') . " WHERE user_id = ?", [$userId]),
+        ];
+    }
+
+
+    /**
+     * The rows phpBB's session_begin() reads (the site reads only the key: UserRepository::findOneByUserIdAndAutologinKey()). session_ip is the loopback
      * address the special page is called from, session_browser the User-Agent onLogout() forwards
      */
     private function forgeRememberMeLogin(int $userId) : void
@@ -139,6 +201,18 @@ class LogoutKillsPhpBBSessionTest extends BaseT
             );
             $conn->executeStatement(
                 "DELETE FROM " . $this->forumTable('sessions_keys') . " WHERE key_id = MD5(?)", [$this->rawKey]
+            );
+        }
+
+        // the user had neither when the test picked them
+        if( $this->keyOnlyUserId !== null ) {
+
+            $conn = $this->getConnection();
+            $conn->executeStatement(
+                "DELETE FROM " . $this->forumTable('sessions') . " WHERE session_user_id = ?", [$this->keyOnlyUserId]
+            );
+            $conn->executeStatement(
+                "DELETE FROM " . $this->forumTable('sessions_keys') . " WHERE user_id = ?", [$this->keyOnlyUserId]
             );
         }
 

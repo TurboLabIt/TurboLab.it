@@ -114,8 +114,8 @@ class ArticleNewCsrfTest extends BaseT
     /**
      * Boots a browser authenticated as SYSTEM via forged phpBB cookies, with SYSTEM temporarily promoted to
      * ADMINISTRATORS: a group-privileged NON-founder — the user class broken by issue #56. Symfony-side cookie
-     * auth (UserRepository::findOneByUserSidKey) only needs matching rows in phpbb_sessions + phpbb_sessions_keys
-     * (key_id = md5 of the raw "k" cookie), so no real phpBB login is involved.
+     * auth (UserRepository::findOneByUserIdAndAutologinKey) only needs the phpbb_sessions_keys row (key_id = md5 of
+     * the raw "k" cookie; the phpbb_sessions row is for phpBB's own pages), so no real phpBB login is involved.
      */
     private function createBrowserWithForgedPhpBBLogin() : void
     {
