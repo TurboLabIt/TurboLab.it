@@ -1753,13 +1753,22 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  * }
  * @psalm-type MeilisearchConfig = array{
  *     url?: scalar|Param|null, // Default: "http://localhost:7700"
- *     api_key?: scalar|Param|null,
+ *     api_key?: scalar|Param|null, // Default: null
  *     prefix?: scalar|Param|null, // Default: null
  *     nbResults?: int|Param, // Default: 20
  *     batchSize?: int|Param, // Default: 500
  *     doctrineSubscribedEvents?: list<scalar|Param|null>,
  *     serializer?: scalar|Param|null, // Default: "serializer"
  *     http_client?: scalar|Param|null, // Default: "psr18.http_client"
+ *     class_scoping?: array{ // Store the class hierarchy of every document in a filterable attribute, so that operations on a class only reach its own documents in an index shared with its subclasses. Resolved per index configuration, not per index name.
+ *         enabled?: bool|Param, // Default for every index configuration; each one can override it with its own "class_scoping" key. // Default: false
+ *         attribute?: scalar|Param|null, // Name of the document attribute holding the class hierarchy. // Default: "_meilisearch_class"
+ *     },
+ *     messenger?: array{ // Dispatch indexing/removal through Symfony Messenger instead of indexing synchronously during the request. Requires symfony/messenger.
+ *         enabled?: bool|Param, // When true, the built-in synchronous Doctrine subscriber is replaced by an async one dispatching messages once per flush. // Default: false
+ *         bus?: scalar|Param|null, // Message bus service id used to dispatch the messages. Defaults to the default bus. // Default: null
+ *     },
+ *     attribute_paths?: list<scalar|Param|null>,
  *     indices?: list<array{ // Default: []
  *         name?: scalar|Param|null,
  *         class?: scalar|Param|null,
@@ -1770,7 +1779,52 @@ use Symfony\Component\Config\Loader\ParamConfigurator as Param;
  *         enable_serializer_groups?: bool|Param, // When set to true, it will call normalize method with an extra groups parameter "groups" => [SearchableObject::NORMALIZATION_GROUP] // Default: false
  *         serializer_groups?: list<scalar|Param|null>,
  *         index_if?: scalar|Param|null, // Property accessor path (like method or property name) used to decide if an entry should be indexed. // Default: null
- *         settings?: mixed, // Configure indices settings, see: https://www.meilisearch.com/docs/reference/api/settings // Default: []
+ *         class_scoping?: bool|Param|null, // Scope this configuration by class, not the index as a whole. Configurations sharing an index name may differ: one that opts out writes its documents without the attribute and searches the shared index unfiltered. Defaults to "meilisearch.class_scoping.enabled". // Default: null
+ *         settings?: array{ // Configure indices settings, see: https://www.meilisearch.com/docs/reference/api/settings
+ *             dictionary?: mixed, // Default: null
+ *             displayedAttributes?: mixed, // Default: null
+ *             distinctAttribute?: scalar|Param|null,
+ *             embedders?: mixed, // Passed through as given: the embedder shape is open-ended and versioned by the engine.
+ *             faceting?: array{
+ *                 maxValuesPerFacet?: int|Param,
+ *                 _service?: scalar|Param|null, // A SettingsProvider service providing this whole setting.
+ *                 sortFacetValuesBy?: mixed, // Default: null
+ *                 ...<string, mixed>
+ *             },
+ *             facetSearch?: bool|Param,
+ *             filterableAttributes?: mixed, // Default: null
+ *             localizedAttributes?: mixed, // Default: null
+ *             nonSeparatorTokens?: mixed, // Default: null
+ *             pagination?: array{
+ *                 maxTotalHits?: int|Param,
+ *                 _service?: scalar|Param|null, // A SettingsProvider service providing this whole setting.
+ *                 ...<string, mixed>
+ *             },
+ *             prefixSearch?: "indexingTime"|"disabled"|Param,
+ *             proximityPrecision?: "byWord"|"byAttribute"|Param,
+ *             rankingRules?: mixed, // Default: null
+ *             searchableAttributes?: mixed, // Default: null
+ *             searchCutoffMs?: int|Param,
+ *             separatorTokens?: mixed, // Default: null
+ *             sortableAttributes?: mixed, // Default: null
+ *             stopWords?: mixed, // Default: null
+ *             synonyms?: mixed, // Default: null
+ *             typoTolerance?: array{
+ *                 enabled?: bool|Param,
+ *                 minWordSizeForTypos?: array{
+ *                     oneTypo?: int|Param,
+ *                     twoTypos?: int|Param,
+ *                     ...<string, mixed>
+ *                 },
+ *                 disableOnNumbers?: bool|Param,
+ *                 _service?: scalar|Param|null, // A SettingsProvider service providing this whole setting.
+ *                 disableOnWords?: mixed, // Default: null
+ *                 disableOnAttributes?: mixed, // Default: null
+ *                 ...<string, mixed>
+ *             },
+ *             chat?: mixed, // Passed through as given: the chat shape is open-ended and versioned by the engine.
+ *             ...<string, mixed>
+ *         },
  *     }>,
  * }
  * @psalm-type ConfigType = array{
