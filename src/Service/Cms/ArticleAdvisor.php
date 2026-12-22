@@ -6,6 +6,7 @@ use App\Service\HtmlProcessorForDisplay;
 use DOMDocument;
 use DOMElement;
 use DOMXPath;
+use function Symfony\Component\Clock\now;
 
 
 /**
@@ -17,9 +18,21 @@ class ArticleAdvisor
 {
     const string CHECK_GOOGLE_DOCS  = 'google-docs-reference';
 
+    const string CHECK_UPDATES      = 'update-misuse';
+
     const string LEVEL_WARNING      = 'warning';
 
     const string GOOGLE_DOCS_NEEDLE = 'docs.google.com/document/';
+
+    // older than this, an article back in draft or in review is one being reworked, not a new one
+    const string NEW_ARTICLE_MAX_AGE = '60 days';
+
+    // "[Upd: patch disponibile] …", "[Aggiornato] …": the title itself announces the update
+    const string UPDATE_TITLE_REGEX = '~^\W*(?:agg|aggiornamento|aggiornato|upd|update)\s*[:\]]~iu';
+
+    // "Update: …", "Aggiornamento novembre 2025: …", "Trattazione aggiornata a…", "Aggiunto script…"
+    const string UPDATE_TEXT_REGEX =
+        '~^\W*(?:(?:agg|aggiornamento|upd|update)\b|(?:\w+\W+){0,5}?(?:aggiornat|aggiunt|ampliat|revisionat|riscritt)[oaie]\b)~iu';
 
     // plain-text chars kept on each side of a match when building its excerpt
     const int EXCERPT_RADIUS = 60;
@@ -32,7 +45,8 @@ class ArticleAdvisor
     public function advise(Article $article) : array
     {
         $arrCheckResults = [
-            $this->checkGoogleDocsReferences($article)
+            $this->checkGoogleDocsReferences($article),
+            $this->checkMisusedUpdates($article)
         ];
 
         $arrAdvice = [];
@@ -73,6 +87,82 @@ class ArticleAdvisor
             "message"       => $message,
             "arrMatches"    => $arrMatches
         ];
+    }
+
+
+    /**
+     * The "UPD" button (<ins>, the green box) tells the readers what was added after the publication: in a new article
+     * there is nothing to update yet, and the author is using it as a highlighter. Once an article is out the text
+     * can't tell the two apart (many of the real updates never say they are one), so the check is for new articles only
+     */
+    protected function checkMisusedUpdates(Article $article) : ?array
+    {
+        $body = (string)$article->getBody();
+        if(
+            mb_stripos($body, '<ins') === false || !$this->isNew($article) ||
+            preg_match(static::UPDATE_TITLE_REGEX, (string)$article->getTitle()) === 1
+        ) {
+            return null;
+        }
+
+        $domDoc = $this->htmlProcessor->parseHTML($body);
+        if( !($domDoc instanceof DOMDocument) ) {
+            return null;
+        }
+
+        $arrMatches = [];
+        foreach($domDoc->getElementsByTagName('ins') as $update) {
+
+            $text = $this->normalizeWhitespace($update->textContent);
+            if( $text === '' || preg_match(static::UPDATE_TEXT_REGEX, $text) === 1 ) {
+                continue;
+            }
+
+            $arrMatches[] = [
+                "excerpt"   => $this->cutExcerpt($text, 0, static::EXCERPT_RADIUS),
+                "url"       => null
+            ];
+        }
+
+        if( empty($arrMatches) ) {
+            return null;
+        }
+
+        $num = count($arrMatches);
+        $message =
+            ( $num === 1
+                ? "Nel testo c'è un riquadro verde «UPD» che non sembra un aggiornamento. "
+                : "Nel testo ci sono $num riquadri verdi «UPD» che non sembrano aggiornamenti. "
+            ) .
+            "Il pulsante «UPD» serve solo a segnalare ai lettori le novità aggiunte dopo la pubblicazione, " .
+            "e questo articolo è nuovo: non c'è ancora niente da aggiornare. " .
+            "Per mettere in evidenza una frase usa il grassetto. " .
+            "Per togliere il riquadro, seleziona il testo e premi di nuovo «UPD».";
+
+        return [
+            "id"            => static::CHECK_UPDATES,
+            "level"         => static::LEVEL_WARNING,
+            "title"         => "«UPD» usato per qualcosa che non è un aggiornamento",
+            "message"       => $message,
+            "arrMatches"    => $arrMatches
+        ];
+    }
+
+
+    /**
+     * Nobody has read an earlier version. The hour of tolerance is for the check that runs by itself right after a
+     * publication dated "now". A missing publishing date proves nothing: ArticlePlanner drops a past one at every
+     * status change, so an old article sent back for review has none either. Hence the look at the creation date
+     */
+    protected function isNew(Article $article) : bool
+    {
+        $createdAt = $article->getEntity()?->getCreatedAt();
+
+        if( $article->isKo() || ( $createdAt !== null && $createdAt < now('-' . static::NEW_ARTICLE_MAX_AGE) ) ) {
+            return false;
+        }
+
+        return !$article->isPublished() || $article->getPublishedAt() > now('-1 hour');
     }
 
 

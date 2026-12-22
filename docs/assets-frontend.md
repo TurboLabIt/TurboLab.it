@@ -170,7 +170,14 @@ Le scelte dei menu "Uso AI" e "Stato di pubblicazione" ([ai-badge.js](https://gi
 
 ### Pulsante `Verifica`: segnala all'autore, non blocca mai
 
-Il pulsante con il microscopio cerca nell'articolo **salvato** le sviste da correggere prima di pubblicare ([ArticleAdvisor](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ArticleAdvisor.php); per ora i riferimenti a `docs.google.com/document/` rimasti dalla bozza) e le elenca in una finestra, ognuna con un pezzo di testo per ritrovarla. Sono consigli: l'articolo si salva e si pubblica comunque. Con modifiche non salvate chiede prima di salvare.
+Il pulsante con il microscopio cerca nell'articolo **salvato** le sviste da correggere prima di pubblicare ([ArticleAdvisor](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ArticleAdvisor.php)) e le elenca in una finestra, ognuna con un pezzo di testo per ritrovarla. Sono consigli: l'articolo si salva e si pubblica comunque. Con modifiche non salvate chiede prima di salvare.
+
+Per ora cerca:
+
+- i riferimenti a `docs.google.com/document/` rimasti dalla bozza
+- il formato `UPD` (`<ins>`, il riquadro verde) usato come evidenziatore. Serve a segnalare le novità aggiunte dopo la pubblicazione, quindi in un articolo nuovo non ha niente da segnalare
+
+⚠️ Il secondo controllo riguarda solo gli articoli nuovi (`ArticleAdvisor::isNew()`), e tace se il titolo comincia con `[Upd: …]` o se il riquadro si presenta come un aggiornamento (`Trattazione aggiornata a…`). Su un articolo già uscito non si può decidere dal testo: molti aggiornamenti veri non dicono di esserlo (`La versione gratuita non è più disponibile`). La sola data di pubblicazione mancante non basta a dire che un articolo è nuovo, perché `ArticlePlanner` toglie quella passata a ogni cambio di stato: per questo conta anche la data di creazione.
 
 La stessa verifica parte da sola dopo ogni cambio di stato di pubblicazione, tranne `Bloccato/rimosso`. In quel caso la finestra si apre solo se c'è qualcosa da segnalare, o se la richiesta è fallita: un controllo mai avvenuto non deve sembrare un articolo a posto. Chi preme il pulsante riceve invece sempre una risposta, anche `Tutto a posto!` ([article-edit-advise.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/article-edit-advise.js)).
 

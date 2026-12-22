@@ -2,11 +2,15 @@
 namespace App\Tests\Editor;
 
 use App\Controller\Editor\ArticleEditorController;
+use App\Enum\PublishingStatus;
 use App\Service\Cms\Article;
 use App\Service\Cms\ArticleAdvisor;
+use App\Service\Cms\ArticleEditor;
 use App\Tests\BaseT;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use function Symfony\Component\Clock\now;
 
 
 /**
@@ -16,12 +20,13 @@ use Symfony\Component\HttpFoundation\Response;
  * ("docs.google.com/document/"), whether visible as text or hidden in a link's href — the classic
  * residue of drafting an article in a shared document. Each occurrence must come with an excerpt
  * the author can use to locate it, and an auto-linked URL (<a href="URL">URL</a>) must count once.
+ * Second check: the "UPD" format (<ins>) used as a highlighter in a new article, which has nothing to update yet.
  *
  * @see \App\Service\Cms\ArticleAdvisor
  */
 class ArticleAdvisorTest extends BaseT
 {
-    protected function advise(string $body) : array
+    protected function advise(string $body, ?callable $fxPrepare = null) : array
     {
         $factory = static::getFactory();
 
@@ -29,6 +34,10 @@ class ArticleAdvisorTest extends BaseT
             $factory->createArticleEditor()
                 ->setTitle('Article advisor probe ' . bin2hex(random_bytes(4)))
                 ->setBody($body);
+
+        if( $fxPrepare !== null ) {
+            $fxPrepare($articleEditor);
+        }
 
         $advisor = static::getService(ArticleAdvisor::class);
         $this->assertInstanceOf(ArticleAdvisor::class, $advisor);
@@ -123,6 +132,100 @@ class ArticleAdvisorTest extends BaseT
         $this->assertStringContainsString('docs.google.com/document/d/42', $excerpt);
         $this->assertStringContainsString('…', $excerpt);
         $this->assertLessThan(220, mb_strlen($excerpt));
+    }
+
+
+    const string HIGHLIGHTER_BODY =
+        '<p>Un testo normale</p>' .
+        '<p><ins><strong>Cos\'è un repository</strong>? Essenzialmente è la pagina con l\'archivio del progetto</ins></p>' .
+        '<p><ins>Solitamente il programma si trova cliccando su <code>Release</code></ins></p>';
+
+
+    /** what a new article looks like when the check runs */
+    public static function newArticleProvider() : iterable
+    {
+        yield 'draft'               => [fn(ArticleEditor $article) => $article->setPublishingStatus(PublishingStatus::DRAFT)];
+        yield 'ready for review'    => [fn(ArticleEditor $article) => $article->setPublishingStatus(PublishingStatus::READY_FOR_REVIEW)];
+        yield 'date still ahead'    => [
+            fn(ArticleEditor $article) =>
+                $article->setPublishingStatus(PublishingStatus::PUBLISHED)->setPublishedAt( now('+10 days') )
+        ];
+        yield 'published just now'  => [
+            fn(ArticleEditor $article) =>
+                $article->setPublishingStatus(PublishingStatus::PUBLISHED)->setPublishedAt( now('-5 seconds') )
+        ];
+        yield 'created days ago'    => [fn(ArticleEditor $article) => $article->getEntity()->setCreatedAt( now('-10 days') )];
+    }
+
+
+    #[DataProvider('newArticleProvider')]
+    public function testUpdateFormatUsedAsHighlighterIsReported(callable $fxPrepare) : void
+    {
+        $arrAdvice = $this->advise(static::HIGHLIGHTER_BODY, $fxPrepare);
+
+        $this->assertCount(1, $arrAdvice);
+
+        $advice = array_first($arrAdvice);
+        $this->assertSame(ArticleAdvisor::CHECK_UPDATES, $advice["id"]);
+        $this->assertSame(ArticleAdvisor::LEVEL_WARNING, $advice["level"]);
+        $this->assertStringContainsString("2 riquadri", $advice["message"]);
+
+        $this->assertCount(2, $advice["arrMatches"]);
+        $this->assertStringStartsWith("Cos'è un repository? Essenzialmente", $advice["arrMatches"][0]["excerpt"]);
+        $this->assertStringContainsString('cliccando su Release', $advice["arrMatches"][1]["excerpt"]);
+    }
+
+
+    /** an article that already had its readers, or whose title announces the update: the box can be a real one */
+    public static function updatableArticleProvider() : iterable
+    {
+        yield 'out since yesterday' => [
+            fn(ArticleEditor $article) =>
+                $article->setPublishingStatus(PublishingStatus::PUBLISHED)->setPublishedAt( now('-1 day') )
+        ];
+        // ArticlePlanner drops the old date: only the creation date tells it from a new one
+        yield 'old one back in review' => [
+            function(ArticleEditor $article) {
+                $article->setPublishingStatus(PublishingStatus::READY_FOR_REVIEW)->setPublishedAt(null);
+                $article->getEntity()->setCreatedAt( now('-1 year') );
+            }
+        ];
+        yield 'old one, new date'   => [
+            function(ArticleEditor $article) {
+                $article->setPublishingStatus(PublishingStatus::PUBLISHED)->setPublishedAt( now('+3 days') );
+                $article->getEntity()->setCreatedAt( now('-1 year') );
+            }
+        ];
+        yield 'blocked'             => [fn(ArticleEditor $article) => $article->setPublishingStatus(PublishingStatus::KO)];
+        yield '[Upd: …] title'      => [fn(ArticleEditor $article) => $article->setTitle('[Upd: patch disponibile] Allarme rosso')];
+        yield '[Aggiornato] title'  => [fn(ArticleEditor $article) => $article->setTitle('[Aggiornato] Come scaricare i video')];
+    }
+
+
+    #[DataProvider('updatableArticleProvider')]
+    public function testUpdateFormatIsLeftAloneWhenItCanBeAnUpdate(callable $fxPrepare) : void
+    {
+        $this->assertSame([], $this->advise(static::HIGHLIGHTER_BODY, $fxPrepare));
+    }
+
+
+    /** the wordings of the updates in the published articles, and texts that only talk about updates */
+    public static function updateTextProvider() : iterable
+    {
+        yield ['Update: aggiunto comando PowerShell', false];
+        yield ['Aggiornamento novembre 2025: aggiunti 2 nuovi browser', false];
+        yield ['Trattazione aggiornata a dicembre 2026', false];
+        yield ["L'articolo è stato completamente revisionato", false];
+        yield ['Aggiunto metodo di salvataggio da riga di comando', false];
+        yield ['Per installare gli aggiornamenti di Windows apri le Impostazioni', true];
+        yield ['Questo articolo è parte della guida a Docker', true];
+    }
+
+
+    #[DataProvider('updateTextProvider')]
+    public function testUpdateFormatWordedAsAnUpdateIsLeftAlone(string $text, bool $isReported) : void
+    {
+        $this->assertCount($isReported ? 1 : 0, $this->advise("<p><ins>$text</ins></p>"));
     }
 
 
