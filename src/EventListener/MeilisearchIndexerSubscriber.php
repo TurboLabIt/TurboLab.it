@@ -1,6 +1,7 @@
 <?php
 namespace App\EventListener;
 
+use App\Entity\Cms\Article;
 use Doctrine\Bundle\DoctrineBundle\Attribute\AsDoctrineListener;
 use Doctrine\ORM\Event\PostPersistEventArgs;
 use Doctrine\ORM\Event\PostUpdateEventArgs;
@@ -30,7 +31,18 @@ class MeilisearchIndexerSubscriber
 
     public function postUpdate(PostUpdateEventArgs $args) : void
     {
-        $this->safeIndex( $args->getObject() );
+        $entity = $args->getObject();
+
+        // index() only skips an article that may no longer be searched (blocked, for one): the document it already had
+        // would stay. The bundle's own listener asks for the removal with a second argument of index(), but the profiler's
+        // wrapper of the manager (dev and test) drops it, as of 0.17.0
+        if( $entity instanceof Article && !$entity->isIndexable() ) {
+
+            $this->safeRemove($entity);
+            return;
+        }
+
+        $this->safeIndex($entity);
     }
 
 

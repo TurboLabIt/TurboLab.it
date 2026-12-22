@@ -11,6 +11,8 @@ Per l'integrazione in Symfony abbiamo installato:
 
 L'indicizzazione si avvia con [reindex.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/reindex.sh), eseguito in notturna via [cron](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/cron). Durante il giorno, l'integrazione con Symfony aggiorna automaticamente l'indice al salvataggio delle entity [configurate](https://github.com/TurboLabIt/TurboLab.it/tree/main/config/packages/meilisearch.yaml) - al momento, è configurata solo l'indicizzazione dell'entity [Article](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Entity/Cms/Article.php).
 
+Se ne occupa [MeilisearchIndexerSubscriber](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/EventListener/MeilisearchIndexerSubscriber.php), non il listener del bundle (spento con `doctrineSubscribedEvents: []`): se Meilisearch non risponde, l'errore finisce nel log e il salvataggio riesce comunque. Un articolo che non deve più essere cercabile (`Article::isIndexable()`: per esempio quando viene bloccato) esce dall'indice al salvataggio stesso, senza aspettare la notte.
+
 È necessario indicizzare plain-text, senza tag HTML. Per farlo, le procedure di indicizzazione invocano automaticamente
 [Serializer/ArticleSearchNormalizer.php](https://github.com/TurboLabIt/TurboLab.it/tree/main/src/Serializer/ArticleSearchNormalizer.php).
 
