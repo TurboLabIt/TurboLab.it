@@ -43,7 +43,7 @@ Il relativo codice è dunque stato rimosso. In caso fosse necessario ripristinar
 
 Dei tag, la Sitemap elenca solo quelli la cui pagina può comparire nei motori di ricerca ([TagRepository::findForSitemap](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Repository/Cms/TagRepository.php)). Restano fuori:
 
-- i tag sostituiti da un altro (`tag.replacement_id`): la loro pagina risponde con un redirect 301 a quella del sostituto
+- i tag sostituiti da un altro (`tag.replacement_id`): la loro pagina risponde con un redirect 301 a quella del sostituto. Lo assegna ogni notte [TagAggregatorCommand](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/TagAggregatorCommand.php), che sposta sul sostituto anche gli articoli
 - i tag senza nemmeno un articolo già uscito: la loro pagina è `noindex` ([templates/archive/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/archive/index.html.twig))
 
 Un tag nuovo entra quindi nella Sitemap alla prima [generazione](#comando-di-generazione) dopo l'uscita del suo primo articolo. Fino al 2026-12-06 la Sitemap elencava tutti i tag: 77 su 1.058 erano di troppo. Anti-regressione: [SitemapGeneratorTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/SitemapGeneratorTest.php).
@@ -52,6 +52,18 @@ Un tag nuovo entra quindi nella Sitemap alla prima [generazione](#comando-di-gen
 ## Topic del forum: solo l'indirizzo della pagina
 
 I link del sito ai topic del forum finiscono con un frammento (`#p104454`), che apre la pagina sul primo messaggio. Nella Sitemap non c'è ([ForumUrlGenerator::generateTopicCanonicalUrl](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/PhpBB/ForumUrlGenerator.php)): una Sitemap elenca pagine, e per i motori di ricerca la pagina è quella senza frammento, la stessa del `canonical` di phpBB.
+
+
+## Sitemap di Google News: costruita a ogni richiesta - /sitemap/news.xml
+
+[/sitemap/news.xml](https://turbolab.it/sitemap/news.xml) non è uno dei file generati: la costruisce Symfony ([FeedController::newsSitemap()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/FeedController.php)), e in [config/custom/nginx.conf](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/nginx.conf) ha una `location =` tutta sua, altrimenti nginx la cercherebbe in `var/sitemaps/`. Elenca gli articoli usciti negli ultimi due giorni, gli unici che Google News considera, tranne le newsletter e gli articoli sponsorizzati.
+
+- ha lo stesso tag di cache dei feed (`app_feed`): un articolo appena uscito c'è subito, senza aspettare la notte
+- quando in due giorni sono usciti solo newsletter e articoli sponsorizzati è vuota: è giusto così, e le linee guida di Google lo permettono
+
+La pagina di un articolo porta poi ciò che Notizie principali, Google News e Discover leggono: `max-image-preview:large` nei meta robots, `og:type=article` con i meta `article:*`, e i dati strutturati JSON-LD (`NewsArticle` per le news, `Article` per gli altri formati) di [Article::getStructuredData()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Article.php). ⚠️ Il template stampa il JSON-LD con `|raw` apposta: `getStructuredDataJson()` lo ha già reso sicuro dentro uno `<script>`, e un altro escape lo romperebbe. Quali date contengono, prima e dopo l'uscita, lo dice [article-publishing.md](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/article-publishing.md).
+
+Anti-regressione: [SeoNewsTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/SeoNewsTest.php), che legge la Sitemap a un'ora simulata: una vuota passerebbe qualunque controllo.
 
 
 ## Nessuna segnalazione (ping) ai motori

@@ -9,6 +9,7 @@ use SortDirection;
 class FileRepository extends BaseRepository
 {
     const string ENTITY_CLASS = File::class;
+    // not used yet: it's for the command that will delete the orphan files (docs/downloadable-files.md)
     const int DELETE_ORPHANS_AFTER_MONTHS   = ImageRepository::DELETE_ORPHANS_AFTER_MONTHS;
 
 

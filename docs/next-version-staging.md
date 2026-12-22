@@ -20,7 +20,7 @@ D'altro canto, è bene capire che il presente documento è disponibile pubblicam
 
 ## Codice sorgente
 
-Al contrario dell'istanza di produzione, next.turbolab.it utilizza SEMPRE il codice più aggiornato disponibile sul [repository GitHub](https://github.com/TurboLabIt/TurboLab.it): è infatti attivo l'[autodeploy di Webstackup](https://github.com/TurboLabIt/webstackup/blob/master/script/php-pages/readme.md#how-to-autodeploy) che esegue automaticamente [deploy.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/deploy.sh) a ogni merge sul branch `master`.
+Al contrario dell'istanza di produzione, next.turbolab.it utilizza SEMPRE il codice più aggiornato disponibile sul [repository GitHub](https://github.com/TurboLabIt/TurboLab.it): è infatti attivo l'[autodeploy di Webstackup](https://github.com/TurboLabIt/webstackup/blob/master/script/php-pages/readme.md#how-to-autodeploy) che esegue automaticamente [deploy.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/deploy.sh) a ogni push sul branch `main`.
 
 
 ## Dati di test

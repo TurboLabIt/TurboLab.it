@@ -16,7 +16,14 @@ l'autorizzazione che serve per leggere quelli programmati.
 
 Un aggiornamento di `getAllVideos()` costa 2 unità ogni 50 video, una per la lista e una per riconoscere gli Shorts (12
 chiamate per i 254 di dicembre 2026), più una o due con l'autorizzazione, sulle 10.000 al giorno. La lista resta in
-cache 17 minuti (`CACHE_MINUTES`): un video appena programmato compare entro quel tempo.
+cache 17 minuti (`CACHE_MINUTES`): un video appena programmato compare entro quel tempo. Nel caso
+peggiore tutto il sito usa circa il 14% delle unità gratuite: chiamate e durate delle cache restano così per scelta. Se la
+quota finisse davvero (YouTube risponde 403), la prima chiamata da ridurre è quella che riconosce gli Shorts
+(`getShortIdsUncached()`), rifatta a ogni aggiornamento del calendario.
+
+Quando YouTube non risponde e non c'è una sua risposta salvata su disco, homepage e newsletter escono senza video
+([HomeController::getLatestVideosOrNone()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/HomeController.php)), la condivisione sui social
+rimanda i video al run successivo e il calendario mostra solo gli articoli.
 
 
 ## Calendario: tutti i video, anche quelli programmati - /calendario/video
@@ -26,7 +33,7 @@ cache 17 minuti (`CACHE_MINUTES`): un video appena programmato compare entro que
 separata da quella degli articoli, che così non aspettano YouTube e restano al loro posto quando non risponde.
 
 - I video hanno il logo di YouTube al posto del pallino, gli Shorts quello di YouTube Shorts, e si aprono in un'altra
-  scheda. Le icone sono in [assets/styles/calendar.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/calendar.css), una per `className` dell'evento
+  scheda
 - Uno Short, uscito o programmato, si riconosce da durata e proporzioni, perché l'API non lo dice
   (`YouTubeChannelApi::isShort()`): quadrato o verticale e fino a 3 minuti, o fino a 60 secondi se caricato prima del
   2024-10-15. A dicembre 2026 il risultato era identico alla lista Shorts di YouTube. Se quella richiesta fallisce, gli
@@ -40,7 +47,6 @@ separata da quella degli articoli, che così non aspettano YouTube e restano al 
 - ⚠️ Al proprietario del canale l'API elenca alcuni video due volte (due su 254, sempre gli stessi, a dicembre 2026), cosa
   che con la API key non fa: `getAllVideos()` ne tiene uno per ID
 - Nessuno può trascinare un video, nemmeno gli amministratori: la sua data si cambia su YouTube
-- Per chi non è amministratore il calendario finisce con l'ultimo articolo o con l'ultimo video programmato, se viene dopo
 
 
 ## Video programmati: serve l'autorizzazione del proprietario - App\Service\YouTubeOAuth
@@ -113,4 +119,4 @@ come errore: `The videos scheduled on YouTube can't be read`.
 
 - [Procedura di condivisione sui social network](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/social-network-sharing.md) — la condivisione dei video appena usciti
 - [Gestione newsletter](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/newsletter.md) — la sezione `Ultimi video`
-- [Gestione degli asset frontend](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/assets-frontend.md) — il player della homepage e il trascinamento degli articoli nel calendario
+- [Gestione degli asset frontend](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/assets-frontend.md) — il player della homepage e il calendario: trascinamento, titoli, icone, fin dove arriva

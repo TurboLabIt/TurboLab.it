@@ -61,10 +61,13 @@ pits each cause against its rivals. Each finding gets a verdict: confirmed, corr
 1. **Read the result**: each lens's summary, metrics, findings and unchecked items, then the two lists of verdicts.
    Drop what is refuted; take the corrected numbers; a cause marked uncertain is written as uncertain, with what would
    settle it. If a lens came back empty, say so: that angle wasn't covered.
-2. **Recorded decisions win over findings.** CLAUDE.md and the memory notes record what Zane decided and asked not to
-   reopen: no campaign tags on links, the "(aggiornato: …)" title suffix, the weekly newsletter, the ad placements, no
-   SRI on the CDN tag, a published article indexed at once whatever its date (the date only staggers the homepage and
-   social), the accepted residues. A proposal that contradicts one goes under "Already decided", with the decision it
+2. **Recorded decisions win over findings.** CLAUDE.md, the memory notes and the docs ("scelta voluta") record what Zane
+   decided and asked not to reopen: no campaign tags on links, the "(aggiornato: …)" title suffix, the weekly newsletter
+   (no daily digest, no breaking news by e-mail: the fast channels are RSS, Telegram and the social pages), the ad
+   placements, no SRI on the CDN tag, a published article indexed at once whatever its date (the date only staggers the
+   homepage and social), Search Console's "Redirect error" on the Downloads that point to a `magnet:` or `ed2k:` link
+   (`docs/downloadable-files.md`), the accepted residues. The articles' side column already lists the latest articles:
+   "show the news on the guides" isn't missing. A proposal that contradicts one goes under "Already decided", with the decision it
    meets, not among the actions. A risk he chose to keep for now goes under "Accepted risks" instead, measured again
    with this run's data: the report reminds him of it every time, and the run never closes it on its own.
 3. **The previous report**, if the context names one: what moved since, which of its actions were done (git log, the

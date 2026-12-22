@@ -10,6 +10,15 @@
 - [ ] eseguire il primo deploy: `clear && bash scripts/deploy.sh`
 
 
+## Modificare la configurazione - config/custom/ ➡ server
+
+I file di configurazione dei server (nginx, PHP, MySQL, cron, logrotate...) stanno in [config/custom/](https://github.com/TurboLabIt/TurboLab.it/tree/main/config/custom): quelli comuni nella cartella principale, quelli di un solo ambiente in `prod/`, `staging/` e `dev/`. Si modificano lì, si committano e arrivano al server con il deploy. 🛑 Mai modificarli direttamente sul server.
+
+In dev li installa invece [scripts/cache-clear.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/cache-clear.sh).
+
+[deploy_run.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/deploy_run.sh) comincia da `zzupdate server`, che aggiorna anche webstackup e gli altri strumenti in `/usr/local/turbolab.it/`.
+
+
 ## Bloccare un indirizzo IP - zzfirewall
 
 Il firewall dei server è [zzfirewall](https://github.com/TurboLabIt/zzfirewall), configurato da [config/custom/zzfirewall.conf](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/zzfirewall.conf). Gli indirizzi da bloccare stanno in un altro repository, il suo: [lists/blacklist.txt](https://github.com/TurboLabIt/zzfirewall/blob/main/lists/blacklist.txt). Ogni server scarica la lista tutti i giorni alle 12:50, oppure subito con `sudo zzfirewall`.

@@ -30,7 +30,7 @@ La configurazione di "gateway-2" è identica a quella di "gateway-1", con le seg
 
 Il gateway-2 si connette infine al server che eroga l'istanza di test del sito (`100 (next-tli)`).
 
-Su tale server è attivo l'[autodeploy di Webstackup](https://github.com/TurboLabIt/webstackup/blob/master/script/php-pages/readme.md#how-to-autodeploy) che esegue automaticamente [deploy.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/deploy.sh) a ogni merge sul branch `master`.
+Su tale server è attivo l'[autodeploy di Webstackup](https://github.com/TurboLabIt/webstackup/blob/master/script/php-pages/readme.md#how-to-autodeploy) che esegue automaticamente [deploy.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/deploy.sh) a ogni push sul branch `main`.
 
 
 ## Attivazione server finale di staging

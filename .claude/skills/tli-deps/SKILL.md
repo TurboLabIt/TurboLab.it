@@ -66,6 +66,29 @@ Both take the newest release past the cooldown by themselves. Then:
 - **Nothing fetched is committed**: not `vendor/`, not a built asset, not a copy of a library. What the project
   needs is installed or generated at install time, from pinned versions.
 - One of **our own packages** (`turbolabit/*`) is not a third-party dependency: the `tli-package-release` skill.
+- **The polyfills PHP 8.5, ext-intl and ext-mbstring make useless are in `composer.json`'s `replace`**, so nothing
+  installs them. `polyfill-php86` isn't there on purpose: it provides `SortDirection` until PHP 8.6.
+- **jQuery is neither a Composer nor a Yarn package**, and the cooldown doesn't hold it: the `tli-frontend-rules` skill.
+
+## Upgrading Symfony to a new minor
+
+- **`extra.symfony.require` is `@stable`**: a resolve takes a new minor by itself once it is past the cooldown. To
+  hold the project on one, set that minor there (`"8.2.*"`): Flex then keeps every Symfony component on it.
+- **Compare with the newest patch of the current minor**, not with the installed one: some changes credited to the
+  new minor were already in a patch.
+- **`composer recipes:update`**, one recipe at a time. What a recipe ships stays as it ships it, even where the
+  project doesn't use it, so that the next update applies cleanly.
+- **Clear every environment's cache on the dev box**, the test one included (the test runner clears only dev's):
+  `php bin/console cache:clear --env=test --no-optional-warmers`. Templates
+  compiled on the old version break pages otherwise. A deploy removes `var/cache` by itself.
+- **`APP_SECRET` must not be empty** in any environment: since 8.2 nothing derives it, and the Encryptor and the CSRF
+  tokens break without it. In `MAILER_DSN` and `MAILER_DSN_NEWSLETTER`, `verify_peer` and `auto_tls` must be booleans.
+- **An entry of `symfony.lock` whose package is no longer installed goes away without asking**, in a commit of its
+  own: Flex never removes one. First check that the package really is gone (`composer show <package>` fails) and that
+  the entry lists no `files` still on disk; keep Flex's format (4 spaces, unescaped slashes), then run
+  `composer recipes`.
+- **Taking a security release ahead of the cooldown is the maintainer's decision.** Then name only what is needed:
+  `composer update "symfony/*" --no-cooldown`. Until its cooldown ends, a full resolve on dev fails: below.
 
 ## When a resolve fails
 
@@ -108,6 +131,13 @@ and ends the deploy red. Read why it failed; the usual cause is a manifest commi
   One left open for 90 days pauses Dependabot's security updates for the whole repository, silently.
   `gh api repos/TurboLabIt/TurboLab.it/automated-security-fixes` tells whether they are paused.
 - If alerts pile up, check that dev builds really run and really remove `yarn.lock` first.
+
+## Settled, not to be proposed again
+
+- **`minimum-stability` stays `dev`**: it is what lets our own packages in, which are never stable. The ⚠ marks of
+  `deps.py` cover the risk.
+- **One pair of Composer files.** A `composer-dev.json` with its own lock, for the local copies of our packages, was
+  tried and dropped: the links `scripts/cache-clear.sh` makes took its place.
 
 ## Keep in mind
 

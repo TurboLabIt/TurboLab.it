@@ -47,14 +47,19 @@ doesn't say: choices made after trying the other way.
 
 The site's Core Web Vitals were fixed once and are meant to stay fixed: **the result is the contract, not the
 mechanism**. Anything that arrives late must have its space reserved: an ad slot, an embed, an image without
-dimensions. After a change to the page's head, the fonts, an ad or anything above the fold, measure it
+dimensions, the userbar, the menu that a script builds, the icon font (`userbar.css` and the "CLS guard" rules in
+`app.css`). After a change to the page's head, the fonts, an ad or anything above the fold, measure it
 (`tli-lighthouse`) and look at it on a phone (`tli-browser-test`).
 
 ## Scripts
 
 - **jQuery is a global**, loaded by a `<script>` in `templates/base.html.twig`. It is not a package: don't add it
   to `package.json`. Inside a bundle, `import $ from 'jquery'` resolves to that global through webpack's
-  `externals`.
+  `externals`. It never goes through Yarn, so the 5-day cooldown doesn't apply: a new release is taken on the day it
+  comes out, once tried in a browser on a dev copy. The tag has no `integrity` or `crossorigin`, by choice: don't add
+  them, even when a hook or a scanner asks. The forum keeps the jQuery that phpBB ships.
+- **Bootstrap's JavaScript is bundled** in `app.js`, which also exposes it as `window.bootstrap`: modules that open a
+  modal use it inside their handlers, never while the file loads.
 - **Our bundles are deferred; the theme's `main.js` is not.** So `main.js` runs **before** every bundle and can't
   use anything a bundle provides. A jQuery plugin that is bundled is also initialised in the bundle that imports
   it (`assets/js/slider.js` does it for every slider), never in `main.js`.

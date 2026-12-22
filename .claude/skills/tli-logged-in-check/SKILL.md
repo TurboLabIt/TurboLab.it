@@ -24,8 +24,8 @@ What an account may do comes from its forum groups (`App\Entity\PhpBB\User::getR
 
 | Kind | Who | What changes for them |
 |---|---|---|
-| administrator | a founder, or the `ADMINISTRATORS` group | everything an editor can, plus admin-only pages |
-| editor | `TLI-Staff` or `GLOBAL_MODERATORS` | edits every article, publishes |
+| administrator | a founder, or the `ADMINISTRATORS` group | everything an editor can, plus publishing, blocking and the publication date |
+| editor | `TLI-Staff` or `GLOBAL_MODERATORS` | edits every article; publishes only a news, by marking it ready |
 | author | whoever is in the article's authors | edits that article, can't publish it |
 | registered user | `REGISTERED` | writes articles and posts |
 | new user | `NEWLY_REGISTERED` | the same, but first posts wait for approval |
@@ -79,7 +79,8 @@ What tells an editable article from a read-only one in the HTML: the title is a 
   `og:title` and `twitter:title`, where a raw `"` closes the attribute. Don't upload test files to it.
 - **Tag 12600**: a tag with the same kind of title, for tag pages and breadcrumbs. Tag 1290 has a plain `&`.
 - **User 4015**: its username is a script-injection attempt. Its author page (`/utenti/…`) and anything that
-  prints an author's name must show it as text.
+  prints an author's name must show it as text. The newsletter tests leave it subscribed to the newsletter: known,
+  and left so. A check that needs one state or the other sets it itself.
 - **A draft to edit**: IDs change when the database is re-imported, so ask for one:
   `php bin/console dbal:run-sql "SELECT a.id, a.title FROM article a JOIN article_author aa ON aa.article_id = a.id WHERE a.publishing_status = 0 AND aa.user_id = 5103 LIMIT 5"`
   (drafts of the System account, user 5103). A draft answers HTTP 503 by design and still shows the editor to its

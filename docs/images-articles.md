@@ -33,13 +33,25 @@ Il flusso è il seguente:
 Il processo di elaborazione dell'immagine via PHP, ovvero il flusso che termina con il salvataggio dell'immagine modificata nella cache sul disco, avviene dunque solo la prima volta che viene richiesta una determinata immagine (dall'autore stesso, presumibilmente). Allo scopo, si attiva il file [ImageController.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/ImageController.php).
 
 
+
+## La copertina dell'articolo: la prima immagine del testo
+
+La copertina (*spotlight* nel codice) rappresenta l'articolo in homepage, negli elenchi, nella newsletter e nelle anteprime dei social. Non si carica a parte: a ogni salvataggio diventa copertina la prima immagine del testo ([ArticleEditor::setBody()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ArticleEditor.php)). Un articolo senza immagini mostra quella predefinita (`Image::ID_DEFAULT_SPOTLIGHT`), quindi `Article::getSpotlightOrDefault()` ne restituisce sempre una.
+
+Gli indirizzi di un'immagine sono di due tipi, da non scambiare:
+
+- nelle pagine del sito `getUrl()`: il formato migliore che il client accetta
+- nelle email e nei tag `og:` `getMetaUrl()`: sempre PNG, che anche i client di posta e i social sanno leggere
+
+
 ## Immagine di copertina generata con l'AI
 
-Nella colonna delle immagini dell'editor, sotto "Clicca o trascina un'immagine…", un riquadro copia negli appunti un prompt per far generare la copertina a un'AI (ChatGPT, Gemini…), con il titolo dell'articolo tra « »: il testo sta negli attributi `data-prompt-titled` (`{titolo}` è il segnaposto) e `data-prompt-untitled` (titolo vuoto) di [article/editor/cover-prompt.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/editor/cover-prompt.html.twig), il comportamento in [article-edit-cover-prompt.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/article-edit-cover-prompt.js), che al clic prende il titolo com'è in quel momento nel campo, senza spazi ai bordi né doppi. Al clic il riquadro si gira e mostra le istruzioni con i link alle due AI; resta girato finché il puntatore ci sta sopra, poi torna indietro dopo 5 secondi. A ruotare è la `.tli-cover-prompt-card` interna, non il riquadro: di taglio, a 90°, il riquadro perderebbe il puntatore e il browser segnalerebbe un `mouseleave` mai avvenuto. L'immagine generata diventa la copertina perché è la prima del testo (la *spotlight* si ricava dalla prima immagine del corpo, al salvataggio). Se la copia negli appunti fallisce, il retro mostra il prompt da selezionare a mano.
+Nella colonna delle immagini dell'editor, sotto "Clicca o trascina un'immagine…", un riquadro copia negli appunti un prompt per far generare la copertina a un'AI (ChatGPT, Gemini…), con il titolo dell'articolo tra « »: il testo sta negli attributi `data-prompt-titled` (`{titolo}` è il segnaposto) e `data-prompt-untitled` (titolo vuoto) di [article/editor/cover-prompt.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/editor/cover-prompt.html.twig), il comportamento in [article-edit-cover-prompt.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/article-edit-cover-prompt.js), che al clic prende il titolo com'è in quel momento nel campo, senza spazi ai bordi né doppi. Al clic il riquadro si gira e mostra le istruzioni con i link alle due AI; resta girato finché il puntatore ci sta sopra, poi torna indietro dopo 5 secondi. A ruotare è la `.tli-cover-prompt-card` interna, non il riquadro: di taglio, a 90°, il riquadro perderebbe il puntatore e il browser segnalerebbe un `mouseleave` mai avvenuto. L'immagine generata diventa la copertina se è la prima del testo. Se la copia negli appunti fallisce, il retro mostra il prompt da selezionare a mano.
+
 
 ## Immagini animate
 
-Le GIF e le WebP animate (`image.animated = 1`) sono elaborate come le altre: al momento della richiesta, nella stessa cache, con gli stessi percorsi. Cambia solo il risultato, e l'URL: `Image::getUrl()` punta sempre alla versione WebP, quindi animata, a prescindere dai formati supportati dal client.
+Le GIF e le WebP animate (`image.animated = 1`) sono elaborate come le altre: al momento della richiesta, nella stessa cache, con gli stessi percorsi. Cambia solo il risultato, e l'URL: `Image::getUrl()` punta sempre alla versione WebP, quindi animata, a prescindere dai formati supportati dal client. Sono scelte: nessuna copia preparata all'upload, nessuna cartella a parte, e per ora nemmeno un pulsante di pausa o una versione ferma per chi ha chiesto meno movimento (`prefers-reduced-motion`).
 
 - richieste in formato **WebP**, in qualsiasi taglia, diventano una WebP animata ([Service/Image::buildAnimated()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Image.php)): Imagick ne legge tutti i fotogrammi, li ridimensiona, applica il watermark a ciascuno e li ricodifica, sia *lossless* sia *lossy*, tenendo il file più piccolo (il *lossless* vince sulle registrazioni dello schermo, il *lossy* sui filmati)
 - in qualsiasi altro formato (AVIF, PNG, JPG) diventano un'immagine statica: il primo fotogramma, ricomposto sull'intera area dell'immagine come lo mostrerebbe il browser
@@ -61,7 +73,7 @@ L'URL delle immagini è:
 - canonico: [/immagini/reg/1/something-1.avif](https://turbolab.it/immagini/reg/1/t-turbolab.it-1.avif)
 - breve (short URL, redirect): [/immagini/1/reg/](https://turbolab.it/immagini/1/reg/)
 
-Un'immagine che non esiste riceve l'immagine 404 nella taglia dell'URL, una taglia che non esiste (`/immagini/huge/…`, `/immagini/1/huge`) la riceve in `med`, sempre con codice 404: [ImageController](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/ImageController.php) converte la taglia con `ImageSize::tryFrom()` dopo aver caricato l'immagine. ⚠️ L'argomento `size` delle rotte resta una stringa: tipizzato come l'enum, a una taglia sconosciuta risponderebbe Symfony, con la sua pagina 404 al posto dell'immagine (`ImageUrlTest::testAMissingImageOrSizeGetsThe404Image`).
+Un'immagine che non esiste riceve l'immagine 404 nella taglia dell'URL, una taglia che non esiste (`/immagini/huge/…`, `/immagini/1/huge`) la riceve in `med`, sempre con codice 404: [ImageController](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/ImageController.php) converte la taglia con `ImageSize::tryFrom()` dopo aver caricato l'immagine. ⚠️ L'argomento `size` delle rotte resta una stringa: tipizzato come l'enum, a una taglia sconosciuta risponderebbe Symfony, con la sua pagina 404 al posto dell'immagine (`ImageUrlTest::testAMissingImageOrSizeGetsThe404Image`). Un'estensione in cui le immagini non vengono elaborate (un vecchio link `.gif`) riceve invece un 301 all'immagine.
 
 Quando Nginx riceve la richiesta tramite l'URL canonico (ma non quello "breve"), prova a servire direttamente il file `public/immagini/med/2/7654.avif` ([c'è una rewrite di Nginx](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/nginx.conf) che trasforma `titolo-articolo-7654.avif` (presente nell'URL) in `7654.avif` (nome fisico del file su filesystem)):
 
@@ -84,7 +96,7 @@ I percorsi su filesystem sono:
 
 `<imageFolderMod>` è un numero. Si tratta di una sotto-cartella, fisicamente presente su file system, derivata dall'ID dell'immagine. Serve a suddividere blandamente le immagini in sotto-cartelle, per evitare che ci siano *centomila* file in una sola cartella.
 
-La cache contiene una copia per ogni combinazione taglia/formato effettivamente richiesta (AVIF per il web, PNG per `og:image` e newsletter, ...), e Nginx serve direttamente qualsiasi file vi trovi. Per questo, quando si cambia la posizione del watermark o si elimina l'immagine, [ImageEditor::clearCached()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ImageEditor.php) rimuove le copie di **tutte** le taglie in **tutti** i formati. Il deploy, invece, svuota l'intera cache ([scripts/cache-clear.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/cache-clear.sh)).
+La cache contiene una copia per ogni combinazione taglia/formato effettivamente richiesta (AVIF per il web, PNG per `og:image` e newsletter, ...), e Nginx serve direttamente qualsiasi file vi trovi. Per questo, quando si cambia la posizione del watermark o si elimina l'immagine, [ImageEditor::clearCached()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ImageEditor.php) rimuove le copie di **tutte** le taglie in **tutti** i formati. Il deploy, invece, svuota l'intera cache ([scripts/cache-clear.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/cache-clear.sh)). I browser tengono un'immagine per un anno: solo l'indirizzo della taglia `reg`, quella del testo, cambia quando l'immagine viene modificata (`?v=`, in [ImageUrlGenerator](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ImageUrlGenerator.php)), quindi chi ha già aperto la `max` può continuare a vederla con il watermark di prima.
 
 
 ## X-Sendfile

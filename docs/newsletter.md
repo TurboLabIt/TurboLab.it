@@ -47,11 +47,11 @@ L'iscrizione alla newsletter viene attivata per la prima volta al momento della 
 È possibile visualizzare in anteprima la prossima uscita della newsletter tramite la pagina [/newsletter/anteprima](https://turbolab.it/newsletter/anteprima):
 
 - se l'utente che visualizza la pagina è loggato al sito ➡ la pagina di anteprima utilizza il suo nome utente e la sua email
-- se l'utente NON è loggato ➡ vengono mostrati i dati dell'[utente System](https://turbolab.it/forum/memberlist.php?mode=viewprofile&u=5103). In tal caso il link di dis-iscrizione è quello di System, che il controller tratta a parte: la pagina di esito dice sempre che l'operazione è riuscita, ma l'iscrizione di System non viene mai salvata, e System resta non iscritto
+- se l'utente NON è loggato ➡ vengono mostrati i dati dell'[utente System](https://turbolab.it/forum/memberlist.php?mode=viewprofile&u=5103). In tal caso il link di dis-iscrizione è quello di System, che il controller tratta a parte: la pagina di esito dice sempre che l'operazione è riuscita, ma l'iscrizione di System non viene mai salvata, e System resta non iscritto. Che l'anteprima mostri a chiunque la newsletter vera, link compresi, è una scelta voluta
 
 La pagina di anteprima non invia nessuna email, ma mostra soltanto il contenuto nel browser web. È linkata nel footer di ogni pagina del sito (*Anteprima newsletter*). Risponde con `X-Robots-Tag: noindex, nofollow`, perché contiene il link di dis-iscrizione di chi la guarda: per chi non è loggato, crawler compresi, quello di System, con un token nuovo a ogni visita; anche i link agli articoli passano da `/newsletter/open` con un token di System.
 
-Per questo [robots.txt](https://github.com/TurboLabIt/TurboLab.it/blob/main/public/misc/robots.txt) tiene i crawler lontani da `/newsletter/open`, scritto senza barra finale: i link sono `/newsletter/open?opener=…&url=…`, e `Disallow: /newsletter/open/` non li bloccherebbe. L'anteprima invece resta aperta ai crawler, apposta: Google l'aveva indicizzata, e la toglie dai risultati solo leggendone il `noindex`. ⚠️ Google non legge una pagina bloccata da robots.txt, quindi non ne vede nemmeno il `noindex`: una pagina che conosceva può restare nei risultati senza descrizione, tanto più se altre pagine la linkano, come il footer fa con l'anteprima. `/newsletter`, il redirect alla guida, resta aperto ai crawler.
+Per questo [robots.txt](https://github.com/TurboLabIt/TurboLab.it/blob/main/public/misc/robots.txt) tiene i crawler lontani da `/newsletter/open`, scritto senza barra finale: i link sono `/newsletter/open?opener=…&url=…`, e `Disallow: /newsletter/open/` non li bloccherebbe. L'anteprima invece resta aperta ai crawler, per scelta e per sempre: Google l'aveva indicizzata, e la toglie dai risultati solo leggendone il `noindex`, che un `Disallow` gli nasconderebbe ([perché](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/forum-integration.md#pagine-di-servizio-fuori-dai-risultati-di-ricerca)). Anche `/newsletter`, il redirect alla guida, resta aperto ai crawler.
 
 
 ## Link di iscrizione e dis-iscrizione - un clic dall'email ➡ un pulsante sulle pagine
@@ -128,7 +128,7 @@ Per ogni video, dal più recente:
 
 Nella versione web il player prende il posto della miniatura, e un link `» Guarda il video:` quello del pulsante, come il `» Leggi:` degli articoli: l'articolo passa dal filtro dell'editor, che non ammette pulsanti.
 
-Gli Shorts vengono dopo tutti gli altri video, anche se più recenti, come semplice elenco di link. La playlist dei caricamenti non li distingue: [YouTubeChannelApi::getShortIds()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/YouTubeChannelApi.php) chiede a `videos.list` (1 unità per fino a 50 video) la durata e, con `maxWidth`, le dimensioni del player, cioè il rapporto d'aspetto. Uno Short è quadrato o verticale e dura fino a 3 minuti: la regola di YouTube per i video caricati dal 2024-10-15 (prima, fino a 60 secondi). La risposta resta in cache 17 minuti come la lista, perché l'anteprima è aperta a chiunque e ogni visita farebbe una chiamata. Se `videos.list` fallisce, gli Shorts escono come gli altri video. Le playlist automatiche `UUSH` (solo Shorts) e `UULF` (solo video lunghi) li distinguono anche loro, e il 2026-12-13 rispondevano giuste, ma YouTube non le documenta.
+Gli Shorts vengono dopo tutti gli altri video, anche se più recenti, come semplice elenco di link. La playlist dei caricamenti non li distingue: li riconosce [YouTubeChannelApi::getShortIds()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/YouTubeChannelApi.php), da durata e proporzioni ([la regola](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/youtube.md)). La risposta resta in cache 17 minuti come la lista, perché l'anteprima è aperta a chiunque e ogni visita farebbe una chiamata. Se `videos.list` fallisce, gli Shorts escono come gli altri video. Le playlist automatiche `UUSH` (solo Shorts) e `UULF` (solo video lunghi) li distinguono anche loro, e il 2026-12-13 rispondevano giuste, ma YouTube non le documenta.
 
 Una settimana senza video lo dice, come per articoli e forum: `🎥 Questa settimana non sono stati pubblicati nuovi video.` Lo stesso quando YouTube non risponde e non c'è una sua risposta salvata su disco: la newsletter esce comunque. In fondo alla sezione c'è sempre il link al canale, [YouTubeChannelApi::CHANNEL_URL](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/YouTubeChannelApi.php), lo stesso del footer e della homepage: con `?sub_confirmation=1` YouTube propone l'iscrizione al canale.
 
@@ -173,6 +173,8 @@ La pagina `/newsletter/open` si occupa di:
 
 
 ## Avviso di imminente dis-iscrizione automatica 🔧 *(pianificato, non ancora attivo)*
+
+🛑 Le due variabili `APP_NEWSLETTER_SUBSCRIPTION_EXPIRE_…` di `.env` e la tabella `newsletter_expiring_warn` esistono già, anche se nessuno legge le prime né riempie la seconda: aspettano questa procedura e quella qui sotto, non sono codice morto da rimuovere.
 
 La procedura `NewsletterWarnInactiveCommand` (da creare) si occuperà periodicamente di avvisare gli utenti iscritti alla newsletter, ma che non clicchino su alcun link da molto tempo, che la loro iscrizione sarà annullata, se non la confermano.
 

@@ -34,7 +34,7 @@ Un termine così viaggia quindi nella query string. [SearchDotSegmentListener](h
 
 L'aggiornamento di Meilisearch avviene tramite apt, insieme al resto.
 
-Il formato dei dati è però legato alla versione dell'engine: avviando la nuova versione sui dati vecchi si ottiene un errore critico e **il servizio non riparte**. Con `Restart=on-failure` nel unit file (default), il risultato è un crash-loop infinito e la ricerca va in 500 finché qualcuno non se ne accorge:
+Il formato dei dati è però legato alla versione dell'engine: avviando la nuova versione sui dati vecchi si ottiene un errore critico e **il servizio non riparte**. Con `Restart=on-failure` nello unit file (default), il risultato è un crash-loop infinito e la ricerca va in 500 finché qualcuno non se ne accorge:
 
 > Your database version (1.49.0) is incompatible with your current engine version (1.52.0).
 
@@ -50,7 +50,7 @@ Con questa opzione l'engine migra il database in-place al primo avvio, senza dum
 
 Due avvertenze:
 
-- l'opzione è stata stabilizzata solo in **Meilisearch 1.51** (prima era `--experimental-dumpless-upgrade`) e non è documentata come chiave del file di configurazione. Il parser TOML è strict: su un engine più vecchio il servizio rifiuta di avviarsi con `unknown field upgrade_db`. Va aggiunta solo su box con engine ≥ 1.51.
+- l'opzione è stata stabilizzata solo in **Meilisearch 1.51** (prima era `--experimental-dumpless-upgrade`) e non è documentata come chiave del file di configurazione. Il parser TOML è strict: su un engine più vecchio il servizio rifiuta di avviarsi con `unknown field upgrade_db`. Va aggiunta solo su box con engine ≥ 1.51. La variabile d'ambiente `MEILI_UPGRADE_DB=true` nello unit file avrebbe lo stesso effetto e un engine più vecchio la ignorerebbe: si è scelto comunque il file TOML, sapendolo.
 - `install.sh` scarica `config.toml` da GitHub **al momento dell'installazione**: modificarlo nel repo webstackup vale solo per le installazioni nuove, sui box già in piedi va aggiunto a mano in `/etc/meilisearch.toml`.
 
 ---
@@ -58,7 +58,7 @@ Due avvertenze:
 Il vecchio workaround resta valido come ultima risorsa (l'indice è derivato: [reindex.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/reindex.sh) lo ricostruisce da MySQL), ma non dovrebbe più servire:
 
 1. eseguire `webstackup` ➡ `Meilisearch GUI` ➡ `Wipe`
-2. aggiornare la nuova API key mostrata a schermo nel file `/var/www/turbolab.it/.env.prod.local` — le API key di default sono **casuali per database**, quindi un wipe le invalida sempre
+2. aggiornare la nuova API key mostrata a schermo nel file `/var/www/turbolab.it/.env.prod.local` — le API key di default sono **casuali per database**, quindi un wipe le invalida sempre. Una key creata con un `uid` fisso, invece, a parità di *master key* rinasce identica su ogni database
 3. lanciare [cache-clear.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/cache-clear.sh) per il dump-env
 4. lanciare [reindex.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/reindex.sh) per rigenerare gli indici
 

@@ -11,8 +11,9 @@ Il requisito è che gli utenti possano eseguire login/logout sia dal sito, sia d
 
 Per accedere alla tabella degli utenti dal sito:
 
-1. l'applicazione mappa la tabella `phpbb_users` tramite [Entity/User](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Entity/PhpBB/User.php) e relativo [UserRepository](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Repository/PhpBB/UserRepository.php)
+1. l'applicazione mappa la tabella `phpbb_users` tramite [Entity/User](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Entity/PhpBB/User.php) e relativo [UserRepository](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Repository/PhpBB/UserRepository.php). È [TLINamingStrategy](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Doctrine/TLINamingStrategy.php) a puntare ogni Entity di `src/Entity/PhpBB/` sul database del forum (`turbolab_it_forum.phpbb_…`)
 2. per evitare che le migration agiscano sulla tabella di phpBB (come avverrebbe con qualsiasi altra Entity), la tabella è esclusa tramite [config/packages/doctrine.yaml](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/packages/doctrine.yaml) (parametro `schema_filter` + `schema_ignore_classes`)
+3. dal sito, le Entity di phpBB si leggono soltanto: `Topic`, `Post` e `Forum` sono mappate `readOnly: true`, quindi un `flush()` non ne salva mai le modifiche. `User` non può esserlo, perché l'iscrizione alla newsletter (`setAllowMassEmail()`) si salva tramite lei. Le poche altre scritture sono query SQL nei repository (`TopicRepository::insertNewRow()` crea il topic dei commenti, `UserRepository::updateSubscriptions()` ferma le notifiche a chi ha un'email che non funziona) oppure passano da una [special page](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/forum-integration.md#special-page---gli-script-che-girano-dentro-phpbb)
 
 In una prima implementazione si era tentato di [usare una *view*](https://github.com/TurboLabIt/TurboLab.it/commit/15d60324d2027e404dcbb102a876295f4b5bb74a#diff-9e8d1f28092b733b6d0067fdf5c74d12980ec1ba992f9cd74d3259980aba02d7) al posto di accedere alla tabella `phpbb_users` direttamente. Ma non è possibile creare *foreign key* verso una view, e quindi l'elemento *Author* delle relazioni non era referenziabile con garanzia di *integrità referenziale*.
 
@@ -63,6 +64,8 @@ Tale file:
 - esegue login con le funzioni proprie di phpBB
 - se l'utente NON ha spuntato "Remember me" ➡ genera il cookie custom `tli-login-no-remember-me-workaround`, con validità di sessione, da utilizzare come "passport"
 
+⚠️ Limite noto, non ancora corretto: chi ha nello username uno dei caratteri `&`, `<`, `>` o `"` può fare login solo dal forum. phpBB conserva gli username codificati (`&lt;`), mentre `login.php` passa a `$auth->login()` lo username così come è stato digitato, e il login fallisce. Il form del forum lo codifica prima con `htmlspecialchars($username, ENT_COMPAT, 'UTF-8')`.
+
 Tale soluzione, da sola, consente di istanziare la sessione utente di phpBB ed eseguire login al forum dal sito, ma non è sufficiente ad istanziare la sessione utente di Symfony necessaria al sito stesso.
 
 
@@ -73,8 +76,10 @@ L'ideale per integrare la sessione utente di phpBB sul sito sarebbe [📚 phpBB3
 Facciamo allora affidamento sui cookie di phpBB (`_sid`, `_u` (e `_k`, se c'è)) e un [📚 custom authenticator Symfony](https://symfony.com/doc/current/security/custom_authenticator.html):
 
 1. [config/packages/security.yaml](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/packages/security.yaml) definisce come `custom_authenticator` del *firewall* `tli_phpbb_cookies` l'autenticatore [Security/phpBBCookiesAuthenticator](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Security/phpBBCookiesAuthenticator.php)
-2. tale autenticatore si attiva solo per le route previste dal metodo `supports()`, come `app_home` oppure `app_article`. È dunque importante esplicitare lì tutte le route del sito nelle quali deve essere caricata la sessione utente (nelle route non specificate, l'utente risulterà loggato o non-loggato a seconda che sia stato rilevato come loggato o non-loggato in precedenza da una delle pagine gestite da `supports()`)
+2. tale autenticatore si attiva su tutte le route, tranne quelle elencate in `AUTH_IGNORED_ROUTES` ([Trait/phpBBCookiesAuthenticatorTrait](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Trait/phpBBCookiesAuthenticatorTrait.php)): immagini, feed, redirect, risposte uguali per tutti. Lì l'utente risulta sempre non-loggato. L'elenco contiene nomi esatti e non prefissi, per scelta: una route dimenticata esegue solo un'autenticazione di troppo, mentre una elencata per sbaglio risponderebbe a un utente loggato come a un anonimo, senza alcun errore
 3. quando l'autenticatore si attiva, prova a leggere i valori dai cookie di login
+
+Il *firewall* è `stateless: true`: i cookie di phpBB sono l'unica fonte del login, riletti a ogni richiesta, e la sessione Symfony non lo conserva. ⚠️ Deve restare così: quando il token stava in sessione, Symfony ricaricava l'utente senza i suoi gruppi (vedi [Ruoli](#ruoli---dai-gruppi-di-phpbb)), lo credeva cambiato e, a ogni richiesta, sloggava i membri del team/staff e svuotava i loro token CSRF ([🪲 #56](https://github.com/TurboLabIt/TurboLab.it/issues/56)). I fondatori del forum ne erano esenti, perché a loro il ruolo arriva da `user_type`: con un loro account il problema non si riproduceva.
 
 Se è presente il cookie `_k` che phpBB scrive solo in caso venga spuntata l'opzione "Remember me" ➡ [UserRepository::findOneByUserIdAndAutologinKey()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Repository/PhpBB/UserRepository.php) cerca in `phpbb_sessions_keys` la chiave (il suo MD5) dell'utente `_u`, come fa phpBB stesso in `session_create()`. Il cookie `_sid` deve esserci, ma il suo valore non viene cercato in `phpbb_sessions`: senza `_sid` phpBB ignora `_u` e `_k` (`session_begin()`), e il sito fa lo stesso. La chiave non vale se il forum non consente il "Ricordami" (`allow_autologin` = 0), né se è stata usata l'ultima volta più di `max_autologin_time` giorni fa (quando è impostato).
 
@@ -96,6 +101,16 @@ Manteniamo dunque questa limitazione, alla luce del fatto che:
 - **consigliavamo già prima di attivare sempre "Ricordami" per evitare disconnessioni durante la navigazione**
 
 Per incoraggiare gli utenti a spuntare l'opzione "Remember me", [la casella è ora spuntata di default](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/forum.js) (`$("#autologin").prop("checked", true)` nell'entry point `forum`).
+
+
+## Ruoli - dai gruppi di phpBB
+
+I ruoli non sono salvati da nessuna parte: li ricava [User::getRoles()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Entity/PhpBB/User.php) dai gruppi dell'utente nel forum:
+
+- fondatori del forum (`user_type` 3) e gruppo `ADMINISTRATORS` ➡ `ROLE_ADMIN` e `ROLE_EDITOR`
+- gruppi `TLI-Staff` e `GLOBAL_MODERATORS` ➡ `ROLE_EDITOR`, cioè `isEditor()`: i membri del team/staff
+
+⚠️ I gruppi arrivano con il login: li carica l'autenticatore. Un `User` ottenuto in un altro modo, per esempio l'autore di un articolo, non ne ha nessuno, e `isEditor()` risponde `false` anche per un amministratore. Vanno prima caricati con `UserRepository::getGroupNames()`, come fa [User::isTrustedAuthor()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/User.php).
 
 
 ## Logout

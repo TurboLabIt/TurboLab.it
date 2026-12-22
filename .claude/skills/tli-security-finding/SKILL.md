@@ -60,9 +60,14 @@ is their decision; a postponed or accepted one moves to its section with the rea
   control that is merely not shown, or hidden with CSS, is not a gate: the request can be written by hand.
 - **Check on the server what the client sends**, again, even when the template already filtered it. Read what
   decides a permission from the entity, never from the request.
-- **Fail closed**: a missing or empty secret must refuse, not let through. Compare secrets with `hash_equals()`.
+- **Fail closed**: a missing or empty secret must refuse, not let through. Compare secrets with `hash_equals()`, the
+  known one first and the request's cast to string: a missing header is `null`, which `hash_equals()` refuses with a
+  `TypeError`, a 500 for everyone.
 - **Sanitize on input, escape on output**: article markup goes through the `HtmlProcessor` classes; a `|raw` in a
-  template needs a reason that survives a hostile title.
+  template needs a reason that survives a hostile title. Before adding an escape, look at how the source arrives:
+  phpBB stores titles and usernames already escaped, and escaping twice shows `&quot;` to the readers.
+- **An internal page stays reachable**: like `/info`, it answers 200 to everyone and builds its data only for who is
+  logged in, with the login form for the rest. No bare 401 on the whole page, and no role unless the user asks for it.
 - **The smallest change that closes it.** A wider cleanup is a separate commit.
 
 ## 5. Guard it with a test
@@ -81,7 +86,9 @@ One test per fixed finding, in `tests/Security/<Topic><Issue>Test.php`, with the
 - **It must fail without the fix**: put the old code back, run it, see it fail, restore. A test that passes both
   ways guards nothing.
 - **Add a control**: the legitimate request, from the same kind of user, still works. A fix that blocks everyone
-  passes the attack test too.
+  passes the attack test too. Think of the co-authors: an article's author often isn't who uploaded its files.
+- **What dev and test switch off can't be tested over HTTP**: the view cache and `ajaxOnly()` do nothing there. Test
+  the piece of code instead (the cache key, not the page), as `ViewCacheKeyCollisionTest` does.
 - A test over real HTTP against the running site (what nginx or a special page does, which the test kernel never
   sees) skips itself when the site can't be reached, like the existing ones.
 

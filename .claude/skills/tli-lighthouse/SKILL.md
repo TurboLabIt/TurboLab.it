@@ -69,7 +69,13 @@ dev copy (it isn't on the public DNS), so a dev copy is measured from the box it
   after a change in the head, in the fonts or around an ad slot is that change until proven otherwise.
 - **The LCP element may be text.** On an article page it was the title: then what delays it is the CSS and font
   chain, not an image.
+- **On a dev copy, Symfony's debug toolbar moves the layout too**: a CLS of about 0.036 now and then is its own.
+- **On dev0, a constant desktop CLS of about 0.02 (at 1200-1366 px) isn't a regression either**: the box has only
+  DejaVu Sans, wider than readers' fonts, and the user bar wraps onto two lines. To compare fonts, inject one with
+  real metrics (Nimbus Sans is close to Arial) before the first paint.
 - The score weighs the metrics and rounds: read the metrics first, the score last.
+- **What real visitors get** is in Search Console, `Core Web Vitals` report, over the last 28 days: it isn't in the API,
+  so ask the user to read it. A fix shows there about four weeks after the deploy.
 - To see what Lighthouse saw, pass `--keep <folder>`: every run's full report is saved there. In it,
   `audits['lcp-breakdown-insight']` names the LCP element and where its time went, and
   `audits['cls-culprits-insight']` and `audits['layout-shifts']` name what moved.

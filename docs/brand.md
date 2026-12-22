@@ -49,7 +49,9 @@ L'indirizzo è quello dell'header e del footer del sito ([templates/base.html.tw
 
 ⚠️ Il watermark delle immagini no: [Service/Image::WATERMARK_FILEPATH](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Image.php) punta al file del logo di sempre. Le copie delle immagini tengono il watermark finché il deploy non ne svuota la cache, quindi uno natalizio resterebbe ben oltre la stagione.
 
-⚠️ Il logo natalizio è collegato anche se il file non esiste (il comando lo segnala, ma non fallisce): finché non c'è, il logo è un'immagine rotta ovunque, e falliscono i test che controllano le immagini delle pagine (`BaseT::internalImagesChecker()`).
+⚠️ Il logo natalizio è collegato anche se il file non esiste, per scelta (il comando lo segnala, ma non fallisce): finché non c'è, il logo è un'immagine rotta ovunque, e falliscono i test che controllano le immagini delle pagine (`BaseT::internalImagesChecker()`).
+
+Il logo natalizio animato è un PNG animato (APNG) di 468x80 px, come quello di sempre, ridotto da `turbolab.it-2013-base-natale-animated.png` (4964x800, 90 MB), nella stessa cartella insieme all'immagine fissa da cui nasce, `turbolab.it-2013-base-natale.png`. ⚠️ Per averlo in un'altra misura non basta un programma di grafica qualsiasi: con la trasparenza riscrive ogni fotogramma per intero, e il file pesa molte volte tanto (questo sta in 338 KB). L'estensione resta `.png`, non `.apng`: nginx conosce solo la prima.
 
 
 ## 🔗 Vedi anche

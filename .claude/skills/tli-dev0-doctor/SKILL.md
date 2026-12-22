@@ -38,6 +38,10 @@ running, disk, and whether forum e-mail is off.
 | An nginx change "doesn't work" right after the reload | The reload is graceful: the command returns while the old workers still answer | Ask again in a short loop until the answer changes, or read the loaded configuration with `sudo nginx -T`. Never judge from one immediate request |
 | A PHP change isn't picked up | On a dev box the files are re-read by themselves. Production and staging never re-read them: there, only a PHP-FPM reload or restart does it | A reload is enough: it empties the opcode cache exactly as a restart does |
 | One timing is much worse than the others | A scheduled job fired: they run every minute | Take several timings and compare medians: the `tli-lighthouse` skill does it for page loads |
+| "Call to undefined method Twig\Extension\…" in the tests, after a Symfony or Twig update | Templates compiled on the old version, still in that environment's cache | `php bin/console cache:clear --env=test --no-optional-warmers` |
+| The smoke tests fail right after the production database was imported | The data: no nightly job runs on a dev box, so what production heals at night stays broken here | Look at the data before the code: "Quando un test fallisce" in `docs/server-dev.md` |
+| A fix behind `$this->cache->get()` doesn't show | `cache:clear` doesn't empty `cache.app` | `php bin/console cache:pool:clear cache.app` ("Cached response" in `docs/dev-snippet.md`) |
+| Some images answer 500 through nginx, after tests run one by one with `php bin/phpunit` | The test created their cache folder as the developer, and PHP-FPM (`www-data`) can't write in it. `scripts/test-runner.sh` resets the permissions at the end, a single test doesn't | `chmod -R ugo+rwX var/uploaded-assets/images/cache` |
 | Every page fails after a build or an update | `vendor/` or `public/build` is missing or half-made | The doctor says which. `vendor/`: the `tli-deps` skill. Assets: `yarn dev` |
 
 ## Before measuring or testing anything

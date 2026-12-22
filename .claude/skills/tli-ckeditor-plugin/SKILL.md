@@ -27,7 +27,7 @@ parts. Start from the existing one closest to what you need:
 | an inline format (`<ins>`, `<code>`) | `update.js`, `istruzioni.js` | Editing (schema + conversion + command), Command, UI |
 | a block with options | `codice.js` | builds on CKEditor's own feature, adds the button and a dropdown |
 | inserts something chosen in a modal | `youtube.js`, `link-article.js`, `link-file.js` | UI + a modal template + a server endpoint |
-| an action, no markup | `save.js`, `advise.js`, `publishing-status.js` | UI only |
+| an action, no markup | `save.js`, `advise.js`, `publishing-status.js`, `format.js`, `ai-badge.js`, `watermark.js` | UI, plus a server endpoint for what changes the article |
 | a behaviour without a button | `data-uri-upload.js`, `table-paste-guard.js` | listens to the editor's events |
 
 For markup, the Editing part does three things, and **all three are needed**:
@@ -39,6 +39,24 @@ For markup, the Editing part does three things, and **all three are needed**:
 
 The button is registered with `editor.ui.componentFactory.add('<tliName>', …)`, bound to the command's `value`
 and `isEnabled`, with an Italian label or tooltip. Name commands and buttons `tli…`.
+
+A dropdown whose choices are long goes through `fitLongChoices()` (`assets/js/article-edit-dropdown.js`), or it runs
+past the edge of a phone: "Menu dell'editor con scelte lunghe" in `docs/assets-frontend.md`.
+
+### The server endpoint, when it needs one
+
+Follow `set-ai-badge` in `src/Controller/Editor/ArticleEditorController.php`:
+
+- `loadArticleEditor()` first: AJAX only, login, and the right to edit the article. A right of its own gets its own
+  `enforce…()` in the Sentinel, never a check in the controller.
+- A value the menu never sends is a hand-made request: 400, before anything changes. What this user may not do: 403.
+- `save()`, `clearCachedArticle()`, then `jsonOKResponse()`: it renders the meta strip, the badges and the rest, and
+  `ArticleMeta.update(json)` puts them in the page.
+- Never add `revision` to that JSON: only the save of the text may answer one ("Editor: un articolo modificato altrove"
+  in the same doc).
+- `save()` moves `updated_at` on a published article even when no column of `article` seems to change (it flags the
+  comments topic for its sync), and with it the "(aggiornato: …)" of the title. That's expected.
+- Its tests go in `tests/Editor/ArticleEditorMenusTest.php`: HTTP requests as each kind of user.
 
 ## 2. Registration
 

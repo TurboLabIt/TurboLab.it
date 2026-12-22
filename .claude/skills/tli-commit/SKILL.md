@@ -106,6 +106,10 @@ minor: such a lock is not committed (that skill says why and what to do). A lock
 ## Keep in mind
 
 - `CLAUDE.md` and everything else `.gitignore` lists are local on purpose: update them, never commit them.
+- `.claude/` is an allowlist: only `skills/`, `settings.json` and `hooks/` are in the repository, anything else there
+  stays local until it gets its own `!` line in `.gitignore`. `settings.local.json` saves each approved command as
+  typed, a token included. `settings.json` is public and takes effect for whoever trusts the folder: no secret in its
+  `env` or in its hooks. Everything inside `skills/` can be committed, so read `git status` before naming a skill.
 - The full test run (`scripts/test-runner.sh`) restarts nginx and clears the cache, and `yarn build` rewrites
   `public/build`: both hit the other sessions too. Run the tests your change needs.
 - A fix reaches production only with the next deploy, which is the user's to run.

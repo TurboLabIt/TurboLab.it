@@ -1,6 +1,6 @@
 # [Integrazione issue GitHub](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/bug.md)
 
-Gli utenti registrati a TurboLab.it possono trasformare un post del forum in una *issue* sul [repository GitHub di TurboLab.it](https://github.com/TurboLabIt/TurboLab.it/issues) con un solo click. La issue viene creata tramite le API di GitHub (non è necessario che l'utentente sia registrato a GitHub) e, contestualmente, il post originale sul forum viene modificato per aggiungervi un link alla issue appena creata.
+Gli utenti registrati a TurboLab.it possono trasformare un post del forum in una *issue* sul [repository GitHub di TurboLab.it](https://github.com/TurboLabIt/TurboLab.it/issues) con un solo click. La issue viene creata tramite le API di GitHub (non è necessario che l'utente sia registrato a GitHub) e, contestualmente, il post originale sul forum viene modificato per aggiungervi un link alla issue appena creata.
 
 
 ## Informazioni/guida per utenti finali
@@ -96,7 +96,7 @@ Due dettagli importanti:
 
 ## Blocco della conversazione su GitHub
 
-Ogni issue aperta da `TLI-Bug` viene bloccata (*lock*) pochi secondi dopo la creazione: su GitHub possono commentarla solo i collaboratori del repository, perché la discussione resta sul forum (lo ricorda anche il promemoria nel corpo della issue).
+Ogni issue aperta da `TLI-Bug` viene bloccata (*lock*) pochi secondi dopo la creazione: su GitHub possono commentarla solo i collaboratori del repository, perché la discussione resta sul forum (lo ricorda anche il promemoria nel corpo della issue). Vale per le issue aperte dal 15 ottobre 2026: quelle precedenti restano aperte ai commenti, per scelta.
 
 Non se ne occupa il backend, ma il workflow GitHub Actions [.github/workflows/lock-forum-issues.yml](https://github.com/TurboLabIt/TurboLab.it/blob/main/.github/workflows/lock-forum-issues.yml): scatta sull'evento `issues: opened` e blocca la issue con il `GITHUB_TOKEN` del repository, limitato a `issues: write`. `TLI-Bug` ha il ruolo *Triage*, che GitHub non autorizza a bloccare le conversazioni (serve almeno *Write*, che comprende il push sul repository): così il token salvato sul server non ha bisogno di permessi in più.
 
@@ -118,7 +118,7 @@ Una volta creata la issue su GitHub, `updatePost` ([Issue.php](https://github.co
 
 Ma **le Entity di phpBB sono in sola lettura dal lato Symfony** (vedi [docs/users.md](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/users.md) e la nota sullo `schema_filter` di Doctrine): modificare un post rispettando *tutte* le regole di phpBB (parsing del BBCode, `message_md5`, *bitfield*, stato di approvazione, ecc.) richiede il runtime di phpBB.
 
-Per questi motivi, `updatePost` non scrive direttamente nel database, ma esegue una `POST` verso `/issue-add-to-post/`, che [config/custom/nginx.conf](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/nginx.conf) riscrive sulla *special page* [public/special-pages/issues.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/public/special-pages/issues.php). La chiamata usa `verify_peer`/`verify_host` = `false`, perché il backend contatta sé stesso via HTTPS (in dev il certificato può essere *self-signed*).
+Per questi motivi, `updatePost` non scrive direttamente nel database, ma esegue una `POST` verso `/issue-add-to-post/`, che [config/custom/nginx.conf](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/nginx.conf) riscrive sulla [special page](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/forum-integration.md#special-page---gli-script-che-girano-dentro-phpbb) [public/special-pages/issues.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/public/special-pages/issues.php). La chiamata usa `verify_peer`/`verify_host` = `false`, perché il backend contatta sé stesso via HTTPS (in dev il certificato può essere *self-signed*).
 
 [public/special-pages/issues.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/public/special-pages/issues.php):
 

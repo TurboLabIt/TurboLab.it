@@ -34,6 +34,13 @@ ready before its close button works: wait about 800 ms after the content appears
 - An upload's progress state: slow the network with
   `Network.emulateNetworkConditions { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: 25000 }`.
 
+## What readers on Windows see
+
+dev0 has neither the system font of Windows nor its emoji font, so a symbol that Windows draws as a coloured emoji
+(➡, ⬅) looks plain and black in every screenshot here. To check a new symbol, start Chrome with a
+`FONTCONFIG_FILE` of your own, where the system font lacks that character and "Segoe UI Emoji" (named by the
+theme's font stack) is an alias of Noto Color Emoji.
+
 ## The article editor
 
 The live CKEditor instance is `document.querySelector('.ck-editor__editable').ckeditorInstance`: its model can be

@@ -34,6 +34,9 @@ gli stati di `PublishingStatus::VISIBLE` (`In revisione` e `Pubblicato`), più c
 Il codice HTTP viene da [ArticleController::buildHtml()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/ArticleController.php),
 i meta robots da [Article::getMetaRobots()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Article.php).
 
+Il menu offre tutti gli stati agli amministratori, solo `Bozza` e `Pronto e finito` a chi altro può modificare
+l'articolo: lo stesso Sentinel ricontrolla la scelta sul server (`enforceCanSetPublishingStatusTo()`).
+
 
 ## La regola: "pubblicato" vuol dire "visibile e indicizzato subito"
 
@@ -81,9 +84,12 @@ quando lo stato cambia dal menu dell'editor:
   Una news urgente esce adesso
 - **Gli altri formati** (guide comprese): un giorno lavorativo a testa, senza weekend né festività italiane, e nemmeno
   il 24 e il 31 dicembre. Oggi fino alle 12:59, dalle 13:00 il primo giorno libero a mezzanotte. Lo stesso vale per una
-  guida già uscita da anni e ripubblicata dopo un aggiornamento
+  guida già uscita da anni e ripubblicata dopo un aggiornamento. Una guida urgente esce adesso se non è ancora
+  mezzogiorno e quel giorno non esce altro, altrimenti il giorno lavorativo successivo: gli articoli già in programma
+  quel giorno passano al primo giorno libero
 - **Gli amministratori** possono scegliere la data a mano, fuori da queste regole: con il selettore nella barra dei
   metadati dell'articolo, oppure trascinando l'articolo su un altro giorno del [calendario](https://turbolab.it/calendario).
+  La data resta quella scelta e agli autori non arriva nessuna email.
   Il trascinamento cambia solo il giorno, non l'ora, e chiede conferma solo se la data di partenza o quella di arrivo,
   ora compresa, è già passata
 - ⚠️ **L'articolo di Natale** torna al 23 dicembre ogni notte, dal 7 al 31 dicembre, qualunque data gli sia stata data a
@@ -107,6 +113,12 @@ la mostra solo se `Article::isUpcoming()` è falso o se l'articolo è modificabi
 membri del team/staff la vedono: la pagina dell'articolo non passa dalla cache per chi è loggato. Nelle schede delle liste (la
 pagina dell'autore, le viste) c'è invece per tutti la data dell'ultima modifica: le viste sono una copia in cache
 uguale per ogni visitatore.
+
+Per i due mesi dopo l'ultima modifica, il titolo di un articolo pubblicato finisce con `(aggiornato: …)`
+([Article::getTitleWithFreshUpdatedAt()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Article.php)):
+nella pagina, nel `<title>`, nelle anteprime dei social e nei risultati di ricerca del sito. Conta qualunque modifica, anche
+una precedente alla data di uscita: una news programmata può quindi risultare aggiornata prima di essere uscita. È una
+scelta voluta.
 
 
 ## 🔗 Vedi anche
