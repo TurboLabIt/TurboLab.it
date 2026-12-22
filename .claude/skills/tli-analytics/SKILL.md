@@ -104,9 +104,12 @@ the article's format and dates are there, not in Analytics.
   `next.turbolab.it`, under 1% of the views): filter `hostName==turbolab.it` where a few events matter, as clicks.
 - **Analytics totals carry bots** that run JavaScript, which its own bot filter misses: from December 2025 they
   were up to a quarter of a month's sessions (November 2026), mostly from US data centres. Read a trend on
-  `country==Italy` with `hostName==turbolab.it`, or on organic or engaged sessions, and leave these out of any
-  total: 2025-12-04..2026-01-31 (about 1.5 million bot sessions in December), 2026-03-30..04-12 and
-  2026-05-10..05-31 (floods of "direct" sessions on forum pages, up to 50,000 a day), the `aocr.org` referrer (a
+  `country==Italy` with `hostName==turbolab.it` (what `/statistiche` counts, by design), or on organic or engaged
+  sessions. On the worst days Google drops rows into "(other)", so 18-24 December 2025 can come out up to 25% too low
+  for Italy too, and the same query may answer with either figure. Leave these out of any total:
+  2025-12-04..2026-01-31 (about 1.5 million bot sessions in December), 2026-03-30..04-12 and
+  2026-05-10..05-31 (floods of "direct" sessions on forum pages, up to 50,000 a day), the wave that began on
+  2026-12-10 ("direct" again, mostly from the US, the UK and Germany, almost 20,000 a day), the `aocr.org` referrer (a
   fake, from 2026-10-29), and the two outages, 2026-02-13 19:00..02-14 11:00 and 2026-05-12 10:00..16:00.
 - **Year on year is misleading before September 2026**: Google traffic slid about 70% from March to August 2025
   (in Analytics, which has data since July 2023; Search Console keeps only 16 months). Compare January-August 2026

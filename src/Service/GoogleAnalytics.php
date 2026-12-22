@@ -44,6 +44,7 @@ class GoogleAnalytics
     const int TOP_REFERRERS_FETCH   = 60;           // over-fetch so self-referrals can be filtered out without losing rows
     const int TOP_POSTERS_LIMIT     = 10;
     const string SELF_DOMAIN        = 'turbolab.it';
+    const string COUNTED_COUNTRY_ID = 'IT';         // the foreign visits are mostly bots: see fetchRows()
 
     /** Domains where every subdomain + path collapses to https://{root}/ — useful for sites with many tracking subdomains */
     const array MERGE_SUBDOMAINS_FOR = ['facebook.com'];
@@ -308,9 +309,6 @@ class GoogleAnalytics
 
     protected function runTopPagesReport(string $startDate, string $endDate) : array
     {
-        $accessToken    = $this->getAccessToken();
-        $url            = static::API_ENDPOINT . $this->arrConfig['propertyId'] . ':runReport';
-
         $payload = [
             'dateRanges'    => [['startDate' => $startDate, 'endDate' => $endDate]],
             'dimensions'    => [['name' => 'pagePathPlusQueryString'], ['name' => 'pageTitle']],
@@ -319,25 +317,7 @@ class GoogleAnalytics
             'limit'         => static::TOP_PAGES_LIMIT
         ];
 
-        $response =
-            $this->httpClient->request('POST', $url, [
-                'auth_bearer'   => $accessToken,
-                'json'          => $payload,
-                'timeout'       => 10
-            ]);
-
-        $statusCode = $response->getStatusCode();
-        $body       = $response->getContent(false);
-
-        if( $statusCode !== Response::HTTP_OK ) {
-
-            $arrError = json_decode($body, true);
-            $message  = $arrError['error']['message'] ?? "GA4 Data API error (HTTP $statusCode)";
-            throw new GoogleAnalyticsException($statusCode, $message);
-        }
-
-        $arrData    = json_decode($body, true) ?: [];
-        $arrRows    = $arrData['rows'] ?? [];
+        $arrRows    = $this->fetchRows($payload);
         $arrOut     = [];
 
         // CMS uses " | TurboLab.it" (APP_META_TITLE_SUFFIX); forum uses " - TurboLab.it" (built from APP_SITE_NAME)
@@ -420,9 +400,6 @@ class GoogleAnalytics
 
     protected function runReport(string $startDate, string $endDate) : array
     {
-        $accessToken    = $this->getAccessToken();
-        $url            = static::API_ENDPOINT . $this->arrConfig['propertyId'] . ':runReport';
-
         $payload = [
             'dateRanges'    => [['startDate' => $startDate, 'endDate' => $endDate]],
             'dimensions'    => [['name' => 'date']],
@@ -431,25 +408,7 @@ class GoogleAnalytics
             'keepEmptyRows' => true
         ];
 
-        $response =
-            $this->httpClient->request('POST', $url, [
-                'auth_bearer'   => $accessToken,
-                'json'          => $payload,
-                'timeout'       => 10
-            ]);
-
-        $statusCode = $response->getStatusCode();
-        $body       = $response->getContent(false);
-
-        if( $statusCode !== Response::HTTP_OK ) {
-
-            $arrError = json_decode($body, true);
-            $message  = $arrError['error']['message'] ?? "GA4 Data API error (HTTP $statusCode)";
-            throw new GoogleAnalyticsException($statusCode, $message);
-        }
-
-        $arrData    = json_decode($body, true) ?: [];
-        $arrRows    = $arrData['rows'] ?? [];
+        $arrRows    = $this->fetchRows($payload);
         $arrOut     = [];
 
         foreach($arrRows as $row) {
@@ -499,9 +458,6 @@ class GoogleAnalytics
 
     protected function runTopTagsReport(string $startDate, string $endDate) : array
     {
-        $accessToken    = $this->getAccessToken();
-        $url            = static::API_ENDPOINT . $this->arrConfig['propertyId'] . ':runReport';
-
         $payload = [
             'dateRanges'        => [['startDate' => $startDate, 'endDate' => $endDate]],
             'dimensions'        => [['name' => 'pagePathPlusQueryString'], ['name' => 'pageTitle']],
@@ -519,25 +475,7 @@ class GoogleAnalytics
             ]
         ];
 
-        $response =
-            $this->httpClient->request('POST', $url, [
-                'auth_bearer'   => $accessToken,
-                'json'          => $payload,
-                'timeout'       => 10
-            ]);
-
-        $statusCode = $response->getStatusCode();
-        $body       = $response->getContent(false);
-
-        if( $statusCode !== Response::HTTP_OK ) {
-
-            $arrError = json_decode($body, true);
-            $message  = $arrError['error']['message'] ?? "GA4 Data API error (HTTP $statusCode)";
-            throw new GoogleAnalyticsException($statusCode, $message);
-        }
-
-        $arrData    = json_decode($body, true) ?: [];
-        $arrRows    = $arrData['rows'] ?? [];
+        $arrRows    = $this->fetchRows($payload);
         $arrOut     = [];
 
         $siteName        = trim( (string)($this->arrConfig['siteName'] ?? '') );
@@ -595,9 +533,6 @@ class GoogleAnalytics
 
     protected function runTopReferrersReport(string $startDate, string $endDate) : array
     {
-        $accessToken    = $this->getAccessToken();
-        $url            = static::API_ENDPOINT . $this->arrConfig['propertyId'] . ':runReport';
-
         $payload = [
             'dateRanges'    => [['startDate' => $startDate, 'endDate' => $endDate]],
             'dimensions'    => [['name' => 'pageReferrer']],
@@ -606,25 +541,7 @@ class GoogleAnalytics
             'limit'         => static::TOP_REFERRERS_FETCH
         ];
 
-        $response =
-            $this->httpClient->request('POST', $url, [
-                'auth_bearer'   => $accessToken,
-                'json'          => $payload,
-                'timeout'       => 10
-            ]);
-
-        $statusCode = $response->getStatusCode();
-        $body       = $response->getContent(false);
-
-        if( $statusCode !== Response::HTTP_OK ) {
-
-            $arrError = json_decode($body, true);
-            $message  = $arrError['error']['message'] ?? "GA4 Data API error (HTTP $statusCode)";
-            throw new GoogleAnalyticsException($statusCode, $message);
-        }
-
-        $arrData    = json_decode($body, true) ?: [];
-        $arrRows    = $arrData['rows'] ?? [];
+        $arrRows    = $this->fetchRows($payload);
         $arrByUrl   = [];
 
         foreach($arrRows as $row) {
@@ -691,6 +608,51 @@ class GoogleAnalytics
         $host = strtolower($host);
         return $host === static::SELF_DOMAIN || str_ends_with($host, '.' . static::SELF_DOMAIN);
     }
+
+
+    /**
+     * Runs a report and returns its rows. Every report goes through here, because this is what restricts them all to the
+     * visits from Italy to the live site: most of the foreign ones are bots that GA4 doesn't recognize, enough to bury the readers.
+     *
+     * 📚 https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/stats.md
+     */
+    protected function fetchRows(array $payload) : array
+    {
+        $arrFilters = [
+            $this->buildExactFilter('countryId', static::COUNTED_COUNTRY_ID),
+            $this->buildExactFilter('hostName', static::SELF_DOMAIN)
+        ];
+
+        if( !empty($payload['dimensionFilter']) ) {
+            $arrFilters[] = $payload['dimensionFilter'];
+        }
+
+        $payload['dimensionFilter'] = ['andGroup' => ['expressions' => $arrFilters]];
+
+        $response =
+            $this->httpClient->request('POST', static::API_ENDPOINT . $this->arrConfig['propertyId'] . ':runReport', [
+                'auth_bearer'   => $this->getAccessToken(),
+                'json'          => $payload,
+                'timeout'       => 10
+            ]);
+
+        $statusCode = $response->getStatusCode();
+        $body       = $response->getContent(false);
+
+        if( $statusCode !== Response::HTTP_OK ) {
+
+            $arrError = json_decode($body, true);
+            $message  = $arrError['error']['message'] ?? "GA4 Data API error (HTTP $statusCode)";
+            throw new GoogleAnalyticsException($statusCode, $message);
+        }
+
+        $arrData = json_decode($body, true) ?: [];
+        return $arrData['rows'] ?? [];
+    }
+
+
+    protected function buildExactFilter(string $dimension, string $value) : array
+        { return ['filter' => ['fieldName' => $dimension, 'stringFilter' => ['matchType' => 'EXACT', 'value' => $value]]]; }
 
 
     protected function getAccessToken() : string

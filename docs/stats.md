@@ -28,6 +28,12 @@ Si configura da `ACP ➡ Impostazioni ➡ Google Analytics`.
 
 La pagina [https://turbolab.it/statistiche](https://turbolab.it/statistiche) mostra pubblicamente l'andamento del traffico del sito e del forum. **"Oggi" è sempre escluso**, dato che il giorno è ancora in corso e il dato risulterebbe artificialmente più basso. Dove ha senso, il confronto è con lo **stesso giorno della settimana di un anno fa** (52 settimane prima, in modo che il giorno della settimana coincida).
 
+**Si contano solo le visite dall'Italia a `turbolab.it`**, in tutti i dati di Google Analytics (andamento, pagine, tag, referrer) e per entrambi gli anni: quelle dall'estero sono in gran parte bot che eseguono JavaScript, e Google Analytics non li riconosce. Contando tutto, a dicembre 2026 la pagina mostrava un -80% sull'anno precedente che non esisteva: a dicembre 2025 i bot avevano portato circa un milione di visualizzazioni in un mese, contro le 64.000 dall'Italia. Il prezzo è che i lettori veri all'estero non compaiono: è una scelta voluta.
+
+⚠️ Nei giorni con più bot, Google raggruppa una parte delle righe sotto "(other)" (`dataLossFromOtherRow` nella risposta dell'API) e con loro spariscono anche visite dall'Italia: i giorni dal 18 al 24 dicembre 2025 risultano fino al 25% più bassi del vero, e il confronto con l'anno dopo è migliore di quello reale. Cambiare la richiesta non basta a evitarlo.
+
+Utenti registrati, iscritti alla newsletter, post e articoli pubblicati vengono dal database, quindi il filtro non li riguarda.
+
 Alcune sezioni più sensibili sono **visibili solo ai membri dello staff** (utenti con `ROLE_EDITOR`).
 
 I dati GA4 vengono letti in tempo reale dalla [GA4 Data API](https://developers.google.com/analytics/devguides/reporting/data/v1) e poi messi in cache per alcune ore (`InfoController::CACHE_DEFAULT_EXPIRY`).
@@ -114,6 +120,7 @@ Procedura passo-passo:
 
 - **Autenticazione**: il service implementa direttamente il flusso *JWT bearer* di OAuth2 (firma RS256 con `openssl_sign`, scambio JWT ➡ access token su `https://oauth2.googleapis.com/token`). Non è stato installato il pacchetto `google/auth` per evitare un albero di dipendenze pesante: il pattern segue [Service/YouTubeChannelApi.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/YouTubeChannelApi.php) e [Service/GoogleProgrammableSearchEngine.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/GoogleProgrammableSearchEngine.php).
 - **Access token**: cache di 50 minuti (i token Google durano 60 minuti).
+- **Filtro sull'Italia**: lo aggiunge [GoogleAnalytics::fetchRows()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/GoogleAnalytics.php), insieme al filtro proprio del report, se c'è. ⚠️ Un nuovo report deve passare da lì, altrimenti conta anche i bot
 - **Report GA4**: per ogni intervallo richiesto vengono lanciate più `runReport` (serie giornaliera + report aggregati per ranking), in alcuni casi affiancate dal report dell'anno precedente sfalsato di **364 giorni** (52 settimane: in questo modo il giorno della settimana è preservato). I singoli report sono messi in cache con chiave indipendente per ogni intervallo: la prima visita "scalda" la cache, le seguenti sono istantanee.
 - **Cache**: la response HTML/JSON aggregata viene memorizzata per alcune ore (`InfoController::CACHE_DEFAULT_EXPIRY`); il caching avviene solo per le richieste anonime — le richieste autenticate (per cui la response varia in base al ruolo, vedi gating staff-only) sono sempre rigenerate.
 
@@ -126,6 +133,7 @@ Procedura passo-passo:
 | `403 PERMISSION_DENIED` | il service account non è stato aggiunto come *Viewer* sulla property GA4, oppure è stato aggiunto su una property diversa |
 | `400 INVALID_ARGUMENT: Invalid value at 'property'` | è stata configurata la *measurement ID* (`G-...`) invece della *property ID* numerica |
 | `Google Analytics Data API has not been used in project ... before or it is disabled` | l'API non è abilitata sul progetto Cloud (vedi punto 3) |
+| Numeri molto più bassi di quelli nell'interfaccia di Google Analytics | è voluto: la pagina conta solo le visite dall'Italia a `turbolab.it` |
 | Grafici vuoti / a zero | la property GA4 è nuova e non ha ancora dati, oppure è la property sbagliata |
 
 Per forzare un refresh dopo aver corretto la configurazione, svuotare la cache:
