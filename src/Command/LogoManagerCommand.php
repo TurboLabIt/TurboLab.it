@@ -16,7 +16,7 @@ use function Symfony\Component\Clock\now;
  */
 #[AsCommand(
     name: 'LogoManager',
-    description: 'Link the logo of the season: the Christmas one from 1 December to 9 January, the usual one otherwise'
+    description: 'Link the logo of the season: Christmas (1 December - 9 January), spring (20 March - 31 May) or the usual one'
 )]
 class LogoManagerCommand extends AbstractBaseCommand
 {
@@ -24,10 +24,14 @@ class LogoManagerCommand extends AbstractBaseCommand
     const string LINK_PATH          = 'images/logo/turbolab.it.png';
     const string LOGO_DEFAULT       = 'images/logo/2013/turbolab.it-2013-finale-tiny.png';
     const string LOGO_CHRISTMAS     = 'images/logo/2013/turbolab.it-2013-base-natale-animated-tiny.png';
+    const string LOGO_SPRING        = 'images/logo/2013/turbolab.it-2013-base-primavera-animated-tiny.png';
 
-    // the days of the usual logo, both included, as month-day: the Christmas one gets the others
-    const string LOGO_DEFAULT_FROM  = '01-10';
-    const string LOGO_DEFAULT_UNTIL = '11-30';
+    // the first and the last day of each season, as month-day: the usual logo gets the others. When one changes, so must
+    // the days in config/custom/cron
+    const string CHRISTMAS_FROM     = '12-01';
+    const string CHRISTMAS_UNTIL    = '01-09';
+    const string SPRING_FROM        = '03-20';
+    const string SPRING_UNTIL       = '05-31';
 
     #[\Override]
     protected bool $allowDryRunOpt = true;
@@ -81,9 +85,12 @@ class LogoManagerCommand extends AbstractBaseCommand
         // zero-padded, so the strings sort as the days do
         $monthDay = $date->format('m-d');
 
-        return
-            $monthDay >= static::LOGO_DEFAULT_FROM && $monthDay <= static::LOGO_DEFAULT_UNTIL
-                ? static::LOGO_DEFAULT : static::LOGO_CHRISTMAS;
+        return match(true) {
+            // "or": Christmas runs across the end of the year
+            $monthDay >= static::CHRISTMAS_FROM || $monthDay <= static::CHRISTMAS_UNTIL => static::LOGO_CHRISTMAS,
+            $monthDay >= static::SPRING_FROM && $monthDay <= static::SPRING_UNTIL       => static::LOGO_SPRING,
+            default => static::LOGO_DEFAULT
+        };
     }
 
 

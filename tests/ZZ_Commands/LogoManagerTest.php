@@ -15,8 +15,9 @@ use TurboLabIt\BaseCommand\Service\ProjectDir;
 
 /**
  * LogoManager links images/logo/turbolab.it.png, the logo's address on the site, the forum, the e-mails and the feeds,
- * to the logo of the season: the Christmas one from 1 December to 9 January, the usual one from 10 January to 30
- * November (Zane, 2026-12-11). Cron runs it on the two days the season changes, and every build runs it too.
+ * to the logo of the season: the Christmas one from 1 December to 9 January, the spring one from 20 March to 31 May, the
+ * usual one in between (Zane, 2026-12-11 and 2026-12-23). Cron runs it on the days the season changes, and every build
+ * runs it too.
  *
  * Each test works on a webroot of its own: the real link is never touched, since the smoke tests of the other ParaTest
  * workers read the file it points to (BaseT::internalImagesChecker()). Only the dry run uses the project's public/
@@ -39,6 +40,7 @@ class LogoManagerTest extends BaseT
         $filesystem = new Filesystem();
         $filesystem->dumpFile($this->webrootDir . LogoManagerCommand::LOGO_DEFAULT, 'the usual logo');
         $filesystem->dumpFile($this->webrootDir . LogoManagerCommand::LOGO_CHRISTMAS, 'the Christmas logo');
+        $filesystem->dumpFile($this->webrootDir . LogoManagerCommand::LOGO_SPRING, 'the spring logo');
     }
 
 
@@ -54,13 +56,19 @@ class LogoManagerTest extends BaseT
     {
         $default    = LogoManagerCommand::LOGO_DEFAULT;
         $christmas  = LogoManagerCommand::LOGO_CHRISTMAS;
+        $spring     = LogoManagerCommand::LOGO_SPRING;
 
         return [
             'the last moment of Christmas'      => ['2026-01-09 23:59:59', $christmas],
-            'the first moment of the usual one' => ['2026-01-10 00:00:00', $default],
-            'summer'                            => ['2026-07-15 12:00:00', $default],
+            'the first moment after Christmas'  => ['2026-01-10 00:00:00', $default],
             'a leap day'                        => ['2028-02-29 12:00:00', $default],
-            'the last moment of the usual one'  => ['2026-11-30 23:59:59', $default],
+            'the last moment before spring'     => ['2027-03-19 23:59:59', $default],
+            'the first moment of spring'        => ['2027-03-20 00:00:00', $spring],
+            'April'                             => ['2027-04-15 12:00:00', $spring],
+            'the last moment of spring'         => ['2027-05-31 23:59:59', $spring],
+            'the first moment after spring'     => ['2027-06-01 00:00:00', $default],
+            'summer'                            => ['2026-07-15 12:00:00', $default],
+            'the last moment before Christmas'  => ['2026-11-30 23:59:59', $default],
             'the first moment of Christmas'     => ['2026-12-01 00:00:00', $christmas],
             'Christmas Day'                     => ['2026-12-25 12:00:00', $christmas],
             'New Year\'s Eve'                   => ['2026-12-31 23:59:59', $christmas],
@@ -84,12 +92,20 @@ class LogoManagerTest extends BaseT
         $this->runLogoManager();
         $this->assertLinkedTo(LogoManagerCommand::LOGO_DEFAULT);
 
-        // the cron's two runs
+        // the cron's runs
         static::mockTime( new DateTimeImmutable('2026-12-01 00:00:00') );
         $this->runLogoManager();
         $this->assertLinkedTo(LogoManagerCommand::LOGO_CHRISTMAS);
 
         static::mockTime( new DateTimeImmutable('2027-01-10 00:00:00') );
+        $this->runLogoManager();
+        $this->assertLinkedTo(LogoManagerCommand::LOGO_DEFAULT);
+
+        static::mockTime( new DateTimeImmutable('2027-03-20 00:00:00') );
+        $this->runLogoManager();
+        $this->assertLinkedTo(LogoManagerCommand::LOGO_SPRING);
+
+        static::mockTime( new DateTimeImmutable('2027-06-01 00:00:00') );
         $this->runLogoManager();
         $this->assertLinkedTo(LogoManagerCommand::LOGO_DEFAULT);
 
@@ -154,8 +170,12 @@ class LogoManagerTest extends BaseT
 
         $webrootDir = static::getService(ProjectDir::class)->getProjectDir('public');
         $this->assertStringContainsString($webrootDir . LogoManagerCommand::LINK_PATH, $text);
-        $this->assertFileExists($webrootDir . LogoManagerCommand::LOGO_DEFAULT,
-            "The usual logo must exist: the site links it from 10 January to 30 November");
+
+        foreach([
+            LogoManagerCommand::LOGO_DEFAULT, LogoManagerCommand::LOGO_CHRISTMAS, LogoManagerCommand::LOGO_SPRING
+        ] as $logo) {
+            $this->assertFileExists($webrootDir . $logo, "Every season's logo must exist: the site links it by itself");
+        }
     }
 
 
