@@ -37,8 +37,8 @@ use function Symfony\Component\Clock\now;
 class ShareOnSocialCommand extends AbstractBaseCommand
 {
     const int QUIET_HOURS_END       =  8;
-    // the window of a run with no record yet, of the articles or of the videos (the first one after the deploy, or a
-    // lost file): what the runs took before the records. Keep it synced with the cron
+    // the window of a run with no record, of the articles or of the videos (a new server, or a lost file: a deploy
+    // keeps it). Keep it synced with the cron
     // https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/prod/cron
     const int EXEC_INTERVAL         = 15;
     // how far back a run reaches for the articles, whatever the record says (a cron down for a day, an old file

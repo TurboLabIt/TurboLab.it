@@ -9,7 +9,7 @@ use App\Service\Cms\Image as ImageService;
 
 
 /**
- * @link https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/images.md
+ * @link https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/images-articles.md
  */
 class ImageCollection extends BaseImageCollection
 {

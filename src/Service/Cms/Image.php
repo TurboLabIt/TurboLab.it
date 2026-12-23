@@ -27,7 +27,7 @@ use function Symfony\Component\Clock\now;
 
 
 /**
- * @link https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/images.md
+ * @link https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/images-articles.md
  */
 class Image extends BaseCmsService
 {

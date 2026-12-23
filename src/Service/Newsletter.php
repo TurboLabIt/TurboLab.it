@@ -35,7 +35,7 @@ class Newsletter extends Mailer
 {
     const array FORBIDDEN_WORDS = ['example.com', 'casino', 'casinò', 'scommesse', 'betting'];
     const string TITLE = "Questa settimana su TLI";
-    // the most a playlistItems.list call gives (the same list ShareOnSocial reads): far more than a week's videos
+    // the most a playlistItems.list call gives: far more than a week's videos
     const int VIDEOS_MAX = 50;
 
     protected string $newsletterOnSiteUrl;

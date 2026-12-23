@@ -13,7 +13,7 @@ use Symfony\Component\Routing\Attribute\Route;
 
 
 /**
- * @link https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/images.md
+ * @link https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/images-articles.md
  */
 class ImageController extends BaseController
 {
