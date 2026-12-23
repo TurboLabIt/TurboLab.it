@@ -40,9 +40,9 @@ For each address it prints every run, then the median with the lowest and the hi
 
 ## What makes a comparison valid
 
-On a dev box the figures move by themselves, and it looks exactly like a regression. dev0 runs the site's cron
-jobs every minute, and when one fires the server answers in seconds instead of a fraction of one: FCP and LCP of
-that run go up by as much, and the score drops by tens of points.
+On a dev box the figures move by themselves, and it looks exactly like a regression. dev0 is small and
+shared: while another session runs its tests or a build, the server answers in seconds instead of a fraction of one.
+FCP and LCP of that run go up by as much, and the score drops by tens of points.
 
 - **Compare medians of 5 runs or more**, never two single runs.
 - **Compare under the same conditions.** Two addresses given together are measured in turn, so a busy minute hits
@@ -51,7 +51,7 @@ that run go up by as much, and the score drops by tens of points.
 - **Know what your change can move.** A change in the browser (CSS, a script, an image) can't change `ttfb`. If
   `ttfb` moved, it's the environment. If only `ttfb`-driven figures moved (FCP, LCP, by the same amount), likewise.
 - **The script says when the box was busy**: a NOTE under the address when one run's `ttfb` is more than double
-  the median. Run it again, with more runs. The `tli-dev0-doctor` skill tells what state the box is in.
+  the median (over 200 ms, if the median is under 100). Run it again, with more runs. The `tli-dev0-doctor` skill tells what state the box is in.
 - **Absolute figures on a dev copy are worse than production's**: the Symfony toolbar is on the page, nothing is
   cached, and the box is small. Judge a change by the difference, and take the absolute figures from production.
 
@@ -70,9 +70,9 @@ dev copy (it isn't on the public DNS), so a dev copy is measured from the box it
 - **The LCP element may be text.** On an article page it was the title: then what delays it is the CSS and font
   chain, not an image.
 - **On a dev copy, Symfony's debug toolbar moves the layout too**: a CLS of about 0.036 now and then is its own.
-- **On dev0, a constant desktop CLS of about 0.02 (at 1200-1366 px) isn't a regression either**: the box has only
-  DejaVu Sans, wider than readers' fonts, and the user bar wraps onto two lines. To compare fonts, inject one with
-  real metrics (Nimbus Sans is close to Arial) before the first paint.
+- **On dev0, a constant desktop CLS of about 0.02 (at 1200-1366 px) isn't a regression either**: the site
+  shows in DejaVu Sans there, wider than readers' fonts, and the user bar wraps onto two lines. How to compare with
+  real metrics: the `tli-browser-test` skill.
 - The score weighs the metrics and rounds: read the metrics first, the score last.
 - **What real visitors get** is in Search Console, `Core Web Vitals` report, over the last 28 days: it isn't in the API,
   so ask the user to read it. A fix shows there about four weeks after the deploy.

@@ -19,8 +19,8 @@ Four things hide them:
   package method that wants an int, a string where Doctrine wants an enum. That setting is deliberate and stays
   as it is: this skill is how to look past it when you need to, not a reason to change the configuration. The one
   exception: what Symfony's DebugClassLoader reports about a class of `src/` (a deprecated parent, a return type
-  its parent will add, an interface method of the next major) counts as ours and fails the suite, through 8.2's
-  `DebugClassLoaderIssueTriggerResolver` in `phpunit.dist.xml` (2026-12-04); about a class outside `src/`, ours
+  its parent will add, an interface method of the next major) counts as ours and fails the suite, through
+  `DebugClassLoaderIssueTriggerResolver` in `phpunit.dist.xml`; about a class outside `src/`, ours
   in `php-packages` included, it stays silent. The suite only checks the classes it loads: to check them all,
   load every class under `DebugClassLoader::enable()`, with a control class that extends a deprecated one.
 - **Doctrine reports each kind once per process.** A log names the first offender; fix it and the next one
@@ -76,5 +76,6 @@ python3 -I $D log --days 14                                 # the dev log: each 
 ## On the dev box
 
 The whole suite takes minutes and a lot of memory on dev0, and it writes to the same database other sessions
-test against. Name the tests when you can, and don't start a full run while another one is going. Production and
-staging write their logs as JSON: `log` reads the dev format only.
+test against. Name the tests when you can, and don't start a full run while another one is going. `log`
+reads dev.log only: production keeps deprecations out of prod.log and sends them, as JSON, to stderr
+(`config/packages/monolog.yaml`).

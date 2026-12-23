@@ -104,7 +104,8 @@ def main():
     args = parser.parse_args()
     today = dt.date.today()
     start = today - dt.timedelta(days=args.days)
-    reports = sorted(glob.glob(os.path.join(REPORTS_DIR, '*.md')))
+    # the runs' reports only: the folder holds other notes too, some with a longer name that sorts after them
+    reports = sorted(glob.glob(os.path.join(REPORTS_DIR, '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9].md')))
     since = analytics_since()
     out = [
         f'# Context of the tli-seo run of {today.isoformat()}',

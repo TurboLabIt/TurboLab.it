@@ -30,8 +30,8 @@ What to report: `$ARGUMENTS`. If that's empty, or not expanded, it's what the us
 ## First: does it belong here?
 
 - **Security vulnerabilities never do.** The forum and the repository are public, and until the fix is deployed a
-  report is a how-to for attackers. Add the finding to `docs/security-audit.md` (local, never committed) and tell the
-  user.
+  report is a how-to for attackers. Follow the `tli-security-finding` skill, which records it in
+  `docs/security-audit.md` (local, never committed), and tell the user.
 - Nothing personal or secret goes in a post either: no credentials, no personal data, no internal IPs or hostnames
   beyond the public ones, no mailbox details.
 

@@ -26,7 +26,8 @@ parts. Start from the existing one closest to what you need:
 |---|---|---|
 | an inline format (`<ins>`, `<code>`) | `update.js`, `istruzioni.js` | Editing (schema + conversion + command), Command, UI |
 | a block with options | `codice.js` | builds on CKEditor's own feature, adds the button and a dropdown |
-| inserts something chosen in a modal | `youtube.js`, `link-article.js`, `link-file.js` | UI + a modal template + a server endpoint |
+| inserts something chosen in a modal | `link-article.js`, `link-file.js` | UI + a modal template + a server endpoint |
+| inserts something pasted in a prompt | `youtube.js` | UI only: `window.prompt()`, then the HTML goes in through the data pipeline |
 | an action, no markup | `save.js`, `advise.js`, `publishing-status.js`, `format.js`, `ai-badge.js`, `watermark.js` | UI, plus a server endpoint for what changes the article |
 | a behaviour without a button | `data-uri-upload.js`, `table-paste-guard.js` | listens to the editor's events |
 
@@ -108,6 +109,7 @@ wrapper: other pages share that wrapper, and their own markup would pick the rul
 
 ```bash
 yarn dev                      # a few seconds; it rewrites public/build, which other sessions use too
+php bin/console ForumIntegrationBuilder && bash scripts/phpbb-cli.sh cache:purge    # or the forum can lose its CSS and JS
 ```
 
 Then try it for real, as an author would:

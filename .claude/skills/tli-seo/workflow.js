@@ -102,10 +102,10 @@ where, and why?
   NewsArticle JSON-LD and its fields, max-image-preview:large, the og:image size (at least 1200 px wide), the title
   against Google's Discover guidance (no clickbait, no withheld information), how soon a news reaches the news sitemap.
 - Scheduled articles: one published with a future date is live and indexable at once, by the site's rule (the date
-  only staggers the homepage and social: CLAUDE.md, *When it goes out*): being indexed before its date is intended, never
-  a finding, and noindex until the date is never an action. What Google gets in that window is the question: the
-  visible date (a future one goes against Google's byline-date guidance), the structured data (none until the date),
-  the date the JSON-LD carries afterwards. crawl.py and google.php inspect show it; measure how many articles are live
+  only staggers the homepage and social: CLAUDE.md, *Publishing, SEO, social*): being indexed before its date is
+  intended, never a finding, and noindex until the date is never an action. What Google gets in that window is the
+  question: no visible date and no datePublished until the date (check that neither leaks), and the date the JSON-LD
+  carries afterwards. crawl.py and google.php inspect show it; measure how many articles are live
   with a future date, for how long, and whether Google showed them before it.
 - google.php sitemaps: the news sitemap's state in Search Console.`,
   },
@@ -152,7 +152,7 @@ the numbers can be trusted.
 - php $G sitemaps; php $G inspect on about 15 addresses: the top pages, the main losers, the 3 newest articles, 2 forum
   topics. Coverage, Google's canonical against ours, the last crawl, rich-result errors.
 - Before proposing a fix, find where the problem comes from in the code (templates/, src/, config/custom/, the sitemap
-  command) and name the file. The forum is phpBB: its core is never modified, but our extension
+  command) and name the file. The forum is phpBB: its core is never modified, but our extensions
   (src/Forum/ext-turbolabit/) and the sitemap command are ours.
 - Structured data (Article/NewsArticle on articles; the forum's DiscussionForumPosting and Breadcrumb), canonical
   consistency, redirects in the sitemaps and in internal links, soft 404s, robots.txt rules, response times.

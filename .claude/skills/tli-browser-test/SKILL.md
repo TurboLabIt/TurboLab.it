@@ -110,14 +110,17 @@ Each of these broke a hand-written driver at least once. They are in the library
 
 ## What is still yours to mind
 
-- **Deferred scripts**: the site's bundles run after the load event. `goto` waits half a second more; for
-  anything that arrives later (the userbar, an AJAX modal) use `waitFor`.
+- **What the scripts fetch**: the bundles are deferred and have already run at the load event, but what they ask for
+  (the userbar, an AJAX modal) arrives later. `goto` waits half a second more; for the rest use `waitFor`.
 - **An embedded player can take the focus** while the page loads and scroll the page to itself. `shot` goes back
   to the top; in your own script, scroll where you need before measuring.
-- **An emoji shown as an empty box** in a screenshot is the box's missing emoji font, not the site.
-- **The box has one font, DejaVu Sans**: wider than what visitors have, and with no light face. Where a line wraps, how
+- **Emoji are Noto Color Emoji's**, not the ones Windows or Apple draw: `references/recipes.md`, "What readers on
+  Windows see".
+- **The site shows in DejaVu Sans here** (it's what `system-ui` resolves to): wider than what visitors have, and with
+  no light face. Where a line wraps, how
   many rows the menu takes, whether 300 differs from 400: none of it is what a visitor sees. To judge one of those,
-  inject a font with real metrics before the first paint (Nimbus Sans is close to Arial; Lato has a light face).
+  inject a font with real metrics before the first paint (Nimbus Sans is close to Arial; Lato has a light
+  face: both are installed).
 - **dev0 is slower than production and its numbers move**: this skill is for behaviour, not for timings.
 - **One browser at a time**, closed when done: dev0 has little memory, and other sessions use it too.
 - **A dev copy only**, unless the user asks for production: there a visit is a real one.

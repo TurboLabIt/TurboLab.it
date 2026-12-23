@@ -62,8 +62,7 @@ python3 -I $F block <address> [<address>…] --why "Hetzner scraper stuck in php
 - `--approved <address>`: an ASK that the user, told why, said yes to. Nothing turns a NO into a block.
 - `--dry-run`: shows the change and commits nothing.
 
-It works on a fresh copy of the repository (the one in `../php-packages` is old and full of local changes), makes
-sure that every line of the new list is an address (a single wrong one stops the whole firewall's update, on every
+It works on a fresh copy of the repository, makes sure that every line of the new list is an address (a single wrong one stops the whole firewall's update, on every
 server), commits and pushes to `main`. What didn't pass is named at the end, with exit code 3.
 
 ## 3. Tell the user

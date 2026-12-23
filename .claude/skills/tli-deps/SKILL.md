@@ -41,9 +41,9 @@ On a dev box the dependencies are re-resolved from scratch as part of normal wor
 
 - `scripts/cache-clear.sh` removes `vendor/` and `composer.lock`, then installs: a full resolve, under the
   cooldown.
-- The dev asset build bumps the direct ranges in `package.json` and removes `yarn.lock` before installing. That
-  is on purpose: with the old lock, a dependency of a dependency would stay at any version that still fits its
-  range, security fixes included.
+- The dev asset build (`scripts/build.sh`, `scripts/watch.sh` and `scripts/cache-clear.sh`, not a bare `yarn dev`)
+  bumps the direct ranges in `package.json` and removes `yarn.lock` before installing. On purpose:
+  `docs/assets-frontend.md`, "Cooldown delle dipendenze".
 
 So `composer.lock` and `yarn.lock` showing new versions in `git status` is routine, whoever caused it. `status`
 lists what moved. **Commit it at once, alone** (`composer update`, `yarn update` or `composer+yarn update`),
@@ -105,7 +105,7 @@ fails. `scripts/cache-clear.sh` has removed `vendor/` and the lock by then, and 
 **A resolve that passes, but isn't a bump.** A release reaches Packagist a few packages at a time, over minutes, so
 its cooldown also ends a few packages at a time. In between, the advisories already block what came before it, and
 the resolver takes whatever else fits: `minimum-stability` is `dev` (for our own `dev-main` packages), so only the
-root requirements are held to stable releases. On 2026-11-30, from about 09:24 to 09:31 UTC, a full resolve passed
+root requirements are held to stable releases. A full resolve once passed
 with Symfony 7.4.24, `8.1.x-dev` and 8.2.0-BETA2. A second case: Flex applies `extra.symfony.require` to a fresh
 install through a second run, filtered, and when that run can't resolve it fails silently (Composer exits 0) and the
 first resolve stays, outside the constraint. A third: with `extra.symfony.require` at `@stable` nothing holds the
@@ -113,8 +113,8 @@ Symfony components together, so in the minutes when a new minor (or major) clear
 `.0` for some components and keeps the previous minor for the rest. `resolve-check`, `status` and `lock-diff` mark
 ⚠ a dev or pre-release version (ours aside), one older than before, a Symfony version outside
 `extra.symfony.require`, and a lock whose Symfony components (the `symfony/*` packages within one major of
-`framework-bundle`'s) sit on more than one minor; `resolve-check` then fails, and `status` says not to commit. Wait until `resolve-check` passes cleanly; a lock already changed goes
-back with `git checkout composer.lock && composer install`.
+`framework-bundle`'s) sit on more than one minor; `resolve-check` then fails, and `status` says not to
+commit. Wait until `resolve-check` passes cleanly; a lock already changed goes back with `git checkout composer.lock && composer install`.
 
 **Yarn** has no such lockout: it never drops a vulnerable version while resolving, so the fix simply arrives
 with the first dev build after its cooldown. A release that is too young fails only when no older version fits

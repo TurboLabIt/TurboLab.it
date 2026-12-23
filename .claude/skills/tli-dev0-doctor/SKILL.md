@@ -11,8 +11,8 @@ description: >-
 
 # Is it the code, or the box?
 
-A dev box is small, shared and busy: 4 cores and 7 GB of RAM for the site, its database, a search engine, the
-scheduled jobs that fire every minute, and every session working on it. Most of the mysterious failures seen
+A dev box is small, shared and busy: its cores and memory serve the site, its database, a search engine and every
+session working on it. Most of the mysterious failures seen
 here were the box. Look at it first:
 
 ```bash
@@ -37,7 +37,7 @@ running, disk, and whether forum e-mail is off.
 | The test workers themselves grow to 1–2 GB each, the box swaps, then a test that calls nginx times out | The code, not the box: a deprecation raised on every call, after a package update. In tests every occurrence is reported (the PHPUnit bridge turns Doctrine's deduplication off), and the test log kept them all until the end of the class: 2.5 GB per worker with DBAL 4.6, which deprecated the DateTime type the entities then read on every row | A class run alone stays small; the same class after others grows. `tli-deprecations suite` names the deprecation. Deprecations must stay out of the test log buffer (`config/packages/monolog.yaml`); even then each occurrence costs time |
 | An nginx change "doesn't work" right after the reload | The reload is graceful: the command returns while the old workers still answer | Ask again in a short loop until the answer changes, or read the loaded configuration with `sudo nginx -T`. Never judge from one immediate request |
 | A PHP change isn't picked up | On a dev box the files are re-read by themselves. Production and staging never re-read them: there, only a PHP-FPM reload or restart does it | A reload is enough: it empties the opcode cache exactly as a restart does |
-| One timing is much worse than the others | A scheduled job fired: they run every minute | Take several timings and compare medians: the `tli-lighthouse` skill does it for page loads |
+| One timing is much worse than the others | Something else ran in that moment: another session's tests or build, a system job | Take several timings and compare medians: the `tli-lighthouse` skill does it for page loads |
 | "Call to undefined method Twig\Extension\…" in the tests, after a Symfony or Twig update | Templates compiled on the old version, still in that environment's cache | `php bin/console cache:clear --env=test --no-optional-warmers` |
 | The smoke tests fail right after the production database was imported | The data: no nightly job runs on a dev box, so what production heals at night stays broken here | Look at the data before the code: "Quando un test fallisce" in `docs/server-dev.md` |
 | A fix behind `$this->cache->get()` doesn't show | `cache:clear` doesn't empty `cache.app` | `php bin/console cache:pool:clear cache.app` ("Cached response" in `docs/dev-snippet.md`) |

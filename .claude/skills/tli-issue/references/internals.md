@@ -17,8 +17,7 @@ prod). The controller is thin, and `src/Service/Issue.php` does the rest:
 2. `rateLimiting()`, prod only: 3 issues per 10 minutes per account **or** IP (`BugRepository::TIME_LIMIT_*`).
 3. `createFromForumPostId()`: the issue title is the post's subject (minus a leading "Re: "). The body links the post,
    names its author and the reporter, and ends with a NOTE asking to reply on the forum. `GitHub::createIssue` calls
-   the API with the `TLI-Bug` token only in prod: elsewhere it returns a fake issue `00-test`, and the title gets the
-   environment tag. A `Bug` row records the issue.
+   the API with the `TLI-Bug` token only in prod: elsewhere it returns a fake issue `00-test`. A `Bug` row records the issue.
 4. `updatePost()`: posts to `/issue-add-to-post/`, which nginx rewrites to `public/special-pages/issues.php`. That page
    answers only to 127.0.0.1, and appends `🪲 Issue #N su GitHub` to the post with `submit_post('edit')`.
 
@@ -41,7 +40,7 @@ phpBB counts failed logins: after `max_login_attempts` (5) the account can log i
 with its question (`login.php` answers 429), and failures are counted per IP too. That's why the script never
 retries.
 
-`logout` posts the userbar's own logout form (`app_logout`, with its `_csrf_token`). Symfony then closes the phpBB
+`logout` posts the userbar's own logout form (`_logout_tli_phpbb_cookies`, with its `_csrf_token`). Symfony then closes the phpBB
 session server-side through `/ajax/logout/` (loopback only, `session_kill()`) and clears the cookies. A session left
 open expires after 24 hours of inactivity (`session_length`).
 

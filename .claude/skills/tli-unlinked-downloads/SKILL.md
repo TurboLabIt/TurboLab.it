@@ -15,7 +15,7 @@ description: >-
 
 `FilesToArticles` (in `scripts/uploaded-assets-maintenance.sh`, every 3 hours on production, at minute 3) compares
 each article's text with the Downloads attached to it (`article_file`) and writes the ones attached but never linked
-to `var/files-orphans.json`; `/scarica/da-controllare` shows them, to logged-in users, under **File da controllare:**.
+to `var/files-orphans.json`; `/scarica/da-controllare` shows them, to logged-in users, under **File da controllare**.
 That's "collegato ma non linkato" in `docs/downloadable-files.md`: accepted, but the text should link them. An
 article leaves the list at the first run after its text links every Download listed for it.
 
@@ -71,7 +71,7 @@ saved is in the `--dry-run` output first.
 ## The procedure
 
 1. `python3 -I $S login --account admin`.
-2. `python3 -I $D list <state>`: the articles under "File da controllare:" and their Downloads, with the date the
+2. `python3 -I $D list <state>`: the articles under "File da controllare" and their Downloads, with the date the
    list was generated. With none left the page has no such section, only the line `Zero "File da controllare"`
    under "Altri controlli effettuati", and `list` says 0 articles.
 3. For each article, `python3 -I $D show <state> --article N`: the text as the editor gets it, block by block,
@@ -92,8 +92,9 @@ saved is in the `--dry-run` output first.
 ## The plan
 
 A JSON object: article ID, then its operations. Blocks are pointed at by quoting some of their words, as `show`
-prints them but without the link targets, and a quote must match exactly one block, or be the whole text of one of them (a heading repeated as the link text of the "» Leggi:" line below it). Only the articles under "File da
-controllare:" and only their listed Downloads are accepted.
+prints them but without the link targets, and a quote must match exactly one block, or be the whole text of
+one of them (a heading repeated as the link text of the "» Leggi:" line below it). Only the articles under "File da
+controllare" and only their listed Downloads are accepted.
 
 ```json
 {
@@ -115,12 +116,10 @@ controllare:" and only their listed Downloads are accepted.
 
 ## Text the page hides
 
-From June 2026 (PHP 8.5, libxml's HTML5 parser) the page dropped any text that the stored body had outside an
-element (TLI1 bodies have plenty: 560 published articles on 2026-11-18). Readers didn't see it, the editor never got
-it, and the next save, by hand or by this script, deleted it for good. Since 2026-11-18 `parseHTML()` keeps it, in a
-`<p>` ("Testo fuori dai tag" in `docs/encoding.md`), but only on a site where that fix is deployed, and any other
-way the editor's copy could miss stored text would go the same way. So `show` and `apply` compare the editor's copy with
-the body stored in this checkout's database (`stored-body.php`, on a dev copy only). Words the page hides make
+The page can lack text that the stored body has. It happened with the text outside any element, which `parseHTML()`
+now keeps ("Testo fuori dai tag" in `docs/encoding.md`): readers don't see it, the editor never gets it, and the next
+save, by hand or by this script, deletes it for good. So `show` and `apply` compare the editor's copy with the body
+stored in this checkout's database (`stored-body.php`, on a dev copy only). Words the page hides make
 `apply` skip the article, unless the plan puts them back with a `restore` that `show` prints ready to use, at the
 place the stored body has them: that's the author's own text, made visible again.
 
@@ -133,16 +132,15 @@ knowingly, since that's the case where text can go.
 
 dev0 has the same articles, and its list is whatever its own last `FilesToArticles` run found: rebuild it with
 `php bin/console FilesToArticles`, which on a dev copy is harmless. Log in with `forum.py login --site dev0
---account admin`, or open a session as any editor with the `tli-logged-in-check` skill, then `apply --dry-run`. A real `apply` there is for testing the script: it changes the
-copy that the production check reads, and those articles then come out stale until the copy is refreshed, or the
+--account admin`, or open a session as any editor with the `tli-logged-in-check` skill, then `apply --dry-run`. A real
+`apply` there is for testing the script: it changes the copy that the production check reads, and those articles then come out stale until the copy is refreshed, or the
 articles' rows are put back from a dump in `backup/db-dumps/`.
 
 ## Traps
 
 - **A draft answers HTTP 503**, and the editor still gets it: `show` says it's not published, the fix is the same.
 - **A list that lags behind**: the site's list is only as new as its last `FilesToArticles` run, and as the code
-  that ran it. A fix of that command shows on a dev copy before production has it: on 2026-11-18 production still
-  hid everything changed in the last 9 months (a rule meant for the images), which dev0 already listed. Then take
+  that ran it. A fix of that command shows on a dev copy before production has it. Then take
   the list from the dev copy and work on production with it: `show` and `apply` with `--list-from <dev0 state>`
   (a `dev-session.php` session, or `forum.py login --site dev0 --account admin`, after
   `php bin/console FilesToArticles` there). The Downloads keep their IDs, now at production's addresses, and each

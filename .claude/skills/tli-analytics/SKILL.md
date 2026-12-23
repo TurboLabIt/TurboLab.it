@@ -44,8 +44,10 @@ For the site's traffic as a whole, or why it changed, the `tli-seo` skill runs t
 | `--dimensions a,b` | default `pagePath` | default `query` |
 | `--metrics a,b` | default `screenPageViews,activeUsers` | always clicks, impressions, CTR, position |
 | `--filter 'NAME=@text'` | on a dimension; repeat it to require several | the same |
-| `--order -NAME`, `--limit N` | `-` is descending; default: biggest first, 25 rows | `--limit` only |
+| `--order -NAME`, `--limit N` | `-` is descending; default: biggest first (by `date`: oldest first), 25 rows | `--limit` only |
 | `--type` | | `web` (default), `discover`, `googleNews`, `news` (the News tab), `image`, `video`, `webMultimodal` |
+
+By `date`, give `--limit`: the default 28 days don't fit in 25 rows, and the ones left out are the latest.
 
 Dates are `YYYY-MM-DD`, `today`, `yesterday` or `NdaysAgo`. A filter is `NAME==value` (is), `NAME=@text`
 (contains), `NAME=^text` (starts with), `NAME=$text` (ends with) or `NAME=~regex`: keep it in single quotes.
@@ -68,7 +70,7 @@ php $G ga4 --filter 'pagePath=~-(4982|4964|4996)/?$' --from 14daysAgo           
 php $G ga4 --dimensions pagePathPlusQueryString --filter 'pagePath==/forum/viewtopic.php'   # single forum topics
 php $G gsc --dimensions page --type discover --from 14daysAgo                               # what Discover showed
 php $G gsc --dimensions query --filter 'page=@/windows-10/'                                 # searches for a section
-php $G gsc --dimensions date --filter 'query==turbolab'                                     # one query over time
+php $G gsc --dimensions date --limit 100 --filter 'query==turbolab'                         # one query over time
 php $G ga4 --dimensions linkDomain --metrics eventCount --filter 'eventName==click' --filter 'hostName==turbolab.it'
                                                     # clicks on links to other sites, by site ("Seguici" included)
 php $G ga4 --dimensions linkUrl,pagePath --metrics eventCount --filter 'eventName==click' \

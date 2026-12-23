@@ -31,7 +31,7 @@ if ($command === 'who') {
     // what each kind of account is to the site: src/Entity/PhpBB/User.php::getRoles()
     $kinds = [
         'administrator (and editor)'          => "g.group_name = 'ADMINISTRATORS'",
-        'editor: can edit and publish all'    => "g.group_name IN ('TLI-Staff', 'GLOBAL_MODERATORS')",
+        'editor: edits all, publishes news'   => "g.group_name IN ('TLI-Staff', 'GLOBAL_MODERATORS')",
         'registered user'                     => "g.group_name = 'REGISTERED' AND u.user_posts > 20",
         'new user: first posts need approval' => "g.group_name = 'NEWLY_REGISTERED'",
     ];

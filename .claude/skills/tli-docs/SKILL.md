@@ -27,7 +27,7 @@ Keep, because it is what nobody can get from the code in a minute:
   command), what runs by itself on deploy, how nginx serves the result.
 - **Gotchas, in full**: the trap, the literal command, the literal error message. This is the most valuable part
   of a doc: someone will search for that error.
-- **Counts as orientation** ("i 10 entry point") and a few illustrative names followed by "...".
+- **Counts as orientation** ("una decina di entry point") and a few illustrative names followed by "...".
 - **Why**, wherever a choice isn't the obvious one.
 
 Cut, because it goes stale or says nothing:

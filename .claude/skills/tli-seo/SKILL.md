@@ -12,13 +12,9 @@ description: >-
 
 # Traffic and SEO analysis
 
-A traffic question on this site is rarely answered by one report. On 2026-12-05 one afternoon found a quarter of
-Google's clicks lost from mid-November, which only the days could date and tie to the November core update (October's
-total was swollen by one viral news), a Discover "collapse" that was only a month without a spike, Analytics recording
-no clicks and no scrolls, and two dev hosts sending their visits to the production property. Each came from a
-different angle, and two were the opposite of what the first numbers said. So this skill looks from seven angles at
-once, each an agent with its own data, and then has two skeptics try to break every finding before anything is
-proposed.
+A traffic question on this site is rarely answered by one report: in the first run each problem came from a different
+angle, and two were the opposite of what the first numbers said. So this skill looks from seven angles at once, each an
+agent with its own data, and then has two skeptics try to break every finding before anything is proposed.
 
 ## Before the run
 
@@ -62,13 +58,11 @@ pits each cause against its rivals. Each finding gets a verdict: confirmed, corr
    Drop what is refuted; take the corrected numbers; a cause marked uncertain is written as uncertain, with what would
    settle it. If a lens came back empty, say so: that angle wasn't covered.
 2. **Recorded decisions win over findings.** CLAUDE.md, the memory notes and the docs ("scelta voluta") record what Zane
-   decided and asked not to reopen: no campaign tags on links, the "(aggiornato: …)" title suffix, the weekly newsletter
-   (no daily digest, no breaking news by e-mail: the fast channels are RSS, Telegram and the social pages), the ad
-   placements, no SRI on the CDN tag, a published article indexed at once whatever its date (the date only staggers the
-   homepage and social), Search Console's "Redirect error" on the Downloads that point to a `magnet:` or `ed2k:` link
-   (`docs/downloadable-files.md`), the accepted residues. The articles' side column already lists the latest articles:
-   "show the news on the guides" isn't missing. A proposal that contradicts one goes under "Already decided", with the decision it
-   meets, not among the actions. A risk he chose to keep for now goes under "Accepted risks" instead, measured again
+   decided and asked not to reopen. Easy to miss, because CLAUDE.md doesn't spell them out: no daily digest and no
+   breaking news by e-mail (the fast channels are RSS, Telegram and the social pages); Search Console's "Redirect
+   error" on the Downloads that point to a `magnet:` or `ed2k:` link (`docs/downloadable-files.md`); the articles' side
+   column already lists the latest articles, so "show the news on the guides" isn't missing. A proposal that
+   contradicts one goes under "Already decided", with the decision it meets, not among the actions. A risk he chose to keep for now goes under "Accepted risks" instead, measured again
    with this run's data: the report reminds him of it every time, and the run never closes it on its own.
 3. **The previous report**, if the context names one: what moved since, which of its actions were done (git log, the
    live site) and what they did.
@@ -81,8 +75,8 @@ pits each cause against its rivals. Each finding gets a verdict: confirmed, corr
    - *Accepted risks*: each with what it costs today, what it would cost if Google acted, and the signal to watch.
    - *Already decided*, *to check next time*, *not covered*.
 5. **Save it** as `.claude/seo-reports/<YYYY-MM-DD>.md`, with the workflow's raw result as `<YYYY-MM-DD>.json` beside
-   it: the next run compares against them. The folder is local (`.gitignore` keeps `.claude/` out, but for the skills
-   and the shared settings): it lists the site's weak spots along with the figures, and that stays off GitHub.
+   it: the next run compares against them. The folder is local (`.gitignore` keeps `.claude/` out, but for the
+   skills, the hooks and the shared settings): it lists the site's weak spots along with the figures, and that stays off GitHub.
 6. **In the reply**: the short version and the first actions, with the report's path. Offer to carry out the code
    actions (each a normal change, tested and committed) or to open issues (the `tli-issue` skill). The run itself
    changes nothing.
@@ -99,8 +93,7 @@ They answer in a few seconds, so they serve follow-up questions too, without a n
 - `scripts/compare.py` sets Search Console's pages over two periods side by side, by kind (guide, news, forum topic,
   tag page; each article once by its ID, whatever addresses its title gave it): clicks, impressions, CTR and
   position by kind, the CTR at the same position (pages whose position moved by 0.5 or less, by position band: the
-  measure of AI answers taking the click) and the pages that lost and gained most. Three lenses of the first run
-  each wrote it for themselves.
+  measure of AI answers taking the click) and the pages that lost and gained most.
 - `scripts/crawl.py` checks the live site over HTTPS: the canonical redirects (http, www, a short URL, a wrong slug,
   a missing page), robots.txt, every sitemap, a sample of pages (canonical, robots meta, title, description,
   JSON-LD, og:image, h1) with forum pages summed up as a group, the share image's size, and the internal links of
@@ -108,9 +101,7 @@ They answer in a few seconds, so they serve follow-up questions too, without a n
   which the site's view counter skips (`CrawlerDetect`). It runs no JavaScript: it sees the HTML Google gets first.
   Lines starting with `ISSUE` are the problems.
 - `scripts/context.py` builds the context above.
-- `google.php sitemaps` and `google.php inspect <url>…` (tli-analytics) read Search Console's sitemaps and its URL
-  inspection: coverage, last crawl, Google's canonical against ours, rich-result errors. Inspection allows 2,000
-  addresses a day.
+- `google.php sitemaps` and `google.php inspect` (tli-analytics): Search Console's sitemaps and its URL inspection.
 
 ## What it doesn't do
 
@@ -119,5 +110,7 @@ They answer in a few seconds, so they serve follow-up questions too, without a n
 - **Core Web Vitals**: not measured here. The `tli-lighthouse` skill measures them; Search Console's field data isn't
   in its API.
 - **Competitors**: no data on them.
+- **Bing**: no lens. Its data is in Bing Webmaster Tools' API (`APP_BING_WEBMASTER_TOOLS_API_KEY` in
+  `.env.dev.local`).
 - **Changes**: it proposes. Fixes follow the usual path (a tested change and `tli-commit`, or `tli-issue`), and
   anything in Search Console, Analytics or a Google profile is Zane's.
