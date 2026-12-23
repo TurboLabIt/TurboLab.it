@@ -17,7 +17,8 @@ Disallow: /forum/memberlist.php
 Disallow: /forum/ucp.php
 Disallow: /forum/thankslist
 Disallow: /forum/feed/*
-# Google listed these three while they were blocked: open for good, so that it keeps reading their noindex
+# Google listed these while they were blocked: open for good, so that it keeps reading their noindex
 Allow: /forum/ucp.php?mode=register$
 Allow: /forum/thankslist/givens/121/true$
 Allow: /forum/feed/topic/14500$
+Allow: /forum/feed/topic/14570$
