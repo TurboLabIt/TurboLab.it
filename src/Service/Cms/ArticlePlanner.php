@@ -228,6 +228,7 @@ class ArticlePlanner
                 $easter->format('m-d'), $easterMonday->format('m-d'),
                 '04-25', '05-01', '06-02',
                 '08-15',
+                '10-04',
                 '11-01',
                 '12-08', '12-25', '12-26',
                 // not public holidays, but no articles on Christmas Eve and New Year's Eve either

@@ -87,6 +87,8 @@ class ArticlePlannerTest extends BaseT
         yield 'not on Easter Monday'                => ['Fri 2036-04-11 15:00', [], 'Tue 2036-04-15 00:00'];
         yield 'not on April 25th'                   => ['Thu 2036-04-24 15:00', [], 'Mon 2036-04-28 00:00'];
         yield 'not on May 1st'                      => ['Wed 2036-04-30 15:00', [], 'Fri 2036-05-02 00:00'];
+        // a public holiday again since 2026
+        yield 'not on October 4th'                  => ['Wed 2035-10-03 15:00', [], 'Fri 2035-10-05 00:00'];
         yield 'not on Christmas Eve, to the 26th'   => ['Tue 2036-12-23 15:00', [], 'Mon 2036-12-29 00:00'];
         yield 'on the morning of Christmas Eve'     => ['Wed 2036-12-24 10:17', [], 'Mon 2036-12-29 00:00'];
         yield 'not on New Year\'s Eve, nor the 1st' => ['Tue 2036-12-30 15:00', [], 'Fri 2037-01-02 00:00'];
