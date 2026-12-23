@@ -6,8 +6,8 @@ Il pacchetto va installato manualmente, con [webstackup (meilisearch/install.sh)
 
 Per l'integrazione in Symfony abbiamo installato:
 
-- [meilisearch/meilisearch-symfony](https://github.com/meilisearch/meilisearch-symfony/wiki/installation)
-- [symfony/serializer-pack](https://symfony.com/doc/current/serializer.html)
+- [meilisearch/search-bundle](https://github.com/meilisearch/meilisearch-symfony/wiki/installation)
+- [symfony/serializer](https://symfony.com/doc/current/serializer.html)
 
 L'indicizzazione si avvia con [reindex.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/reindex.sh), eseguito in notturna via [cron](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/cron). Durante il giorno, l'integrazione con Symfony aggiorna automaticamente l'indice al salvataggio delle entity [configurate](https://github.com/TurboLabIt/TurboLab.it/tree/main/config/packages/meilisearch.yaml) - al momento, è configurata solo l'indicizzazione dell'entity [Article](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Entity/Cms/Article.php).
 

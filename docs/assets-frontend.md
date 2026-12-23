@@ -33,7 +33,7 @@ Per lasciare il tempo di scoprire una release compromessa, Yarn scarta le versio
 
 Una modifica a `package.json` va sempre committata insieme a `yarn.lock`. Senza, il deploy deve risolvere la dipendenza e, se tutte le versioni compatibili hanno meno di 5 giorni, `yarn install` fallisce con `All versions satisfying ">=..." are quarantined`: il build si ferma e il sito resta sugli asset precedenti ([vedi sotto](#build-fallito-il-sito-resta-sugli-asset-precedenti)).
 
-Su dev, `npm-check-updates` aggiorna le dipendenze dirette con lo stesso cooldown di 5 giorni (`NPM_CHECK_UPDATES_COOLDOWN`, default di webstackup). Subito dopo, [webstackup](https://github.com/TurboLabIt/webstackup/blob/master/script/node.js/webpack_script_begin.sh) cancella `yarn.lock` e Yarn risolve di nuovo tutte le dipendenze, sempre con il cooldown. `yarn install` non tocca le versioni già nel lock finché rientrano nel loro range: senza questo passaggio le dipendenze indirette restavano ferme alla versione con cui erano entrate nel lock, correzioni di sicurezza comprese, e a novembre 2026 Dependabot ne segnalava 41. È lo stesso meccanismo di `composer.lock`, che su dev viene cancellato da `scripts/cache-clear.sh`. A differenza di Composer, però, Yarn non scarta le versioni con vulnerabilità note mentre risolve: nei 5 giorni dopo una release di sicurezza l'install non fallisce, installa la versione precedente e la correzione arriva con il primo build dopo il cooldown. Se l'install fallisce per altri motivi, `git checkout yarn.lock` ripristina il lock precedente.
+Su dev, `npm-check-updates` aggiorna le dipendenze dirette con lo stesso cooldown di 5 giorni (`NPM_CHECK_UPDATES_COOLDOWN`, default di webstackup). Subito dopo, [webstackup](https://github.com/TurboLabIt/webstackup/blob/master/script/node.js/webpack_script_begin.sh) cancella `yarn.lock` e Yarn risolve di nuovo tutte le dipendenze, sempre con il cooldown. `yarn install` non tocca le versioni già nel lock finché rientrano nel loro range: senza questo passaggio le dipendenze indirette restavano ferme alla versione con cui erano entrate nel lock, correzioni di sicurezza comprese. È lo stesso meccanismo di `composer.lock`, che su dev viene cancellato da `scripts/cache-clear.sh`. A differenza di Composer, però, Yarn non scarta le versioni con vulnerabilità note mentre risolve: nei 5 giorni dopo una release di sicurezza l'install non fallisce, installa la versione precedente e la correzione arriva con il primo build dopo il cooldown. Se l'install fallisce per altri motivi, `git checkout yarn.lock` ripristina il lock precedente.
 
 
 ### Build fallito: il sito resta sugli asset precedenti
@@ -47,7 +47,7 @@ Dopo un aggiornamento di Encore conviene ricontrollarlo: con un errore di sintas
 
 ### app.css: un file a parte, non nell'HTML
 
-`app.css` (Bootstrap, il tema, Font Awesome e i nostri stili: oltre 500 KB, un centinaio compressi) è collegato con un `<link>` in [templates/base.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/base.html.twig): il browser lo scarica una volta sola e lo tiene in cache per un anno (il nome contiene l'hash del contenuto). Il foglio di stile della singola pagina (`home.css`, `article.css`, ..., da 1 a 13 KB) resta inline subito dopo, con `inline_css()`: un altro file avrebbe ritardato il primo disegno di ogni visita, e l'ordine della cascata è lo stesso.
+`app.css` (Bootstrap, il tema, Font Awesome e i nostri stili: oltre 500 KB, un centinaio compressi) è collegato con un `<link>` in [templates/base.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/base.html.twig): il browser lo scarica una volta sola e lo tiene in cache per un anno (il nome contiene l'hash del contenuto). Il foglio di stile della singola pagina (`home.css`, `article.css`, ..., da 1 a 13 KB) resta inline subito dopo, con `inline_css()`: un altro file avrebbe ritardato il primo disegno di ogni visita, e l'ordine della cascata è lo stesso. Fanno eccezione le pagine di chi scrive: `article-edit.css` è un `<link>`, e `/scrivi` carica i suoi due file con un `preload`.
 
 Da luglio a dicembre 2026 era inline anche `app.css`, per i Core Web Vitals: ogni articolo era un documento di circa 700 KB, 556 dei quali di CSS, che nessuna cache riusava. Bing segnala le pagine così pesanti ("HTML size is too long") e può non leggerne tutto il contenuto. ⚠️ Ciò che l'inline garantiva era il titolo nel primo fotogramma, e con lui l'LCP: con un file esterno il browser può disegnare la pagina prima di aver letto il titolo, e allora Lighthouse stima un LCP di 5 secondi invece di 1,5. Per questo negli articoli `<link rel="expect" href="#tli-article-title" blocking="render">` ([templates/article/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/index.html.twig)) fa aspettare il primo disegno finché il browser non ha letto il titolo. Lo capisce Chrome, il browser su cui si misurano i Core Web Vitals; gli altri lo ignorano (📚 [MDN: rel="expect"](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel#expect)).
 
@@ -62,16 +62,16 @@ Il player di [templates/home/video-player.html.twig](https://github.com/TurboLab
 
 🛑 Non `loading="lazy"`: il browser caricherebbe il primo video appena il player entra nello schermo, anche sopra quello appena scelto. 🛑 E il JavaScript non imposta mai `src`: anche il primo video si carica con `contentWindow.location.replace()`, perché un indirizzo che entra nella cronologia dell'iframe si ricarica da solo quando il browser la ripristina (nel luglio 2026 un video ripartiva da solo tornando alla pagina). Per lo stesso motivo un video scelto dalle miniature parte con un comando al player (`postMessage`, `playVideo`), mai con `autoplay=1` nell'indirizzo.
 
-Il player mostra il video più recente del canale, Short compresi: scelta voluta. ⚠️ Uno Short può comparire con il suo primo fotogramma invece della copertina: è un test A/B di YouTube (`embeds_enable_shorts_ui`, visto a dicembre 2026 in circa metà dei caricamenti), non un errore nostro, e nessun parametro dell'embed lo evita.
+Il player mostra il video più recente del canale, Short compresi: scelta voluta. ⚠️ Uno Short può comparire con il suo primo fotogramma invece della copertina: è un test A/B di YouTube (`embeds_enable_shorts_ui`, visto a dicembre 2026 in circa metà dei caricamenti), non un errore nostro, e nessun parametro dell'embed lo evita. Niente immagine nostra sopra il player (lo vietano le regole di YouTube) né avvio da script (non conta come visualizzazione). La via d'uscita, per gli Short nuovi: mettere la copertina nei primi 3 fotogrammi circa, come immagine 16:9 nella fascia centrale, perché di un fotogramma 1080x1920 il player mostra solo i 1080x608 al centro (da y 656 a 1264), con il logo in alto a sinistra, Play al centro e il titolo in basso (dall'80% dell'altezza su desktop, dal 63% su un telefono).
 
 [tests/Smoke/HomeTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/HomeTest.php) controlla che il player non si carichi con la pagina; come si comporta lo dice solo un browser (skill `tli-browser-test`).
 
 
 ### article.css: agganciare al corpo dell'articolo, non al wrapper
 
-`build/article.css` è caricato anche da pagine che **non** mostrano un articolo: `/scrivi` (`templates/article/editor/new.html.twig`) e `/info`. Entrambe usano il wrapper `.tli-article-main-content` della pagina articolo e ci mettono dentro tabelle Bootstrap (`.table`, `.table-sm`, `thead.table-primary`).
+Gli stili di `article.css` arrivano anche a pagine che **non** mostrano un articolo: `/scrivi` (`templates/article/editor/new.html.twig`), `/info`, `/statistiche` e `/cerca`. Le prime tre usano il wrapper `.tli-article-main-content` della pagina articolo e ci mettono dentro le loro tabelle, su `/scrivi` e `/info` quelle di Bootstrap (`.table`, `.table-sm`, `thead.table-primary`).
 
-Le regole che stilizzano il contenuto redazionale (tabelle, heading, blocchi di codice, ...) vanno quindi agganciate a `#tli-article-body` — più `.ck.ck-content.ck-editor__editable` quando devono valere anche in editing — e **mai** a `.tli-article-main-content`. Agosto 2026 il CSS delle tabelle degli articoli era scritto sul wrapper: sovrascriveva Bootstrap e rendeva illeggibili gli elenchi articoli di `/scrivi` (bordo su ogni cella, header grigio al posto di `table-primary`, e `overflow-wrap: anywhere` che spezzava "Modificato" in "Mod ifica to").
+Le regole che stilizzano il contenuto redazionale (tabelle, heading, blocchi di codice, ...) vanno quindi agganciate a `#tli-article-body` — più `.ck.ck-content.ck-editor__editable` quando devono valere anche in editing — e **mai** a `.tli-article-main-content`. Scritto sul wrapper, il CSS delle tabelle degli articoli sovrascrive Bootstrap e rende illeggibili gli elenchi articoli di `/scrivi` (bordo su ogni cella, header grigio al posto di `table-primary`, e `overflow-wrap: anywhere` che spezza "Modificato" in "Mod ifica to").
 
 
 ### Iframe e immagini del corpo: solo i nostri
@@ -88,7 +88,7 @@ Il tema metteva `font-weight: 300` sul `body` di [assets/styles/newspark/style.c
 
 ⚠️ Un peso relativo (`bolder`, `lighter`) cambia con quello del `body`: la barra in alto (`#tli-userbar-load-target` in [assets/styles/userbar.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/userbar.css)) aveva `bolder`, che sul 300 dava 400; sul 400 avrebbe messo in grassetto tutta la barra, e i due inviti (Esegui login, Iscriviti ora) non si sarebbero più distinti. Tolto, la barra resta com'era.
 
-⚠️ Sui server di sviluppo il browser headless ha solo DejaVu Sans, che non ha una variante light: lì 300 e 400 sembrano uguali, e la differenza si vede solo sostituendo un font che ce l'ha (Lato, per esempio).
+⚠️ Sui server di sviluppo il browser headless mostra il sito in DejaVu Sans, che non ha una variante light: lì 300 e 400 sembrano uguali (come vedere la differenza: skill [tli-browser-test](https://github.com/TurboLabIt/TurboLab.it/tree/main/.claude/skills/tli-browser-test)).
 
 
 ### Parole più lunghe della riga: vanno a capo, non allargano la pagina
@@ -170,7 +170,7 @@ Le scelte dei menu "Uso AI" e "Stato di pubblicazione" ([ai-badge.js](https://gi
 
 ### Pulsante `Verifica`: segnala all'autore, non blocca mai
 
-Il pulsante con il microscopio cerca nell'articolo **salvato** le sviste da correggere prima di pubblicare ([ArticleAdvisor](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ArticleAdvisor.php)) e le elenca in una finestra, ognuna con un pezzo di testo per ritrovarla. Sono consigli: l'articolo si salva e si pubblica comunque. Con modifiche non salvate chiede prima di salvare.
+Il pulsante con il microscopio cerca nell'articolo **salvato** le sviste da correggere prima di pubblicare ([ArticleAdvisor](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ArticleAdvisor.php)) e le elenca in una finestra, ognuna con un pezzo di testo per ritrovarla. Sono consigli: l'articolo si salva e si pubblica comunque. Con modifiche non salvate non parte, e chiede di salvarle prima.
 
 Per ora cerca:
 
@@ -274,6 +274,7 @@ Fino a dicembre 2026 l'avviso stava nella pagina, uno per annuncio: tra l'header
 
 [tests/Smoke/AdBlockerBarTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/AdBlockerBarTest.php) controlla che ce ne sia una sola, dopo il footer, sul sito e sul forum, e che il suo stile resti fisso in basso.
 
+
 ### Evidenziazione del codice (highlight.js)
 
 I blocchi `<pre><code class="language-*">` degli articoli sono evidenziati client-side da highlight.js, inserito nell'entry `article`: core + sole lingue di `HtmlProcessorForStorage::ALLOWED_CODE_LANGUAGES`, mai autodetection — un blocco senza classe resta com'è. Il modulo è `js/article-code-highlight.js`; il tema (`github.css`) porta solo i colori dei token, perché sfondo e padding del blocco restano quelli di `article.css` (specificità maggiore). In editing non si evidenzia nulla: il div è di CKEditor.
@@ -332,14 +333,30 @@ Le icone (disco nel colore del brand + glifo bianco) non sono file committati, m
 
 I glifi provengono da tre pacchetti Yarn, perché nessuno da solo copre tutto:
 
-- **simple-icons**: fonte principale (glifi e colori ufficiali dei brand), ma non include più i marchi Microsoft e Slack (rimossi per questioni di tutela dei marchi) e non ha un'icona email generica
-- **Font Awesome**: glifi "positivi" dove il logo simple-icons è a spazio negativo (facebook, linkedin e reddit renderebbero invertiti su disco colorato), più slack e la busta email
+- **simple-icons**: fonte principale (glifi e colori ufficiali dei brand), ma non include più i marchi Microsoft, LinkedIn e Slack (rimossi per questioni di tutela dei marchi) e non ha un'icona email generica
+- **Font Awesome**: glifi "positivi" dove il logo simple-icons è a spazio negativo (facebook e reddit renderebbero invertiti su disco colorato), più linkedin, slack, rss e la busta email
 - **bootstrap-icons**: solo `microsoft-teams`
 
 Per aggiungere un canale di condivisione, è necessario agire in due punti:
 
 1. una riga nella tabella `ICONS` del generatore
 2. una riga in `ShareChannels` del template (il colore va allineato a mano in entrambi i punti).
+
+
+## Da Webpack Encore ad AssetMapper: valutato, non fatto
+
+Il passaggio è stato valutato ad agosto 2026 (fattibile, 3 o 4 giorni) e non è iniziato: serve prima una decisione. Le condizioni poste: niente di scaricato o generato va mai committato (si scarica al deploy, e se fallisce restano gli asset precedenti), i Core Web Vitals non peggiorano, misurati, e Node e Yarn possono anche sparire (le icone le genererebbe un comando PHP).
+
+Cosa ne decide il costo:
+
+- come arriva il CSS: `app.css` è un file a parte, `inline_css()` serve solo il foglio della pagina
+- CKEditor dal suo build ESM per browser: più pesante, ma lo carica solo chi scrive
+- i vecchi plugin jQuery (slick, is-in-viewport, odometer), che vorrebbero un modulo `jquery` locale
+- `public/assets/`, la cartella del tema, che è anche quella in cui scrive AssetMapper: andrebbe spostata
+- `ForumIntegrationBuilder`, che copia nei template di phpBB i tag già generati
+- circa 25 `import` relativi senza `.js`
+
+⚠️ Al deploy del passaggio `public/build` va tenuta: le pagine in cache chiedono i vecchi indirizzi ancora per un po' (10 minuti, 4 ore per articoli, tag e autori).
 
 
 ## Altre immagini (loghi, icone, forum, contenuti, ...)

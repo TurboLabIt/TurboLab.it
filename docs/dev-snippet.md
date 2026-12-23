@@ -64,7 +64,7 @@ try {
 ````
 
 - `ajaxOnly()` non controlla nulla in dev e test: una prova passa anche senza `XMLHttpRequest`, quindi il controllo va verificato a parte
-- `textErrorResponse()` risponde con il messaggio dell'eccezione e il suo codice (400 per una richiesta che Symfony stesso rifiuta di leggere), e ⚠️ non scrive nulla nel log, nemmeno per un 500: scelta voluta. Finiscono in `prod.log` solo gli errori che nessuno intercetta, 4xx compresi, tranne 404 e 405 ([framework.yaml](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/packages/framework.yaml), [monolog.yaml](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/packages/monolog.yaml))
+- `textErrorResponse()` risponde con il messaggio dell'eccezione e il suo codice (400 per una richiesta che Symfony stesso rifiuta di leggere), e ⚠️ non scrive nulla nel log, nemmeno per un 500: scelta voluta. Finiscono in `prod.log` solo gli errori che nessuno intercetta, 4xx compresi, tranne 404, 405 e quelli di `ajaxOnly()` ([framework.yaml](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/packages/framework.yaml), [monolog.yaml](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/packages/monolog.yaml))
 
 
 ## 🪧 Chalkboard message
@@ -86,13 +86,6 @@ try {
 
 * [article/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/index.html.twig)
 * [🔍 Search](https://github.com/search?q=repo%3ATurboLabIt%2FTurboLab.it%20alert-chalkboard.html.twig&type=code)
-
-
-## Editor
-
-````html
-
-````
 
 
 ## Env check
@@ -202,8 +195,8 @@ Mai le stringhe `'ASC'` e `'DESC'`, deprecate da ORM 3.7 (in SQL e DQL scritti a
 ## ⌨️ Comando console
 
 ````php
-#[AsCommand(name: 'FilesHasher', description: '...')]
-class FilesHasherCommand extends AbstractBaseCommand
+#[AsCommand(name: 'ShareOnSocial', description: '...')]
+class ShareOnSocialCommand extends AbstractBaseCommand
 {
     const string CLI_OPT_SERVICES   = 'service';
 
@@ -218,13 +211,20 @@ class FilesHasherCommand extends AbstractBaseCommand
 }
 ````
 
-* [FilesHasherCommand.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/FilesHasherCommand.php)
-* [ShareOnSocialCommand.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ShareOnSocialCommand.php) (con un'opzione sua)
+* [ShareOnSocialCommand.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ShareOnSocialCommand.php)
+* [FilesHasherCommand.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/FilesHasherCommand.php) (senza opzioni sue)
 * [AbstractBaseCommand.php](https://github.com/TurboLabIt/php-symfony-basecommand/blob/main/src/Command/AbstractBaseCommand.php)
 
 - il nome di un'opzione è nella sua costante `CLI_OPT_*`: la usa il cron, quindi rinominare il parametro non deve cambiarlo
 - chi ridefinisce `initialize()` chiama `parent::initialize()`, o il comando non parte. `buildItemTitle()` e `iteratorSkipCondition()` ricevono un `mixed`: un tipo più stretto è un errore fatale
 - con `--dry-run` non basta saltare il `flush()`: un'entity modificata, o passata a `persist()` o `remove()`, verrebbe scritta dal primo `flush()` successivo nello stesso processo
+
+
+## 🔣 Caratteri invisibili
+
+Un separatore di riga (U+2028), un segno di direzione, uno spazio a larghezza zero o un BOM non si scrive mai come carattere: si costruisce dal suo codice (`String.fromCodePoint(0x2028)` in JavaScript, `mb_chr(0x2028)` in PHP, `chr(0x2028)` in Python) o si cerca con la sua categoria (`\p{Zl}`, con il flag `u`). Nel sorgente non si vede, GitHub lo segnala, e un U+2028 rompe una regex JavaScript.
+
+⚠️ Claude Code può scrivere nel file il carattere vero al posto di una sequenza di escape a quattro cifre: dopo averne scritta una, si controlla.
 
 
 ## 🏷️ Attributi e tipi nativi, non YAML e docblock
@@ -240,5 +240,22 @@ Misurate sul codice e sui dati del sito il 2026-11-29: prima di riproporne una s
 
 - **`Dom\HTMLDocument` per il corpo degli articoli**: qualche articolo viene letto in modo diverso, e cambia l'*escaping* degli attributi
 - **L'estensione Uri di PHP 8.5 per gli indirizzi dei Download**: RFC 3986 rifiuta `ed2k://`, WHATWG tratta diversamente i domini internazionali. Restano `parse_url()` e `filter_var()`
-- **`#[MapQueryParameter]`, `#[IsCsrfTokenValid]`, `#[IsGranted]`, `getInt()` e `getBoolean()`**: rispondono 400, 401 o 404 dove il sito risponde altro
+- **`#[MapQueryParameter]`, `#[IsCsrfTokenValid]`, `#[IsGranted]`, `getInt()` e `getBoolean()`**: rispondono 400, 401 o 404 dove il sito risponde altro. Dove ci sono già, restano
 - **Un test in `tests/Convention/` che imponga `now()`**: segnalerebbe anche ogni `new DateTimeImmutable($valore)` che legge una data, e sono molti
+
+
+## 💤 Migliorie rimandate
+
+Viste il 2026-11-29 e rimandate per scelta: non si ripropongono, si tirano fuori quando qualcuno chiede cosa resta da migliorare. Chi ne fa una toglie la sua riga.
+
+- la finestra dei tag dell'editor inverte, a ogni salvataggio, due tag principali con lo stesso *ranking*, e con loro l'URL dell'articolo
+- `ShareOnSocial` non ha un limite all'indietro per i video (gli articoli ce l'hanno, 12 ore), e fuori da prod il video a caso va in errore se la lista è vuota
+- i log del cron ricevono una riga per ogni elemento, circa 31.000 per ogni `FilesToArticles`: `IteratorTrait` di [php-symfony-basecommand](https://github.com/TurboLabIt/php-symfony-basecommand) ridisegna la barra a ogni passo
+- `FilesHasher` fa un solo `flush()`, alla fine, e non gestisce `md5_file()` che restituisce `false`
+- le immagini che un articolo mostra e il database non ha più le elenca solo `ImagesToArticles`: agli autori non lo dice nessuno
+- `ChristmasArticleGeneratorTest` riscrive a ogni esecuzione l'edizione vera dell'anno sul database di dev
+- `Tag::getArticles()` ignora la pagina richiesta se ne ha già caricata una
+- la barra finale e i segmenti `.` e `..` nei link ad articoli e tag non vengono normalizzati (due badge linkano così: il controllo dei link dei test dovrebbe seguire un 301)
+- un client che accetta solo `image/jpeg` non riceve mai il formato `jpg` (`Image::getClientSupportedBestFormat()` cerca `image/jpg`)
+
+Resta invece com'è, per scelta, il `FILTER_VALIDATE_INT` sul cambio di stato di un articolo: `03` e `3.0` sono un 400.

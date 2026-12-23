@@ -16,7 +16,7 @@ Sono **esclusi** phpBB (`public/forum/`, UI di terze parti) e lo stack pubblicit
 
 | # | Gravità | Titolo | Ambiente |
 |---|---------|--------|----------|
-| 5 | 🟡 Medio | Gerarchia dei titoli non sequenziale (h1➡h3, h3➡h6, h1➡h4) | prod |
+| 5 | 🟡 Medio | Gerarchia dei titoli non sequenziale (h1➡h3, h3➡h6, h2➡h4) | prod |
 
 
 ### 5. 🟡 Medio — Gerarchia dei titoli non sequenziale
@@ -25,7 +25,7 @@ Audit `heading-order` (peso 3, tutte le pagine). Tre salti:
 
 - home: h1 ➡ h3 sulle card (nessun h2 in pagina) — [home/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/home/index.html.twig);
 - home: h3 ➡ h6 sui titoli della lista video (`tli-video-thumb-title`);
-- articolo: h1 ➡ h4 nel blocco sotto il titolo — [article/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/index.html.twig).
+- articolo: h2 ➡ h4 (h1 ➡ h4 se il testo non ha titoli) nei due blocchi dopo il testo, l'invito a condividere — [article/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/index.html.twig) — e "Gli autori" — [article/authors-bio.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/authors-bio.html.twig).
 
 **Correzione:** ritocco dei tag nei template (h3➡h2, h4➡h2; i titoli-video possono diventare non-heading). Il CSS del tema aggancia le classi (`.title`), non i tag, quindi il cambio dovrebbe essere neutro per lo stile — da verificare a build fatta e su [/1939](https://dev0.turbolab.it/1939).
 

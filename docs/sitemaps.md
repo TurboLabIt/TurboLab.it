@@ -46,7 +46,7 @@ Dei tag, la Sitemap elenca solo quelli la cui pagina può comparire nei motori d
 - i tag sostituiti da un altro (`tag.replacement_id`): la loro pagina risponde con un redirect 301 a quella del sostituto. Lo assegna ogni notte [TagAggregatorCommand](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/TagAggregatorCommand.php), che sposta sul sostituto anche gli articoli
 - i tag senza nemmeno un articolo già uscito: la loro pagina è `noindex` ([templates/archive/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/archive/index.html.twig))
 
-Un tag nuovo entra quindi nella Sitemap alla prima [generazione](#comando-di-generazione) dopo l'uscita del suo primo articolo. Fino al 2026-12-06 la Sitemap elencava tutti i tag: 77 su 1.058 erano di troppo. Anti-regressione: [SitemapGeneratorTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/SitemapGeneratorTest.php).
+Un tag nuovo entra quindi nella Sitemap alla prima [generazione](#comando-di-generazione) dopo l'uscita del suo primo articolo. Anti-regressione: [SitemapGeneratorTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/SitemapGeneratorTest.php).
 
 
 ## Topic del forum: solo l'indirizzo della pagina
@@ -58,7 +58,7 @@ I link del sito ai topic del forum finiscono con un frammento (`#p104454`), che 
 
 [/sitemap/news.xml](https://turbolab.it/sitemap/news.xml) non è uno dei file generati: la costruisce Symfony ([FeedController::newsSitemap()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/FeedController.php)), e in [config/custom/nginx.conf](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/nginx.conf) ha una `location =` tutta sua, altrimenti nginx la cercherebbe in `var/sitemaps/`. Elenca gli articoli usciti negli ultimi due giorni, gli unici che Google News considera, tranne le newsletter e gli articoli sponsorizzati.
 
-- ha lo stesso tag di cache dei feed (`app_feed`): un articolo appena uscito c'è subito, senza aspettare la notte
+- ha lo stesso tag di cache dei feed (`app_feed`): un articolo pubblicato adesso c'è subito, uno programmato entro 10 minuti dalla sua data, senza aspettare la notte
 - quando in due giorni sono usciti solo newsletter e articoli sponsorizzati è vuota: è giusto così, e le linee guida di Google lo permettono
 
 La pagina di un articolo porta poi ciò che Notizie principali, Google News e Discover leggono: `max-image-preview:large` nei meta robots, `og:type=article` con i meta `article:*`, e i dati strutturati JSON-LD (`NewsArticle` per le news, `Article` per gli altri formati) di [Article::getStructuredData()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Article.php). ⚠️ Il template stampa il JSON-LD con `|raw` apposta: `getStructuredDataJson()` lo ha già reso sicuro dentro uno `<script>`, e un altro escape lo romperebbe. Quali date contengono, prima e dopo l'uscita, lo dice [article-publishing.md](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/article-publishing.md).
@@ -68,7 +68,7 @@ Anti-regressione: [SeoNewsTest](https://github.com/TurboLabIt/TurboLab.it/blob/m
 
 ## Nessuna segnalazione (ping) ai motori
 
-La vecchia pratica di inviare un "ping" ai motori di ricerca dopo l'aggiornamento della sitemap [📚 non è più necessaria, né possibile](https://developers.google.com/search/blog/2023/06/sitemaps-lastmod-ping).
+La vecchia pratica di inviare un "ping" ai motori di ricerca dopo l'aggiornamento della sitemap [📚 non è più necessaria, né possibile](https://developers.google.com/search/blog/2023/06/sitemaps-lastmod-ping). I singoli articoli appena usciti vengono invece segnalati con [IndexNow](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/social-network-sharing.md#indexnow-gli-articoli-del-run-ai-motori-di-ricerca---appserviceindexnow) (Bing e altri, non Google).
 
 
 ## Sitemap all'interno di una cartella...?
@@ -94,4 +94,4 @@ Il comando utilizzato è [scripts/sitemap-generate.sh](https://github.com/TurboL
 
 La procedura genera dapprima i file nella cartella temporanea `var/sitemaps_new/`. Solo se la generazione termina correttamente questa cartella sostituisce la "vera" `var/sitemaps/`.
 
-Con l'opzione `--dry-run` il comando genera i file in una cartella tutta sua, nuova a ogni esecuzione, dentro la cartella temporanea di sistema (`/tmp/SitemapGenerator-dry-run-…/`): ne stampa il percorso e ve li lascia, per poterli esaminare. `var/sitemaps_new/` e `var/sitemaps/` restano come sono, e il sito continua a servire la Sitemap precedente. La cartella non viene cancellata dal comando: va rimossa a mano quando non serve più. Fino al 2026-11-29 il *dry run* svuotava e riscriveva `var/sitemaps_new/`, saltando solo lo spostamento finale, e la lasciava lì. Anti-regressione: [SitemapGeneratorTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/SitemapGeneratorTest.php).
+Con l'opzione `--dry-run` il comando genera i file in una cartella tutta sua, nuova a ogni esecuzione, dentro la cartella temporanea di sistema (`/tmp/SitemapGenerator-dry-run-…/`): ne stampa il percorso e ve li lascia, per poterli esaminare. `var/sitemaps_new/` e `var/sitemaps/` restano come sono, e il sito continua a servire la Sitemap precedente. La cartella non viene cancellata dal comando: va rimossa a mano quando non serve più. Anti-regressione: [SitemapGeneratorTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/SitemapGeneratorTest.php).

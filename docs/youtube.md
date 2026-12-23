@@ -1,7 +1,7 @@
 # [Video di YouTube sul sito](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/youtube.md)
 
-Questo documento tratta i video del canale YouTube nel [calendario](https://turbolab.it/calendario) e
-l'autorizzazione che serve per leggere quelli programmati.
+Questo documento tratta i video del canale YouTube: da dove arrivano le liste, il
+[calendario](https://turbolab.it/calendario) e l'autorizzazione che serve per leggere quelli programmati.
 
 
 ## Da dove arrivano i video - App\Service\YouTubeChannelApi
@@ -13,6 +13,15 @@ l'autorizzazione che serve per leggere quelli programmati.
   (`APP_YOUTUBE_API_KEY`)
 - `getAllVideos()` — tutti i video, per il calendario. Con la sola API key sono quelli pubblici; con l'autorizzazione
   del proprietario del canale ci sono anche quelli programmati
+
+Un aggiornamento di `getLatestVideos()` è una chiamata a `playlistItems.list` sulla playlist dei caricamenti, che ha l'ID
+del canale con `UU` al posto di `UC`: 1 unità, qualunque sia `maxResults`. La lista resta in cache 17 minuti
+(`CACHE_MINUTES`), 3 ore se scaricata prima delle 06:00, 170 minuti quando l'API fallisce e viene servita l'ultima risposta
+salvata su disco. Fuori da prod basta una risposta salvata da meno di 48 ore, senza chiamare l'API. Ogni numero di
+risultati ha la sua voce di cache: homepage e social ne chiedono 10, la newsletter 50.
+
+⚠️ La data di un video è `contentDetails.videoPublishedAt`, cioè quando è uscito, non `snippet.publishedAt`, cioè quando è
+entrato nella playlist. Entrano nella lista solo i video pubblici (`status.privacyStatus`).
 
 Un aggiornamento di `getAllVideos()` costa 2 unità ogni 50 video, una per la lista e una per riconoscere gli Shorts (12
 chiamate per i 254 di dicembre 2026), più una o due con l'autorizzazione, sulle 10.000 al giorno. La lista resta in

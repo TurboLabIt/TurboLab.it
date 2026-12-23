@@ -14,7 +14,7 @@ Anche gli agenti AI (Claude Code) aprono le issue come chiunque altro, con l'acc
 
 La chiusura è nella skill [.claude/skills/tli-issue-close](https://github.com/TurboLabIt/TurboLab.it/tree/main/.claude/skills/tli-issue-close): `Closes #N` nel messaggio del commit che corregge il problema (GitHub chiude la issue quando il commit arriva su `main`), poi una risposta nella discussione sul forum, pubblicata subito con lo stesso account, che dice agli utenti che cosa è cambiato. Mai un commento su GitHub: le issue sono solo un indice.
 
-Non serve alcun accesso ai server: lo script della skill esegue login via HTTPS come il browser, senza "ricordami", con username e password salvati in `/etc/turbolab.it/account-turbolab.it.conf` (fuori dal repository e da Symfony, permessi 600). La prima volta la skill li chiede e crea il file. Lo script li invia solo a `turbolab.it` e ai suoi sottodomini: qualsiasi altro host viene rifiutato.
+Non serve alcun accesso ai server: lo script della skill esegue il login via HTTPS come il browser, con l'account salvato sul PC, fuori dal repository (dettagli nella skill).
 
 
 ## Architettura
@@ -88,10 +88,7 @@ Prima di creare la issue su GitHub, ci sono due check:
 
 [src/Service/GitHub.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/GitHub.php) esegue `POST https://api.github.com/repos/{path}/issues` con header `Authorization: Bearer {token}`. Il repository (`path`) e il token arrivano al suo costruttore dall'attributo `#[Autowire]`, a partire dalle variabili d'ambiente `GITHUB_PATH` e `GITHUB_ACCESS_TOKEN_ISSUES`.
 
-Due dettagli importanti:
-
-- **fuori da `prod` la chiamata è cortocircuitata**: `GitHub::createIssue` ritorna una issue fittizia (numero `00-test`) *senza* contattare GitHub. Così gli ambienti di sviluppo e i test non creano issue reali sul repository
-- in ambienti diversi da `prod` il titolo viene prefissato con un *tag* d'ambiente (es. `[DEV] `) da `getEnvTag()`
+⚠️ **Fuori da `prod` la chiamata è cortocircuitata**: `GitHub::createIssue` ritorna una issue fittizia (numero `00-test`) *senza* contattare GitHub. Così gli ambienti di sviluppo e i test non creano issue reali sul repository
 
 
 ## Blocco della conversazione su GitHub
@@ -122,9 +119,9 @@ Per questi motivi, `updatePost` non scrive direttamente nel database, ma esegue 
 
 [public/special-pages/issues.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/public/special-pages/issues.php):
 
-- **risponde solo a richieste provenienti da `127.0.0.1`** (`403` altrimenti). È un punto delicato — modifica un post per conto di un utente senza autenticarlo a sua volta — perciò l'unico chiamante legittimo è il backend Symfony sullo stesso host, e la pagina non è raggiungibile dall'esterno. Il commento in cima al file documenta il *contratto* interno e un esempio di chiamata `curl` da localhost
+- **risponde solo a richieste provenienti da `127.0.0.1`** (`403` altrimenti). È un punto delicato — modifica un post per conto di un utente senza autenticarlo a sua volta — perciò l'unico chiamante legittimo è il backend Symfony sullo stesso host, e la pagina non è raggiungibile dall'esterno. Il commento in cima al file riporta un esempio di chiamata `curl` da localhost
 - esegue il *bootstrap* di phpBB e carica post/topic/forum/autore
-- prende il BBCode grezzo del post, vi accoda `🪲 [url=...]Issue #N su GitHub[/url]`, lo ri-processa con `parse_message` e salva la modifica con `submit_post('edit', ...)`, indicando come motivo della modifica "Link to GitHub issue #N" e come autore della modifica l'utente che ha aperto la segnalazione
-- risponde `200` con l'URL del post aggiornato
+- prende il BBCode grezzo del post, vi accoda `[b]🪲 [url=...]Issue #N su GitHub[/url][/b]`, lo ri-processa con `parse_message` e salva la modifica con `submit_post('edit', ...)`, indicando come motivo della modifica "Link to GitHub issue #N" e come autore della modifica l'utente che ha aperto la segnalazione
+- risponde `200` con un messaggio di conferma, che il backend ignora: l'URL mandato al client è quello del post, costruito da Symfony
 
 Se questo secondo passaggio fallisce **dopo** che la issue è già stata creata su GitHub, `updatePost` solleva un'eccezione con un messaggio dedicato: avvisa l'utente che la issue è stata creata correttamente (ringraziandolo) ma che l'aggiornamento del post è fallito, invitandolo ad aprire una nuova discussione per segnalare quest'ultimo problema.

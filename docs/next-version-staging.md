@@ -15,12 +15,12 @@ All'indirizzo [next.turbolab.it](https://next.turbolab.it) è disponibile l'ista
 
 Piuttosto, vogliamo sempre linkare il presente documento ([permalink](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/next-version-staging.md)).
 
-D'altro canto, è bene capire che il presente documento è disponibile pubblicamente, e contiene tutte le informazioni necessarie per accedere all'instanza di staging. È dunque necessario **trattare l'istanza di staging come un sito pubblico**, mantenendo il massimo decoro e professionalità anche durante le prove.
+D'altro canto, è bene capire che il presente documento è disponibile pubblicamente, e contiene tutte le informazioni necessarie per accedere all'istanza di staging. È dunque necessario **trattare l'istanza di staging come un sito pubblico**, mantenendo il massimo decoro e professionalità anche durante le prove.
 
 
 ## Codice sorgente
 
-Al contrario dell'istanza di produzione, next.turbolab.it utilizza SEMPRE il codice più aggiornato disponibile sul [repository GitHub](https://github.com/TurboLabIt/TurboLab.it): è infatti attivo l'[autodeploy di Webstackup](https://github.com/TurboLabIt/webstackup/blob/master/script/php-pages/readme.md#how-to-autodeploy) che esegue automaticamente [deploy.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/deploy.sh) a ogni push sul branch `main`.
+Al contrario dell'istanza di produzione, next.turbolab.it utilizza SEMPRE il codice più aggiornato disponibile sul [repository GitHub](https://github.com/TurboLabIt/TurboLab.it): a ogni push sul branch `main` si aggiorna da solo ([Server finale di staging](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/next-server.md#server-finale-di-staging)).
 
 
 ## Dati di test
@@ -34,7 +34,7 @@ L'istanza di staging utilizza **una copia** dei seguenti dati di produzione:
 
 È dunque possibile **creare, modificare, eliminare liberamente qualsiasi elemento**, senza che le modifiche si riflettano sul sito di produzione.
 
-Di contro, è bene notare che le procedure automatiche **sovrascrivono** periodicamente i dati presenti su next.turbolab.it con quelli dell'istanza di produzione.
+Di contro, è bene notare che ogni importazione dei dati di produzione, lanciata a mano con [autodeploy-download-import.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/autodeploy-download-import.sh), **sovrascrive** i dati presenti su next.turbolab.it.
 
 
 ## Invio email

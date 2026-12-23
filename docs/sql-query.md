@@ -4,5 +4,5 @@
 ## Articoli con titolo più lungo
 
 ````sql
-SELECT id, title, LENGTH(title) AS num FROM article ORDER BY num DESC LIMIT 10;
+SELECT id, title, CHAR_LENGTH(title) AS num FROM article ORDER BY num DESC LIMIT 10;
 ````

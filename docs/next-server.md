@@ -13,7 +13,7 @@ Sul server di produzione è attiva la configurazione "[gateway-1](https://github
 
 Questo primo gateway DEVE utilizzare certificati HTTPS validi per `next.turbolab.it` (comando di generazione: [https-generate-certs.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/https-generate-certs.sh)).
 
-L'indirizzo IP di `proxy_pass` ivi impiegato DEVE essere quello del'interfaccia WAN del "tier IV data center" che ospita il server vero e proprio sul quale è in esecuzione `next.turbolab.it`.
+L'indirizzo IP di `proxy_pass` ivi impiegato DEVE essere quello dell'interfaccia WAN del "tier IV data center" che ospita il server vero e proprio sul quale è in esecuzione `next.turbolab.it`.
 
 
 ## gateway-2 su stargate presso tier IV data center

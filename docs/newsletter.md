@@ -64,7 +64,7 @@ Le due pagine di esito, gestite da [NewsletterController](https://github.com/Tur
 - `/newsletter/iscrizione/{token}` accetta solo POST (il pulsante della pagina di dis-iscrizione): un GET riceve `405`
 - entrambe le pagine sono `noindex,nofollow`
 
-⚠️ Fino al 4 dicembre 2026 le due pagine si linkavano a vicenda, ognuna con un token nuovo, quindi con un indirizzo sempre nuovo: una trappola per crawler. Con i token di System, che l'anteprima dà a chiunque non sia loggato, alcuni crawler rimbalzavano tra le due pagine: nei log di produzione, dal 14 ottobre 2026 (il più vecchio conservato) al 5 dicembre, sono 3,2 milioni di richieste, fino a 110.000 al giorno, a ritmo costante giorno e notte, da reti di hosting e proxy, quasi tutte con lo stesso schema (cinque versioni di Chrome per smartphone in parti uguali; referer assenti o finti: pagine del sito che non hanno quei link, o cinque motori di ricerca in parti uguali). Erano tutte con i token di System o con token non validi, e nessuna ha cambiato lo stato di qualcuno: System resta non iscritto (vedi sopra), e i token non validi ricevono `400`. Nessun utente reale è stato coinvolto: nello stesso periodo ognuno compare solo con la dis-iscrizione partita dall'email. Il danno era solo il carico sul server. Un nuovo link che cambia lo stato di un utente deve portare a una pagina con un pulsante, non agire al GET.
+⚠️ Un nuovo link che cambia lo stato di un utente deve portare a una pagina con un pulsante, non agire al GET. Fino al 4 dicembre 2026 le due pagine si linkavano a vicenda, ognuna con un token nuovo, quindi con un indirizzo sempre nuovo: una trappola per crawler. Con i token di System, che l'anteprima dà a chiunque non sia loggato, alcuni ci rimbalzavano dentro fino a 110.000 volte al giorno. Nessuna iscrizione è cambiata (System resta non iscritto, vedi sopra, e i token non validi ricevono `400`): il danno era il carico sul server.
 
 
 ## Comando di invio
@@ -94,7 +94,7 @@ La newsletter viene inviata agli iscritti tramite il servizio esterno [SMTP2Go](
 
 Per un periodo si è usato [Postmark](https://postmarkapp.com/), abbandonato dopo che ha silenziosamente smesso di inviare per un certo periodo di tempo.
 
-In origine, si inviava direttamente dall'SMTP del server (per non dipendere da terzi, risparmiare sui costi e non condividere gli indirizzi degli iscritti), e questo sarebbe ancora oggi il metodo preferito. Ma si è rivelato impossibile ottenere un tasso di *delivery* accettabile: nonostante SPF, DKIM, DMARC, PTR e nessuna presenza in blacklist, è chiaro che questa modalità è divenuta impossibile.
+In origine, si inviava direttamente dall'SMTP del server (per non dipendere da terzi, risparmiare sui costi e non condividere gli indirizzi degli iscritti), e questo sarebbe ancora oggi il metodo preferito. Ma si è rivelato impossibile ottenere un tasso di *delivery* accettabile: nonostante SPF, DKIM, DMARC, PTR e nessuna presenza in blacklist, è chiaro che questa modalità è divenuta impossibile. Vedi anche [Gestione blacklist Cloudmark](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/email-blacklist-cloudmark.md).
 
 
 ## Gestione email con errori (bounce)
@@ -117,7 +117,7 @@ Tale comando viene eseguito quotidianamente via [prod/cron](https://github.com/T
 
 ## Video di YouTube - la settimana, poi gli Shorts
 
-La sezione `Ultimi video` mostra i video usciti negli ultimi 7 giorni, fino al momento dell'invio: la stessa finestra degli articoli e delle discussioni del forum. Li prende [Newsletter::loadVideos()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Newsletter.php) dalla lista di [YouTubeChannelApi::getLatestVideos()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/YouTubeChannelApi.php), chiesta con 50 risultati: il massimo di una chiamata `playlistItems.list`, e la stessa voce di cache che legge ShareOnSocial ([vedi social-network-sharing.md](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/social-network-sharing.md#video-di-youtube-condivisi-dal-primo-run-che-li-vede---varshare-on-socialjson)). Fino al 2026-12 la sezione mostrava sempre gli ultimi 4 video, di qualunque data: lo stesso video ha aperto la sezione in 53 uscite.
+La sezione `Ultimi video` mostra i video usciti negli ultimi 7 giorni, fino al momento dell'invio: la stessa finestra degli articoli e delle discussioni del forum. Li prende [Newsletter::loadVideos()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Newsletter.php) dalla lista di [YouTubeChannelApi::getLatestVideos()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/YouTubeChannelApi.php), chiesta con 50 risultati: il massimo di una chiamata `playlistItems.list`. È una voce di cache diversa da quella di homepage e social, che ne chiedono 10 ([durate della cache](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/youtube.md#da-dove-arrivano-i-video---appserviceyoutubechannelapi)).
 
 Per ogni video, dal più recente:
 

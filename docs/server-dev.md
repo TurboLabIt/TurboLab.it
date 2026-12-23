@@ -39,6 +39,17 @@ A questo punto, sarà possibile collegarsi in SSH impartendo:
 6. `bash /var/www/turbolab.it/scripts/cache-clear.sh`
 
 
+## Prove sui dati: cosa è lecito, e le trappole
+
+Il database è una copia di quello di produzione e viene reimportato: qualunque prova è lecita, scritture comprese, e ciò che una prova lascia non è lavoro da finire.
+
+- **⚠️ Le email del forum.** Gli utenti della copia sono quelli veri. Due cose impediscono di scrivere a loro: l'invio spento (`email_enable`), che [db-post-restore.sql](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/dev/db-post-restore.sql) ripristina dopo ogni importazione, e il *redirect-all* di postfix ([punto 4](#configurazione-server-dev)). Prima di un'azione che notifica (una risposta, una citazione, un messaggio privato) si controlla la prima: `bash scripts/phpbb-cli.sh config:get email_enable` deve rispondere `0`. Le email di Symfony finiscono invece su Mailtrap
+- **`db-post-restore.sql` non va lanciato a mano**: svuota le sessioni di phpBB, e tutti devono rifare il login
+- **Un login rifiutato può essere una password cambiata in produzione** dopo l'ultima importazione. Non si riprova (phpBB conta i tentativi falliti): per vedere una pagina come un certo utente c'è la skill [tli-logged-in-check](https://github.com/TurboLabIt/TurboLab.it/tree/main/.claude/skills/tli-logged-in-check). Per provare il login vero si dà all'account un hash provvisorio, si tiene da parte l'originale e lo si rimette **cercando per ID utente**: phpBB rifà l'hash al primo login, e cercando per hash non si troverebbe più niente
+- **Gli articoli non hanno uno storico.** Per vedere il testo com'era prima di una modifica si cerca in una copia vecchia del database, in `backup/db-dumps/` (la pulizia è automatica: quello che c'è varia). `7z x -so <dump>` la legge senza scriverla su disco; ⚠️ l'ordine delle colonne cambia da una copia all'altra, e va letto nel `CREATE TABLE` di ognuna
+- **Il testo di un comando è pubblico finché il comando gira**: ogni utente della macchina lo legge in `/proc/<pid>/cmdline`. Password e token non si scrivono mai in un comando (`mysql -p...`, `curl -H`): si mettono in un file con permessi 600, si passano con `programma < file` e si cancella il file
+
+
 ## Xdebug con Visual Studio Code
 
 [📚 Guida Remote Dev con Visual Studio Code](https://turbolab.it/1540)
@@ -75,7 +86,7 @@ Utilizzando Visual Studio Code è necessario mantenere commentata la riga `#Remo
 Utilizzando phpStorm è necessario de-commentare la riga `RemoteForward 9003 localhost:9003` presente nella config SSH indicata sopra.
 
 
-## Link vendor/turbolab.it
+## Link vendor/turbolabit
 
 Per utilizzare la cartella separata con i package su PC dev Windows:
 
@@ -83,6 +94,8 @@ Per utilizzare la cartella separata con i package su PC dev Windows:
 rmdir /s /q "D:\Dev\Webdev\turbolab.it-v2\vendor\turbolabit"
 mklink /D "D:\Dev\Webdev\turbolab.it-v2\vendor\turbolabit" D:\Dev\Webdev\symfony-vendor-turbolabit-link
 ````
+
+Su dev0 i link li crea [scripts/cache-clear.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/cache-clear.sh): vedi la skill [tli-package-release](https://github.com/TurboLabIt/TurboLab.it/tree/main/.claude/skills/tli-package-release).
 
 
 ## Test automatici - tests/

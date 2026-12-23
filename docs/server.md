@@ -16,7 +16,7 @@ I file di configurazione dei server (nginx, PHP, MySQL, cron, logrotate...) stan
 
 In dev li installa invece [scripts/cache-clear.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/cache-clear.sh).
 
-[deploy_run.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/deploy_run.sh) comincia da `zzupdate server`, che aggiorna anche webstackup e gli altri strumenti in `/usr/local/turbolab.it/`.
+[deploy_run.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/deploy_run.sh) comincia da `zzupdate server`, che aggiorna anche webstackup e gli altri strumenti in `/usr/local/turbolab.it/`. Quelle copie sono di `root` e possono essere indietro: per modificare uno strumento si clona il suo repository da GitHub, si fa push da lì, e i server lo prendono al deploy successivo.
 
 
 ## Bloccare un indirizzo IP - zzfirewall

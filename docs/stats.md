@@ -36,7 +36,7 @@ Utenti registrati, iscritti alla newsletter, post e articoli pubblicati vengono 
 
 Alcune sezioni più sensibili sono **visibili solo ai membri dello staff** (utenti con `ROLE_EDITOR`).
 
-I dati GA4 vengono letti in tempo reale dalla [GA4 Data API](https://developers.google.com/analytics/devguides/reporting/data/v1) e poi messi in cache per alcune ore (`InfoController::CACHE_DEFAULT_EXPIRY`).
+I dati GA4 vengono letti in tempo reale dalla [GA4 Data API](https://developers.google.com/analytics/devguides/reporting/data/v1) e poi messi in cache per 6 ore (`GoogleAnalytics::CACHE_REPORT_SECONDS`).
 
 I dati phpBB (utenti registrati, post nel forum, ecc.) sono letti via Doctrine.
 
@@ -59,7 +59,7 @@ Per far funzionare la pagina servono **due elementi**:
 
 Da [Google Analytics](https://analytics.google.com) ➡ ⚙ *Admin* ➡ *Property settings* ➡ *Property details*: in alto a destra appare un numero a 9–10 cifre (NON la stringa `G-XXXXXXXX`, che è la *measurement ID*, una cosa diversa).
 
-Va valorizzata nella variabile di ambiente, all'interno del file `.env.<dev|staging|prod>.local:
+Va valorizzata nella variabile di ambiente, all'interno del file `.env.<dev|staging|prod>.local`:
 
 ````
 APP_GOOGLE_ANALYTICS_PROPERTY_ID=123456789
@@ -122,7 +122,7 @@ Procedura passo-passo:
 - **Access token**: cache di 50 minuti (i token Google durano 60 minuti).
 - **Filtro sull'Italia**: lo aggiunge [GoogleAnalytics::fetchRows()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/GoogleAnalytics.php), insieme al filtro proprio del report, se c'è. ⚠️ Un nuovo report deve passare da lì, altrimenti conta anche i bot
 - **Report GA4**: per ogni intervallo richiesto vengono lanciate più `runReport` (serie giornaliera + report aggregati per ranking), in alcuni casi affiancate dal report dell'anno precedente sfalsato di **364 giorni** (52 settimane: in questo modo il giorno della settimana è preservato). I singoli report sono messi in cache con chiave indipendente per ogni intervallo: la prima visita "scalda" la cache, le seguenti sono istantanee.
-- **Cache**: la response HTML/JSON aggregata viene memorizzata per alcune ore (`InfoController::CACHE_DEFAULT_EXPIRY`); il caching avviene solo per le richieste anonime — le richieste autenticate (per cui la response varia in base al ruolo, vedi gating staff-only) sono sempre rigenerate.
+- **Cache**: la response HTML/JSON aggregata viene memorizzata per alcune ore (`InfoController::CACHE_DEFAULT_EXPIRY`); il caching avviene solo per le richieste anonime — le richieste autenticate (per cui la response varia in base al ruolo, vedi gating staff-only) sono sempre rigenerate, ma dai report GA4 già in cache.
 
 
 ### Troubleshooting
