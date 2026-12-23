@@ -1,0 +1,70 @@
+# [Annunci pubblicitari](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/ads.md)
+
+Questo documento tratta gli annunci del sito e del forum: dove stanno e perché, chi non li vede, cosa succede a chi li blocca.
+
+
+## Sticky 300x600: ultimo della colonna laterale, con il markup che Clickio si aspetta
+
+Sul sito gli annunci sono di Clickio, sul forum di AdSense. [templates/base.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/base.html.twig) carica su ogni pagina il consenso, il codice comune e i due sticky in basso (728x90 per i desktop, 320x100 per i telefoni): quale mostrare lo decide Clickio secondo il dispositivo.
+
+Il terzo sticky, 300x600 ([templates/ads/clickio/sticky-sidebar.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/ads/clickio/sticky-sidebar.html.twig)), è solo negli articoli, per chi legge. È l'ultimo elemento della colonna laterale ([templates/parts/column-articles.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/parts/column-articles.html.twig)) e resta fermo sullo schermo mentre l'articolo scorre, quindi nella colonna niente può venire dopo di lui. Gli articoli sopra sono al massimo 3 (`ArticleCollection::SIDEBAR_MAX_ARTICLES`), così ci si arriva prima. `/info` usa la stessa colonna senza annunci (`hasAds: false`): è troppo corta.
+
+La configurazione dell'annuncio è di Clickio, la stessa di TLI1, e resta com'è: è il nostro markup che le si adegua, per scelta. Indica i confini dello sticky con due selettori CSS:
+
+- comincia sotto `ul.sidebar_list>li.widget.widget-sidebar:nth-last-of-type(1)` (`s_s_top`): per questo la colonna è una `ul.sidebar_list` di `li.widget.widget-sidebar`
+- si ferma sopra il primo `footer` della pagina (`s_s_bot`): per questo la biografia dell'autore e i link agli articoli precedente e successivo sono il `<footer>` dell'articolo. Con il solo footer del sito, l'annuncio passerebbe sopra i commenti, che sono a tutta larghezza
+
+⚠️ Se uno dei due selettori non trova nulla, l'annuncio non compare e nessun errore lo dice. [tests/Smoke/ArticleSidebarAdTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/ArticleSidebarAdTest.php) controlla entrambi. Dove tra i due non c'è abbastanza spazio (articoli molto corti) l'annuncio resta al suo posto senza seguire lo scorrimento; in quelli lunghi se ne alternano fino a 10 lungo la colonna (`s_lmt`), ognuno fermo per circa una schermata (`s_d_trvl`).
+
+In homepage non c'è un posto per lui: in fondo alle sue colonne avrebbe poche decine di pixel in cui muoversi, o nessuno, e il primo `footer` è quello del sito, quindi coprirebbe le sezioni a tutta larghezza.
+
+La configurazione in uso si legge nello script di Clickio che ogni pagina carica (`device` è `[desktop, tablet, mobile]`). 🛑 Mai caricando gli annunci in un browser headless: conterebbero come visualizzazioni finte. ⚠️ L'ID di un annuncio nel pannello di Clickio non è quello nel codice.
+
+🛑 Due posizioni valutate e scartate, per scelta: sopra il testo (lo spinge fuori dalla prima schermata) e l'inserimento automatico di Clickio dentro il testo (fino a 20 annunci per articolo).
+
+
+## Coppia di annunci 336x280: fine articolo, homepage ed elenchi
+
+I due annunci prima dei tag ([templates/ads/clickio/square-pair.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/ads/clickio/square-pair.html.twig)) stanno fianco a fianco quando c'è posto e si impilano altrimenti (flex con `flex-wrap` di Bootstrap). Affiancati servono 688 px (2 × 336 più 16 di spazio), ma tra 1200 e 1399 px la colonna del testo è larga 676 px: per questo `.tli-ad-pair` ([assets/styles/article.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/article.css)) si allarga sui 30 px di padding laterale del riquadro dell'articolo (`.post-layout-top-content-3` del tema), come fa Newspark stesso con `.post-layout-top-content-2`. Solo da 576 px in su: sotto, il tema porta il padding a 15 px, e un margine di -30 px farebbe scorrere la pagina di lato.
+
+Risultato: affiancati da 1200 px in su e tra 712 e 991 px (articolo a tutta larghezza), impilati tra 992 e 1199 px e sotto i 712.
+
+Ognuno sta al centro della sua metà della riga: ogni posto (`.tli-ad-pair > div` in [assets/styles/ads.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/ads.css), globale perché la coppia è negli articoli, in homepage e negli elenchi) parte da 336 px e cresce quanto l'altro, e centra il contenitore che Clickio ci inserisce. Base di 336 px, non 0: con 0 i due posti starebbero sempre sulla stessa riga e non si impilerebbero mai; e nemmeno `auto`, che con un solo annuncio arrivato darebbe due metà diverse. In homepage le metà cadono così sotto le due colonne di card. Lo stesso annuncio può ripetersi perché Clickio ne dà uno a ogni `<script>` che contiene il suo codice (`['b']['_601521']`): ogni copia deve averlo scritto per intero.
+
+In homepage la stessa coppia segue tutte e quattro le card dello slider in alto, prima del mosaico ([templates/home/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/home/index.html.twig)). Lì sta sotto la prima schermata a tutte le risoluzioni comuni (comincia a 1229 px dall'alto a 1366, a 1157 px da 1536 in su): non spinge giù le notizie, e il suo arrivo in ritardo non sposta nulla di visibile al caricamento. Tra le due righe di card sarebbe entrata nella prima schermata di un monitor 1920x1080. La colonna principale è abbastanza larga senza allargarsi sul padding (736 px tra 1200 e 1399, 856 da 1400, da 688 in su tra 712 e 991; `article.css` in homepage non c'è), quindi affiancati e impilati nelle stesse fasce dell'articolo. La colonna di destra finisce prima di quella principale: a 1366 lo spazio vuoto sotto di lei passa da circa 690 a circa 990 px.
+
+Negli elenchi di articoli ([templates/archive/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/archive/index.html.twig): tag, news, pagine successive della homepage, autori, viste) la griglia procede a cicli di dieci card (due grandi, due righe da tre, due grandi), e la coppia occupa una riga intera (`col-12`), due volte per pagina al massimo, dopo le prime due righe: dopo le due card grandi (la 2ª card) e dopo la prima riga da tre (la 5ª). Tutte e due in cima per scelta di Zane, pur sapendo che la prima entra nella prima schermata a 1920x1080 (da 912 px, su circa 970 visibili) e su un tablet verticale 820x1180 (da 900-960 px, su circa 1100), dove gli annunci che arrivano in ritardo spostano in vista la seconda riga di card. Alle altre risoluzioni comuni la prima comincia sotto la prima schermata: tra 912 e 1156 px dall'alto su desktop e tablet, tra 1500 e 2000 px circa sui telefoni. La seconda comincia tra 1770 e 2240 px su desktop e tablet, oltre i 3700 sui telefoni: sui desktop le separa una sola riga di card, circa 630 px, quindi scorrendo se ne vedono parti di tutte e due insieme. Il contenitore a tutta larghezza basta sempre (1296 px da 1400, 1116 tra 1200 e 1399, 936 tra 992 e 1199, da 688 in su tra 712 e 991): affiancati da 712 px in su, impilati sotto.
+
+Le misure in homepage e negli elenchi sono di novembre 2026. A dicembre le voci del menu sono diventate più basse ([StellarNav](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/assets-frontend.md#stellarnav)): da 992 px in su le coppie cominciano circa 20 px più in alto dove il menu sta su una riga, circa 40 dove va a capo; sui telefoni non cambia nulla. Sui tablet in verticale, che da dicembre usano [tutta la larghezza](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/assets-frontend.md#tablet-in-verticale-la-pagina-usa-tutta-la-larghezza), negli elenchi la prima coppia comincia tra 870 e 990 px dall'alto e la seconda tra 1570 e 1710; tra 576 e 767 px, dove le card sono una per riga, a circa 1500 e oltre i 3200. In homepage comincia oltre i 2000 px in tutta la fascia.
+
+Ogni coppia compare solo se dopo di lei restano almeno due card (`loop.revindex0 >= 2`), per via di uno dei Better Ads Standards: con annunci oltre il 30% dell'altezza della pagina mobile, Chrome può bloccare gli annunci dell'intero sito. Su un telefono, contando lo sticky in basso, un elenco di due card chiuso dalla coppia è per il 37% annunci, uno di tre per il 30%, uno di quattro tra il 22 e il 26%. Per lo stesso motivo non è più fitta di così: su un telefono ogni coppia è un blocco di quasi 600 px.
+
+
+## Chi non vede gli annunci: lo staff, tranne dove la cache è di tutti
+
+I template degli annunci ([templates/ads/clickio/](https://github.com/TurboLabIt/TurboLab.it/tree/main/templates/ads/clickio)) li mostrano a meno che la pagina non passi `hasAds` falso: una pagina che non lo passa ha gli annunci. Non li ha:
+
+- lo staff (gli editor), sulle pagine costruite per chi le guarda, cioè senza cache o in cache solo per chi non ha fatto login (`isCachable(true)`): pagine autore, `/info`, `/statistiche`, ricerca, calendario, `/scrivi`, `/scarica/da-controllare` e `/immagini/orfane` passano [BaseController::hasAdsForCurrentUser()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/BaseController.php);
+- in un articolo, chi lo può modificare (lo staff e gli autori dell'articolo), e nessuno se l'articolo ha `show_ads` a 0 ([ArticleController](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/ArticleController.php));
+- nessuno, nelle pagine di iscrizione e disiscrizione della newsletter.
+
+`show_ads` viene da TLI1 e non ha un'interfaccia: si imposta a mano nel database. È a 0 su una decina di articoli, compreso quello dei test, quindi un test sugli annunci prende il suo articolo da `BaseT::getArticleWithAds()`.
+
+Su homepage, `/news`, tag e viste lo staff li vede: lì la cache delle viste dà la stessa copia a tutti, anche a chi ha fatto login, quindi la scelta la farebbe chi l'ha costruita, e una visita dello staff subito dopo una pubblicazione (che svuota quelle cache) lascerebbe la pagina senza annunci per tutti. La stessa regola era stata messa in homepage a maggio 2026, e tolta due giorni dopo proprio per questo. In dev e in test la cache è spenta, quindi lì l'errore non si vedrebbe: [tests/Smoke/StaffNoAdsTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/StaffNoAdsTest.php) controlla anche che su queste pagine lo staff abbia ancora gli annunci.
+
+
+## Avviso a chi blocca gli annunci: una barra fissa in basso, che non sposta la pagina
+
+Chi blocca gli annunci vede una sola barra, fissata in fondo allo schermo al posto dello sticky che l'ad-blocker ha tolto ([templates/ads/handstop.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/ads/handstop.html.twig)): il testo è quello dell'avviso di sempre, in tre paragrafi (le eccezioni, con il link al 3557; la donazione; la promessa che il sito resta usabile comunque), con le due mani ai lati (una sola sui telefoni), e il pulsante «Nascondi avviso per 3 giorni» la toglie da ogni pagina per tre giorni (cookie `tli-economics-2025`). La fa comparire [assets/js/economics.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/economics.js), 7 secondi dopo il caricamento, solo se la pagina aspetta annunci (`window.tliExpectAxx`, scritto dal codice degli annunci), se non c'è la finestra del consenso e se nel frattempo non è arrivato nessun annuncio, né di Clickio né di AdSense. Una pagina senza annunci (`hasAds` falso) non ha nemmeno la barra.
+
+È la stessa sul sito, in fondo a [templates/base.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/base.html.twig), e sul forum, nell'evento `overall_footer_content_after` ([templates/forum/90-overall-footer.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/forum/90-overall-footer.html.twig)). Lo stile ([assets/styles/handstop.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/handstop.css)) è importato da tutti e due e fissa il font e `display: inline` sui link: il CSS del forum rende i link `inline-block` e ingrandisce il testo dei paragrafi, e la barra andava a capo a ogni link. Alta 164 px su desktop (il 21% dello schermo a 1366x768, il 15% a 1920x1080), 186 su un tablet a 768 px, 238 su un telefono a 390 e 412 px (28% e 26%), 259 a 360 (33%). Il testo intero è una scelta di Zane (dicembre 2026), dopo aver visto una versione corta di una riga, alta 114 px sui telefoni e 65 su desktop: si notava troppo poco.
+
+Fino a dicembre 2026 l'avviso stava nella pagina, uno per annuncio: tra l'header e il contenuto, prima della coppia di 336x280, nella colonna laterale, in cima al forum e dopo il primo post di un topic. Compariva senza spazio riservato e spostava in basso tutto quello che c'era sotto, a chi era ancora in cima alla pagina: misurato su dev0 con gli annunci bloccati, CLS 0,33 su un telefono e 0,48 sul forum, 0,09-0,12 su desktop. ⚠️ Fissa, la barra non sposta niente quando compare: deve restare `position: fixed`, e quello che arriva dopo il caricamento non va messo nel flusso della pagina senza riservargli lo spazio. 🛑 Nemmeno un lightbox, che il CLS lo eviterebbe: un riquadro che copre la pagina mentre si legge è un interstitial intrusivo, e Google chiede banner che occupino una piccola parte dello schermo (📚 [Avoid intrusive interstitials and dialogs](https://developers.google.com/search/docs/appearance/avoid-intrusive-interstitials)).
+
+[tests/Smoke/AdBlockerBarTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Smoke/AdBlockerBarTest.php) controlla che ce ne sia una sola, dopo il footer, sul sito e sul forum, e che il suo stile resti fisso in basso.
+
+
+## 🔗 Vedi anche
+
+- [Gestione degli asset frontend](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/assets-frontend.md) — il layout in cui stanno gli annunci: larghezze, colonna laterale, menu
+- [Integrazione fra sito e forum](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/forum-integration.md) — come il sito aggiunge le sue parti alle pagine di phpBB

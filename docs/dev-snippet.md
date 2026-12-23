@@ -220,6 +220,11 @@ class ShareOnSocialCommand extends AbstractBaseCommand
 - con `--dry-run` non basta saltare il `flush()`: un'entity modificata, o passata a `persist()` o `remove()`, verrebbe scritta dal primo `flush()` successivo nello stesso processo
 
 
+## 🐚 Script bash che aspettano un tasto
+
+⚠️ Mai annidare `sudo … | sudo tee` in uno script che chiede di premere un tasto: sudo-rs, il `sudo` di Ubuntu 26.04, si prende il tasto al posto dello script. [deploy.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/deploy.sh) usa `sudo script -qe` proprio per questo.
+
+
 ## 🔣 Caratteri invisibili
 
 Un separatore di riga (U+2028), un segno di direzione, uno spazio a larghezza zero o un BOM non si scrive mai come carattere: si costruisce dal suo codice (`String.fromCodePoint(0x2028)` in JavaScript, `mb_chr(0x2028)` in PHP, `chr(0x2028)` in Python) o si cerca con la sua categoria (`\p{Zl}`, con il flag `u`). Nel sorgente non si vede, GitHub lo segnala, e un U+2028 rompe una regex JavaScript.

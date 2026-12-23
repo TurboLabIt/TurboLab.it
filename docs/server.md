@@ -18,6 +18,8 @@ In dev li installa invece [scripts/cache-clear.sh](https://github.com/TurboLabIt
 
 [deploy_run.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/deploy_run.sh) comincia da `zzupdate server`, che aggiorna anche webstackup e gli altri strumenti in `/usr/local/turbolab.it/`. Quelle copie sono di `root` e possono essere indietro: per modificare uno strumento si clona il suo repository da GitHub, si fa push da lì, e i server lo prendono al deploy successivo.
 
+[/info](https://turbolab.it/info) mostra il commit in uso: lo legge da `var/server-info-dump/`, che [server-info-dump.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/server-info-dump.sh) riscrive ogni ora e a ogni deploy, solo in staging e produzione. ⚠️ Il formato lo interpreta `GitCommit::fromDump()`: si cambiano insieme.
+
 
 ## Bloccare un indirizzo IP - zzfirewall
 

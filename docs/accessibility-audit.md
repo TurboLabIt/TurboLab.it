@@ -49,16 +49,7 @@ Fatti che pesano sulla lettura dei numeri:
 
 ### Verifica post-fix 1–4 + 9 (2026-07-15, dev0)
 
-Prima/dopo dei fix contrasto misurati su **dev0** (Lighthouse 13.4 locale, Chrome for Testing 150; home + articolo `/1391`; mediane di 3 run, stack ads attivo). I valori assoluti differiscono dalla baseline prod qui sopra per la web debug toolbar di Symfony, presente solo su dev0:
-
-| Pagina | Accessibilità | Nodi `color-contrast` KO | `link-in-text-block` |
-|--------|---------------|--------------------------|----------------------|
-| Home mobile | 85 ➡ 85 | 80 ➡ 11 | ok ➡ ok |
-| Home desktop | 90 ➡ 90 | 79 ➡ 8 | ok ➡ ok |
-| Articolo mobile | 81 ➡ **85** | 25 ➡ 11 | ko ➡ **ok** |
-| Articolo desktop | 86 ➡ **90** | 24 ➡ 9 | ko ➡ **ok** |
-
-I nodi `color-contrast` residui sono **tutti** di terze parti o solo-dev (popup Clickio + web debug toolbar): bloccandoli, **l'audit passa con 0 nodi su entrambe le pagine** e l'accessibilità segna **99** — l'unico audit fallito resta `heading-order` (finding #5). Come previsto, il punteggio *lab* della home non si muove (il popup boccia `color-contrast` da solo), mentre l'articolo guadagna +4 dal flip di `link-in-text-block`; su mobile resta il tetto `button-name` (#6). **Performance e Core Web Vitals invariati** (LCP/CLS/TBT entro la varianza run-to-run): atteso, i fix cambiano solo colori. *Revisione 2026-07-16*: la sottolineatura inizialmente usata per il #4 è stata rimossa su valutazione estetica e sostituita dalla distinzione cromatica (vedi scheda #4); punteggi e audit riverificati invariati.
+Bloccando il popup di Clickio e la *web debug toolbar* di Symfony, `color-contrast` passa con 0 nodi su home e articolo e l'accessibilità segna **99**: l'unico audit fallito resta `heading-order` (#5). Con tutto acceso il punteggio della home non si muove (85 su mobile, 90 su desktop: il popup boccia `color-contrast` da solo), mentre l'articolo guadagna 4 punti (81 ➡ 85, 86 ➡ 90) con `link-in-text-block`; su mobile il tetto resta `button-name` (#6). Performance e Core Web Vitals invariati: le fix cambiano solo colori.
 
 
 ---
@@ -112,7 +103,7 @@ I finding 1–4 nascevano dallo stesso audit Lighthouse `color-contrast`/`link-i
 
 ### 2. 🟠 Alto — Contrasto: grigi dei metadati articolo, breadcrumbs & co. ✅ risolto (2026-07-15)
 
-**Problema.** Il grigio `#8B9195` misurato da Lighthouse non è un esadecimale del CSS ma il *computed* di **`rgba(23,34,43,.5)`** su bianco = 3.19:1, usato dal tema in più punti (l'attribuzione originale alle righe 1258/1438 di style.css era errata: quelle sono la footer gallery su fondo scuro, che passa; i breadcrumbs sono regola del tema `.about-author-content nav ol li`, non default Bootstrap). Contesti: barra metadati dell'articolo (`.categories-share ul li`, 15px), breadcrumbs (13px) e — emersi in verifica — etichette PRECEDENTE/SUCCESSIVO (`.post-reader-prev span`) e link "Guarda la discussione sul forum" (`.tli-forum-thread-link a`).
+**Problema.** Il grigio `#8B9195` misurato da Lighthouse non è un esadecimale del CSS ma il *computed* di **`rgba(23,34,43,.5)`** su bianco = 3.19:1, usato dal tema in più punti. Contesti: barra metadati dell'articolo (`.categories-share ul li`, 15px), breadcrumbs (13px) e — emersi in verifica — etichette PRECEDENTE/SUCCESSIVO (`.post-reader-prev span`) e link "Guarda la discussione sul forum" (`.tli-forum-thread-link a`).
 
 **Fix.** **`#6c757d`** (4.69:1 su bianco) ovunque: override in app.css per le regole del tema, correzione diretta in [article.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/article.css) per il link al topic (CSS nostro). I link della barra metadati (neri `#17222B`) restano distinguibili dal nuovo grigio: 3.44:1 ➡ `link-in-text-block` non scatta.
 
@@ -128,16 +119,14 @@ I finding 1–4 nascevano dallo stesso audit Lighthouse `color-contrast`/`link-i
 
 **Problema.** Audit `link-in-text-block` (peso 7, pagine articolo): nei box "articoli correlati" i link non si distinguono dal testo grigio circostante (2.29:1, minimo 3:1) e nessun blu leggibile può raggiungere 3:1 sia col fondo bianco sia col grigio adiacente: serve un distintivo non-cromatico. Nota emersa in verifica: su quelle pagine i link erano neri (`a` globale del tema, `#17222B`), non blu — `mosaic-and-slider.css` carica solo su home/archivio.
 
-**Fix.** Prima iterazione (2026-07-15): sottolineatura di `.tli-mosaic-post-meta a` — bocciata esteticamente. Revisione (2026-07-16): **distinzione cromatica, niente sottolineatura**. L'unico nodo mai segnalato era la categoria del box correlati sulle pagine articolo, dove le *strip* sono prive di stile proprio: lì il testo della strip ora eredita `#6c757d` (regola `.tli-mosaic-post-meta` in app.css, ininfluente su home/archivio dove mosaic-and-slider.css la sovrascrive) e i link restano `#17222B` ➡ **3.46:1 ≥ 3:1**, l'audit passa per contrasto. Home e archivio non sono mai stati segnalati — nemmeno col blu a 1.34:1 sul grigio: lì la categoria ha uno stile proprio (12px, maiuscolo, peso 500) e axe non la considera "link in un blocco di testo" ➡ il rischio *whack-a-mole* ipotizzato sopra non si è concretizzato; da ricontrollare a ogni aggiornamento di Lighthouse. Riverificato dopo la revisione: `link-in-text-block` ok su home e articolo, mobile e desktop.
+**Fix.** **Distinzione cromatica, niente sottolineatura** (provata e bocciata esteticamente). Nelle pagine articolo le *strip* sono prive di stile proprio: il loro testo eredita `#6c757d` (regola `.tli-mosaic-post-meta` in app.css, ininfluente su home/archivio dove mosaic-and-slider.css la sovrascrive) e i link restano `#17222B` ➡ **3.46:1 ≥ 3:1**, l'audit passa per contrasto. Home e archivio non sono mai stati segnalati, nemmeno col blu a 1.34:1 sul grigio: lì la categoria ha uno stile proprio (12px, maiuscolo, peso 500) e axe non la considera "link in un blocco di testo". Da ricontrollare a ogni aggiornamento di Lighthouse.
 
 
 ### 8. 🟠 Alto — Viewport: `maximum-scale=1` bloccava lo zoom ✅ risolto (2026-07-15)
 
-**Problema.** Il meta viewport di [base.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/base.html.twig) portava `maximum-scale=1` (ereditato dal tema Newspark): su **Android Chrome** il *pinch-zoom* era realmente bloccato — barriera WCAG 1.4.4 su un sito pieno di screenshot che i lettori ingrandiscono. iOS lo ignora dal 2016 e il desktop del tutto, quindi il blocco era anche incoerente tra piattaforme. Curiosità di misura: Lighthouse 13.4 non fallisce più questo audit, PSI (motore più vecchio) sì — il problema per gli utenti Android era reale a prescindere.
+**Problema.** Il meta viewport di [base.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/base.html.twig) portava `maximum-scale=1` (ereditato dal tema Newspark): su **Android Chrome** il *pinch-zoom* era realmente bloccato — barriera WCAG 1.4.4 su un sito pieno di screenshot che i lettori ingrandiscono. iOS lo ignora dal 2016 e il desktop del tutto, quindi il blocco era anche incoerente tra piattaforme.
 
-**Fix.** Meta ridotto a `width=device-width, initial-scale=1` (rimosso anche `shrink-to-fit=no`, workaround per Safari 9 morto da anni). Lo zoom **accidentale** — il vero fastidio, cioè il doppio-tap — è neutralizzato da `body { touch-action: manipulation }` in [app.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/app.css): niente *double-tap-to-zoom*, *pinch* deliberato preservato, nessun audit fallito su alcuna versione di Lighthouse. Il rischio di auto-zoom iOS sui campi *form* (l'unico uso legittimo di `maximum-scale=1`) non ci riguarda: gli input sono Bootstrap a 16px. Verificato dal vivo su dev0 (meta + CSS inline nella pagina servita).
-
-**Residuo (non pubblico).** ✅ Chiuso il 2026-07-15: i due template di test ([test/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/test/index.html.twig), `test/new-home.html.twig`, in seguito rimosso) sono stati allineati al meta di `base.html.twig` (`width=device-width, initial-scale=1`).
+**Fix.** Meta ridotto a `width=device-width, initial-scale=1` (rimosso anche `shrink-to-fit=no`, workaround per Safari 9 morto da anni). Lo zoom **accidentale** — il vero fastidio, cioè il doppio-tap — è neutralizzato da `body { touch-action: manipulation }` in [app.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/app.css): niente *double-tap-to-zoom*, *pinch* deliberato preservato, nessun audit fallito su alcuna versione di Lighthouse. Il rischio di auto-zoom iOS sui campi *form* (l'unico uso legittimo di `maximum-scale=1`) non ci riguarda: gli input sono Bootstrap a 16px.
 
 
 ### 9. 🟠 Alto — Contrasto: rosa Bootstrap dei `<code>` ✅ risolto (2026-07-15)

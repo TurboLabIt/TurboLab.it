@@ -42,7 +42,7 @@ The button is registered with `editor.ui.componentFactory.add('<tliName>', …)`
 and `isEnabled`, with an Italian label or tooltip. Name commands and buttons `tli…`.
 
 A dropdown whose choices are long goes through `fitLongChoices()` (`assets/js/article-edit-dropdown.js`), or it runs
-past the edge of a phone: "Menu dell'editor con scelte lunghe" in `docs/assets-frontend.md`.
+past the edge of a phone: "Menu dell'editor con scelte lunghe" in `docs/article-editor.md`.
 
 ### The server endpoint, when it needs one
 
@@ -127,6 +127,6 @@ doesn't get through.
 
 ## 7. Write it down
 
-`docs/assets-frontend.md` maps the assets, the plugins' folder included. A format with behaviour of its own (what
-it stores, what it rewrites, who may use it) gets its paragraph in the doc of the feature it belongs to, in the
-same commit: the `tli-docs` skill.
+`docs/assets-frontend.md` maps the assets, the plugins' folder included; `docs/article-editor.md` explains how the
+editor behaves. A format with behaviour of its own (what it stores, what it rewrites, who may use it) gets its
+paragraph in the doc of the feature it belongs to, in the same commit: the `tli-docs` skill.

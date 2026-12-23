@@ -128,4 +128,5 @@ come errore: `The videos scheduled on YouTube can't be read`.
 
 - [Procedura di condivisione sui social network](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/social-network-sharing.md) — la condivisione dei video appena usciti
 - [Gestione newsletter](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/newsletter.md) — la sezione `Ultimi video`
-- [Gestione degli asset frontend](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/assets-frontend.md) — il player della homepage e il calendario: trascinamento, titoli, icone, fin dove arriva
+- [Gestione degli asset frontend](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/assets-frontend.md) — il player della homepage
+- [Editor degli articoli e calendario](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/article-editor.md) — il calendario: trascinamento, titoli, icone, fin dove arriva

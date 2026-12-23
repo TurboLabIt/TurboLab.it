@@ -12,8 +12,8 @@ description: >-
 # Frontend house rules
 
 The site is built on a purchased theme (Newspark) over Bootstrap 5, with jQuery and plain JavaScript modules,
-bundled by Webpack Encore. `docs/assets-frontend.md` maps where everything is. The rules below are what the map
-doesn't say: choices made after trying the other way.
+bundled by Webpack Encore. `docs/assets-frontend.md` maps where everything is, `docs/ads.md` explains the ads. The
+rules below are what they don't say: choices made after trying the other way.
 
 ## Styles
 
