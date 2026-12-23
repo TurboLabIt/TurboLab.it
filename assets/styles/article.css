@@ -37,7 +37,8 @@
     font-weight: 600;
 }
 
-.tli-article-main-content img {
+#tli-article-body img,
+.ck.ck-content.ck-editor__editable img {
     max-width: 100%;
     display: block;
     margin-left: auto;
@@ -48,8 +49,10 @@
     cursor: zoom-in;
 }
 
-/* Istruzioni (<code>) */
-.tli-article-main-content code {
+/* Istruzioni (<code>), and the format of a Download */
+#tli-article-body code,
+.ck.ck-content.ck-editor__editable code,
+.tli-file-download code {
     background-color: hsla(0, 0%, 78%, .3);
     border-radius: 2px;
     padding: .15em;
@@ -78,7 +81,8 @@
 }
 
 /* Update (<ins>) */
-.tli-article-main-content ins {
+#tli-article-body ins,
+.ck.ck-content.ck-editor__editable ins {
     display: block;
     padding: 0.5em 0.75em;
     margin: 0.75em 0;

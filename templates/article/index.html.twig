@@ -303,7 +303,6 @@
 
     {% if Article.isEditable %}
 
-        <link rel="stylesheet" href="https://cdn.ckeditor.com/ckeditor5/46.0.0/ckeditor5.css" crossorigin>
         <script>window.TLI_EDITOR_AVAILABLE_PUBLISHING_STATUSES = {{ Sentinel.availablePublishingStatuses|json_encode }};</script>
         {{ encore_entry_script_tags('article-edit') }}
 
