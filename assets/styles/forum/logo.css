@@ -19,16 +19,17 @@
     box-sizing: border-box;
 }
 
-/* the logo rests on the bottom edge of the blue bar: the negative margin takes it across the bar's padding (5 px) and
-   the image's transparent bottom rows (3 px). The padding above gives the bar its height: change them together */
+/* the logo rests on the bottom edge of the blue bar: the negative margin takes it across the bar's padding (5 px),
+   the image's transparent bottom rows (3 px) and 1 px more, to sink it into the edge. The padding above gives the bar
+   its height: change them together */
 .logo {
     vertical-align: top;
-    padding-top: 18px;
-    margin-bottom: -8px;
+    padding-top: 19px;
+    margin-bottom: -9px;
 }
 
 @media (max-width: 700px) {
-    .logo { padding: 28px 10px 0; }
+    .logo { padding: 29px 10px 0; }
 }
 
 /* Nascondo il nome del sito di fianco al logo */
