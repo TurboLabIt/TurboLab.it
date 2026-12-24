@@ -1,130 +1,78 @@
-import { Plugin, ButtonView } from 'ckeditor5';
+import { Plugin, MediaEmbed } from 'ckeditor5';
 
+// a single video, in any form YouTube gives its address: watch?v=, youtu.be, shorts, live, embed. Not a playlist
+const YOUTUBE_VIDEO_URL =
+    /^(?:https?:)?(?:\/\/)?(?:(?:www|m|music)\.)?(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|(?:embed|shorts|live|v)\/))([\w-]+)/i;
+
+const embedUrl = videoId => `https://www.youtube-nocookie.com/embed/${videoId}?rel=0`;
+
+
+// the "mediaEmbed" key of the editor's config: YouTube is the only provider, as on the server (HtmlProcessorForStorage)
+export const YOUTUBE_MEDIA_EMBED = {
+    providers: [{
+        name: 'youtube',
+        url: YOUTUBE_VIDEO_URL,
+        // what the author sees while editing: the same player as the readers'
+        html: ([, videoId]) =>
+            `<iframe src="${embedUrl(videoId)}" style="display: block" allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>`
+    }]
+};
+
+// CKEditor's own texts say "media", but here it's always a YouTube video
+export const YOUTUBE_TRANSLATIONS = {
+    it: {
+        dictionary: {
+            'Media embed': 'Inserisci filmato YouTube',
+            'Media URL': 'URL del filmato',
+            'Paste the media URL in the input.': "Incolla qui l'URL del filmato da inserire",
+            'Tip: Paste the URL into the content to embed faster.': "Puoi anche incollare l'URL direttamente nel testo",
+            'This media URL is not supported.': "URL invalido! Incolla l'URL di un video YouTube",
+            'media widget': 'filmato YouTube'
+        }
+    }
+};
+
+
+/**
+ * YouTube videos, on top of CKEditor's MediaEmbed: the preview, the dialog and the embedding of a pasted URL are its own.
+ * Here there is only what is ours: the markup of an article's video, and the button.
+ */
 export default class TliYoutube extends Plugin {
     static get pluginName() { return 'TliYoutube'; }
+
+    static get requires() { return [MediaEmbed]; }
 
     init() {
         const editor = this.editor;
 
-        // Toolbar button
-        editor.ui.componentFactory.add('tliyoutube', locale => {
-            const view = new ButtonView(locale);
+        // the page carries a plain <iframe> (HtmlProcessorForDisplay): MediaEmbed doesn't know it
+        editor.conversion.for('upcast').elementToElement({
+            view: { name: 'iframe', attributes: { src: YOUTUBE_VIDEO_URL } },
+            model: (viewIframe, { writer }) => writer.createElement('media', { url: viewIframe.getAttribute('src') })
+        });
+
+        // and it's saved as one, in a paragraph of its own. Not as MediaEmbed's <figure>: the server doesn't allow the tag, and
+        // without it two videos in a row would end up in the same paragraph, where their placeholders are no longer recognized
+        editor.conversion.for('dataDowncast').elementToStructure({
+            model: { name: 'media', attributes: ['url'] },
+            view: (media, { writer }) => {
+                const [, videoId] = media.getAttribute('url').match(YOUTUBE_VIDEO_URL);
+                return writer.createContainerElement('p', null, [
+                    writer.createEmptyElement('iframe', { src: embedUrl(videoId) })
+                ]);
+            },
+            converterPriority: 'high'
+        });
+
+        // MediaEmbed's button, with our icon
+        editor.ui.componentFactory.add('tliyoutube', () => {
+            const view = editor.ui.componentFactory.create('mediaEmbed');
             view.set({
                 icon: $('#tli-toolbar-icons .bi-youtube')[0].outerHTML,
-                tooltip: 'Inserisci filmato YouTube',
-                withText: false
-            });
-
-            view.on('execute', () => {
-                const input = (window.prompt("Incolla qui l'URL del filmato da inserire") || '').trim();
-
-                if( input == '' ) {
-                    return false;
-                }
-
-                const id = extractYouTubeVideoId(input);
-
-                if (!id) {
-                    window.alert(
-                        "URL invalido! Incolla l'URL di un video YouTube. Ad esempio:\n" +
-                        "  https://www.youtube.com/watch?v=abcdef12345\n" +
-                        "  https://youtu.be/abcdef12345\n" +
-                        "  https://www.youtube.com/shorts/abcdef12345"
-                    );
-                    return;
-                }
-
-                const html =
-                    `<iframe src="https://www.youtube-nocookie.com/embed/${id}?rel=0" frameborder="0" width="100%" height="540"
-                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                        allowfullscreen></iframe>`;
-
-                // Insert the raw HTML via the data pipeline.
-                editor.model.change(() => {
-                    const viewFragment = editor.data.processor.toView(html);
-                    const modelFragment = editor.data.toModel(viewFragment);
-                    editor.model.insertContent(modelFragment, editor.model.document.selection);
-                });
+                label: 'Inserisci filmato YouTube'
             });
 
             return view;
         });
-    }
-
-    // Allow <iframe> if GeneralHtmlSupport is present.
-    afterInit() {
-        const editor = this.editor;
-
-        if (!editor.plugins.has('GeneralHtmlSupport')) return;
-
-        const dataFilter = editor.plugins.get('DataFilter');
-        if (!dataFilter) return;
-
-        dataFilter.allowElement('iframe');
-        dataFilter.allowAttributes({
-            name: 'iframe',
-            attributes: true
-        });
-    }
-}
-
-/**
- * Extract a YouTube video ID (11 chars) from common single-video URL formats.
- * Accepts: watch?v=, youtu.be/, embed/, youtube-nocookie.com/embed/, shorts/.
- * Rejects: URLs without a valid video id (e.g., playlist-only links).
- */
-function extractYouTubeVideoId(input)
-{
-    const ID_RE = /^[A-Za-z0-9_-]{11}$/;
-
-    // Normalize / add scheme if missing (supports "youtube.com/...", "//youtube.com/...")
-    let s = input.trim();
-    if (!/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(s)) {
-        s = s.startsWith('//') ? 'https:' + s : 'https://' + s.replace(/^\/\//, '');
-    }
-
-    try {
-        const u = new URL(s);
-        const host = u.hostname.toLowerCase();
-
-        // Accept only YouTube domains
-        const isYouTubeHost =
-            host === 'youtu.be' ||
-            host.endsWith('.youtube.com') ||
-            host === 'youtube.com' ||
-            host.endsWith('.youtube-nocookie.com') ||
-            host === 'youtube-nocookie.com';
-
-        if (!isYouTubeHost) return null;
-
-        const params = u.searchParams;
-
-        // 1) watch?v=VIDEOID (works on youtube.com, m.youtube.com, music.youtube.com, etc.)
-        const v = params.get('v');
-        if (v && ID_RE.test(v)) return v;
-
-        // 2) youtu.be/VIDEOID
-        if (host === 'youtu.be') {
-            const m = u.pathname.match(/^\/([A-Za-z0-9_-]{11})(?:[/?].*)?$/);
-            if (m) return m[1];
-        }
-
-        // 3) /embed/VIDEOID  (also on youtube-nocookie.com)
-        let m = u.pathname.match(/\/embed\/([A-Za-z0-9_-]{11})(?:[/?].*)?$/);
-        if (m) return m[1];
-
-        // 4) /shorts/VIDEOID
-        m = u.pathname.match(/\/shorts\/([A-Za-z0-9_-]{11})(?:[/?].*)?$/);
-        if (m) return m[1];
-
-        // 5) Fallback: scan the full string for known patterns
-        m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:.*[?&]v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/i);
-        if (m) return m[1];
-
-        return null;
-    } catch {
-        // If URL constructor failed, try a relaxed fallback directly on the input.
-        const m = s.match(/(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:.*[?&]v=|embed\/|shorts\/))([A-Za-z0-9_-]{11})/i);
-        return m ? m[1] : null;
     }
 }

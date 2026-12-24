@@ -1,6 +1,6 @@
 # [Editor degli articoli e calendario](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/article-editor.md)
 
-Questo documento tratta l'interfaccia di chi scrive: l'editor nella pagina dell'articolo (salvataggio, data di pubblicazione, menu, `Verifica`) e il calendario.
+Questo documento tratta l'interfaccia di chi scrive: l'editor nella pagina dell'articolo (salvataggio, video di YouTube, data di pubblicazione, menu, `Verifica`) e il calendario.
 
 
 ## Editor: un articolo modificato altrove si ricarica da solo, e non si sovrascrive per sbaglio
@@ -17,6 +17,25 @@ Con la pagina aperta nell'editor, lo stesso articolo può cambiare altrove: in u
 - Si salva solo a mano (Ctrl+S o il pulsante), mai a tempo. Finché un'immagine incollata o trascinata nel testo è ancora in caricamento il salvataggio è rifiutato ([data-uri-upload.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/ckeditor-plugins/data-uri-upload.js)): nel database finirebbe l'intera immagine in base64
 - La ricarica aspetta finché c'è una finestra modale aperta, un caricamento in corso o un campo in uso. Dopo un 403 (login scaduto) o un 404 la pagina smette di chiedere, finché l'autore non ci torna sopra
 - ⚠️ Il campo del titolo ha `autocomplete="off"`: senza, dopo una ricarica Firefox rimette nel campo il titolo di prima, e il salvataggio successivo lo riscriverebbe nel database
+
+
+## Video di YouTube: li gestisce MediaEmbed di CKEditor, si salvano come li vuole il server
+
+La finestra che chiede l'URL, l'anteprima del filmato e la trasformazione in video di un URL incollato sono di [MediaEmbed](https://ckeditor.com/docs/ckeditor5/latest/features/media-embed/media-embed.html), una funzione di CKEditor. Di nostro, in [youtube.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/ckeditor-plugins/youtube.js), ci sono gli indirizzi riconosciuti (un singolo video di YouTube: niente playlist, niente altri siti), i testi in italiano, l'icona e due conversioni:
+
+- **al caricamento** l'`<iframe>` che arriva con la pagina diventa un video di CKEditor: MediaEmbed, da solo, riconosce soltanto il markup che produce lui
+- **al salvataggio** ogni video torna un `<iframe>`, in un `<p>` tutto suo, che il server trasforma in [segnaposto](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/encoding.md#i-link-interni-si-salvano-come-segnaposto). 🛑 Non il `<figure class="media">` di MediaEmbed: il server non ammette quel tag, e tolto quello due video di fila finirebbero nello stesso paragrafo. Un segnaposto torna un video solo se è da solo nel suo elemento, quindi i lettori vedrebbero `==###youtube::code::…###==` come testo
+
+Per chi scrive:
+
+- il filmato si vede ma non parte: CKEditor blocca i clic sul player, perché servono a selezionarlo (per spostarlo, cancellarlo o cambiarne l'URL con il pulsante)
+- un URL incollato a metà di una frase la spezza in due, con il video in mezzo; Ctrl+Z rimette l'URL come testo. Incollato su un testo selezionato, lo fa diventare un link
+
+🛑 Niente `GeneralHtmlSupport`, il plugin di CKEditor per l'HTML che non conosce: metteva su ogni video l'etichetta `Oggetto HTML` e lo chiudeva in un `sandbox` vuoto, dove il player di YouTube mostra solo `An error occurred`.
+
+⚠️ CKEditor dà ai video una larghezza minima di `15em`, che con il testo a 20 px sono 300 px: su un telefono uscivano dalla colonna. La toglie [assets/styles/article-edit-ckeditor.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/article-edit-ckeditor.css).
+
+Anti-regressione, per quello che il server riceve e salva: [YouTubeVideoStorageTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Editor/YouTubeVideoStorageTest.php).
 
 
 ## Data di pubblicazione: per gli amministratori si apre in un selettore a 24 ore

@@ -14,7 +14,6 @@ import {
     Essentials,
     FindAndReplace,
     Fullscreen,
-    GeneralHtmlSupport,
     Heading,
     HeadingButtonsUI,
     ImageBlock,
@@ -45,7 +44,7 @@ import TliSavePlugin from "./ckeditor-plugins/save";
 import TliUpdatePlugin from "./ckeditor-plugins/update";
 import TliIstruzioniPlugin from "./ckeditor-plugins/istruzioni";
 import TliPublishingStatusPlugin from "./ckeditor-plugins/publishing-status";
-import TliYoutube from "./ckeditor-plugins/youtube";
+import TliYoutube, { YOUTUBE_MEDIA_EMBED, YOUTUBE_TRANSLATIONS } from "./ckeditor-plugins/youtube";
 import TliLinkArticle from "./ckeditor-plugins/link-article";
 import TliLinkFile from "./ckeditor-plugins/link-file";
 import TliWatermark from "./ckeditor-plugins/watermark";
@@ -106,7 +105,6 @@ const editorConfig = {
         Essentials,
         FindAndReplace,
         Fullscreen,
-        GeneralHtmlSupport,
         Heading,
         HeadingButtonsUI,
         ImageBlock,
@@ -151,8 +149,9 @@ const editorConfig = {
         addTargetToExternalLinks: true,
         defaultProtocol: 'https://'
     },
+    mediaEmbed: YOUTUBE_MEDIA_EMBED,
     placeholder: 'Digita qui il testo del tuo articolo',
-    translations: [translations],
+    translations: [translations, YOUTUBE_TRANSLATIONS],
     // "Testo semplice" is the default: no class emitted, no highlighting — byte-identical to what
     // the DB stores for a plain block. Explicit class on the others: never rely on CKEditor defaults
     codeBlock: {

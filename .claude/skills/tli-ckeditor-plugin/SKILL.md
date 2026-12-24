@@ -27,7 +27,7 @@ parts. Start from the existing one closest to what you need:
 | an inline format (`<ins>`, `<code>`) | `update.js`, `istruzioni.js` | Editing (schema + conversion + command), Command, UI |
 | a block with options | `codice.js` | builds on CKEditor's own feature, adds the button and a dropdown |
 | inserts something chosen in a modal | `link-article.js`, `link-file.js` | UI + a modal template + a server endpoint |
-| inserts something pasted in a prompt | `youtube.js` | UI only: `window.prompt()`, then the HTML goes in through the data pipeline |
+| a CKEditor feature that must read and write our markup | `youtube.js` | requires CKEditor's plugin (`MediaEmbed`), adds the two conversions, reuses its button with our icon |
 | an action, no markup | `save.js`, `advise.js`, `publishing-status.js`, `format.js`, `ai-badge.js`, `watermark.js` | UI, plus a server endpoint for what changes the article |
 | a behaviour without a button | `data-uri-upload.js`, `table-paste-guard.js` | listens to the editor's events |
 
@@ -37,6 +37,9 @@ For markup, the Editing part does three things, and **all three are needed**:
 - converts **in** (`conversion.for('upcast')`): without it, CKEditor doesn't know the tag and drops it when an
   article that already has it is opened, so the first save erases it;
 - converts **out** (`conversion.for('downcast')`).
+
+Look for a feature of CKEditor's own before writing one, and don't load `GeneralHtmlSupport` to get a tag through: it
+shows it as a generic "Oggetto HTML" ("Video di YouTube" in `docs/article-editor.md` has what it did to the videos).
 
 The button is registered with `editor.ui.componentFactory.add('<tliName>', …)`, bound to the command's `value`
 and `isEnabled`, with an Italian label or tooltip. Name commands and buttons `tli…`.

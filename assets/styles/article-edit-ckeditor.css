@@ -27,8 +27,8 @@
     white-space: normal;
 }
 
-span.html-object-embed.ck-widget {
-    width: 100%;
+.ck.ck-content.ck-editor__editable .media {
+    min-width: 0;
 }
 
 .ck .tli-link-article-icon path {
