@@ -15,7 +15,7 @@
 [img]https://turbolab.it/images/logo/turbolab.it.png[/img]
 ````
 
-Questo indirizzo segue la stagione: dal 1° dicembre al 9 gennaio mostra il logo natalizio, dal 20 marzo al 31 maggio quello primaverile, dal 1° giugno al 31 agosto quello estivo, dal 24 ottobre al 2 novembre quello di Halloween, il resto dell'anno quello di sempre (vedi *Logo di stagione*, più sotto). Il logo di sempre, tutto l'anno, è a `https://turbolab.it/images/logo/2013/turbolab.it-2013-finale-tiny.png`
+Questo indirizzo segue la stagione: dal 1° dicembre al 17 gennaio mostra il logo natalizio, dal 20 marzo al 31 maggio quello primaverile, dal 1° giugno al 31 agosto quello estivo, dal 24 ottobre al 2 novembre quello di Halloween, il resto dell'anno quello di sempre (vedi *Logo di stagione*, più sotto). Il logo di sempre, tutto l'anno, è a `https://turbolab.it/images/logo/2013/turbolab.it-2013-finale-tiny.png`
 
 
 ## Icona TurboLab.it
@@ -35,7 +35,7 @@ Questo indirizzo segue la stagione: dal 1° dicembre al 9 gennaio mostra il logo
 
 `public/images/logo/turbolab.it.png` non è un file, ma un symlink fuori da git ([.gitignore](https://github.com/TurboLabIt/TurboLab.it/blob/main/.gitignore)) verso il logo della stagione:
 
-- dal 1° dicembre al 9 gennaio, compresi: quello natalizio animato, `2013/turbolab.it-2013-base-natale-animated-tiny.png`
+- dal 1° dicembre al 17 gennaio, compresi: quello natalizio animato, `2013/turbolab.it-2013-base-natale-animated-tiny.png`
 - dal 20 marzo al 31 maggio, compresi: quello primaverile animato, `2013/turbolab.it-2013-base-primavera-animated-tiny.png`
 - dal 1° giugno al 31 agosto, compresi: quello estivo animato, `2013/turbolab.it-2013-base-estate-animated-tiny.png`
 - dal 24 ottobre al 2 novembre, compresi: quello di Halloween, animato, `2013/turbolab.it-2013-base-halloween-animated-tiny.png`
@@ -43,7 +43,7 @@ Questo indirizzo segue la stagione: dal 1° dicembre al 9 gennaio mostra il logo
 
 Lo crea [Command/LogoManagerCommand](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/LogoManagerCommand.php), tramite [scripts/logo-manager.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/logo-manager.sh), che gira:
 
-1. via cron nei giorni in cui il logo cambia (1° dicembre, 10 gennaio, 20 marzo, 1° giugno, 1° settembre, 24 ottobre, 3 novembre), a mezzanotte ([config/custom/cron](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/cron)). ⚠️ Le date sono scritte sia lì sia nelle costanti del comando: vanno cambiate insieme
+1. via cron nei giorni in cui il logo cambia (1° dicembre, 18 gennaio, 20 marzo, 1° giugno, 1° settembre, 24 ottobre, 3 novembre), a mezzanotte ([config/custom/cron](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/cron)). ⚠️ Le date sono scritte sia lì sia nelle costanti del comando: vanno cambiate insieme
 2. a ogni build ([scripts/build.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/build.sh)), quindi a ogni deploy e a ogni `zzcache`, tranne che in modalità `fast`, che salta la build
 
 Il nuovo symlink è creato a parte e poi rinominato sopra al vecchio, così nessuna richiesta trova il logo mancante. Con `--dry-run`, il comando dice quale logo collegherebbe oggi e non tocca nulla.

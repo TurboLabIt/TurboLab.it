@@ -15,7 +15,7 @@ use TurboLabIt\BaseCommand\Service\ProjectDir;
 
 /**
  * LogoManager links images/logo/turbolab.it.png, the logo's address on the site, the forum, the e-mails and the feeds,
- * to the logo of the season: the Christmas one from 1 December to 9 January, the spring one from 20 March to 31 May, the
+ * to the logo of the season: the Christmas one from 1 December to 17 January, the spring one from 20 March to 31 May, the
  * summer one from 1 June to 31 August, the Halloween one from 24 October to 2 November, the usual one in between (Zane,
  * 2026-12-11, 2026-12-23 and 2026-12-24). Cron runs it on the days the season changes, and every build runs it too.
  *
@@ -63,8 +63,8 @@ class LogoManagerTest extends BaseT
         $halloween  = LogoManagerCommand::LOGO_HALLOWEEN;
 
         return [
-            'the last moment of Christmas'      => ['2026-01-09 23:59:59', $christmas],
-            'the first moment after Christmas'  => ['2026-01-10 00:00:00', $default],
+            'the last moment of Christmas'      => ['2026-01-17 23:59:59', $christmas],
+            'the first moment after Christmas'  => ['2026-01-18 00:00:00', $default],
             'a leap day'                        => ['2028-02-29 12:00:00', $default],
             'the last moment before spring'     => ['2027-03-19 23:59:59', $default],
             'the first moment of spring'        => ['2027-03-20 00:00:00', $spring],
@@ -109,7 +109,7 @@ class LogoManagerTest extends BaseT
         $this->runLogoManager();
         $this->assertLinkedTo(LogoManagerCommand::LOGO_CHRISTMAS);
 
-        static::mockTime( new DateTimeImmutable('2027-01-10 00:00:00') );
+        static::mockTime( new DateTimeImmutable('2027-01-18 00:00:00') );
         $this->runLogoManager();
         $this->assertLinkedTo(LogoManagerCommand::LOGO_DEFAULT);
 

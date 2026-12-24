@@ -16,7 +16,7 @@ use function Symfony\Component\Clock\now;
  */
 #[AsCommand(
     name: 'LogoManager',
-    description: 'Link the logo of the season: Christmas (1 December - 9 January), spring (20 March - 31 May), summer (1 June - 31 August), Halloween (24 October - 2 November) or the usual one'
+    description: 'Link the logo of the season: Christmas (1 December - 17 January), spring (20 March - 31 May), summer (1 June - 31 August), Halloween (24 October - 2 November) or the usual one'
 )]
 class LogoManagerCommand extends AbstractBaseCommand
 {
@@ -31,7 +31,7 @@ class LogoManagerCommand extends AbstractBaseCommand
     // the first and the last day of each season, as month-day: the usual logo gets the others. When one changes, so must
     // the days in config/custom/cron
     const string CHRISTMAS_FROM     = '12-01';
-    const string CHRISTMAS_UNTIL    = '01-09';
+    const string CHRISTMAS_UNTIL    = '01-17';
     const string SPRING_FROM        = '03-20';
     const string SPRING_UNTIL       = '05-31';
     const string SUMMER_FROM        = '06-01';
