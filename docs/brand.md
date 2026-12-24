@@ -37,7 +37,7 @@ Questo indirizzo segue la stagione: dal 1° dicembre al 9 gennaio mostra il logo
 
 - dal 1° dicembre al 9 gennaio, compresi: quello natalizio animato, `2013/turbolab.it-2013-base-natale-animated-tiny.png`
 - dal 20 marzo al 31 maggio, compresi: quello primaverile animato, `2013/turbolab.it-2013-base-primavera-animated-tiny.png`
-- dal 1° giugno al 31 agosto, compresi: quello estivo, `2013/turbolab.it-2013-base-estate-animated-tiny.png` (⚠️ l'immagine non c'è ancora)
+- dal 1° giugno al 31 agosto, compresi: quello estivo animato, `2013/turbolab.it-2013-base-estate-animated-tiny.png`
 - dal 24 ottobre al 2 novembre, compresi: quello di Halloween, animato, `2013/turbolab.it-2013-base-halloween-animated-tiny.png`
 - tutti gli altri giorni: quello di sempre, `2013/turbolab.it-2013-finale-tiny.png`
 
@@ -54,10 +54,11 @@ L'indirizzo è quello dell'header e del footer del sito ([templates/base.html.tw
 
 ⚠️ Un logo di stagione è collegato anche se il file non esiste, per scelta (il comando lo segnala, ma non fallisce): finché non c'è, il logo è un'immagine rotta ovunque, e falliscono i test che controllano le immagini delle pagine (`BaseT::internalImagesChecker()`).
 
-I tre loghi animati sono PNG animati (APNG) di 468x80 px, come quello di sempre. Nella stessa cartella, di ognuno ci sono anche la versione grande e l'immagine fissa da cui nasce:
+I quattro loghi animati sono PNG animati (APNG) di 468x80 px, come quello di sempre. Nella stessa cartella, di ognuno ci sono anche la versione grande e l'immagine fissa da cui nasce:
 
 - natalizio: `turbolab.it-2013-base-natale-animated.png` (4964x800, 90 MB), da `turbolab.it-2013-base-natale.png`
 - primaverile: `turbolab.it-2013-base-primavera-animated.png` (2468x398, 48 MB), da `turbolab.it-2013-base-primavera.png`
+- estivo: `turbolab.it-2013-base-estate-animated.png` (4446x760, 82 MB), da `turbolab.it-2013-base-estate.png`
 - di Halloween: `turbolab.it-2013-base-halloween-animated.png` (3686x594, 100 MB), da `turbolab.it-2013-base-halloween.png`
 
 ⚠️ Per averli in un'altra misura non basta un programma di grafica qualsiasi: con la trasparenza riscrive ogni fotogramma per intero, e il file pesa molte volte tanto (quelli piccoli stanno sotto i 150 KB). L'estensione resta `.png`, non `.apng`: nginx conosce solo la prima.

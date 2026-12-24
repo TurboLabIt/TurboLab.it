@@ -195,10 +195,9 @@ class LogoManagerTest extends BaseT
         $webrootDir = static::getService(ProjectDir::class)->getProjectDir('public');
         $this->assertStringContainsString($webrootDir . LogoManagerCommand::LINK_PATH, $text);
 
-        // LOGO_SUMMER isn't here because its image doesn't exist yet: add it with its file
         foreach([
             LogoManagerCommand::LOGO_DEFAULT, LogoManagerCommand::LOGO_CHRISTMAS, LogoManagerCommand::LOGO_SPRING,
-            LogoManagerCommand::LOGO_HALLOWEEN
+            LogoManagerCommand::LOGO_SUMMER, LogoManagerCommand::LOGO_HALLOWEEN
         ] as $logo) {
             $this->assertFileExists($webrootDir . $logo, "Every season's logo must exist: the site links it by itself");
         }
