@@ -57,7 +57,9 @@ I due loghi animati sono PNG animati (APNG) di 468x80 px, come quello di sempre.
 - natalizio: `turbolab.it-2013-base-natale-animated.png` (4964x800, 90 MB), da `turbolab.it-2013-base-natale.png`
 - primaverile: `turbolab.it-2013-base-primavera-animated.png` (2468x398, 48 MB), da `turbolab.it-2013-base-primavera.png`
 
-⚠️ Per averli in un'altra misura non basta un programma di grafica qualsiasi: con la trasparenza riscrive ogni fotogramma per intero, e il file pesa molte volte tanto (quelli piccoli stanno in poche centinaia di KB). L'estensione resta `.png`, non `.apng`: nginx conosce solo la prima.
+⚠️ Per averli in un'altra misura non basta un programma di grafica qualsiasi: con la trasparenza riscrive ogni fotogramma per intero, e il file pesa molte volte tanto (quelli piccoli stanno sotto i 150 KB). L'estensione resta `.png`, non `.apng`: nginx conosce solo la prima.
+
+⚠️ Il peso di quelli piccoli conta: il logo si scarica insieme a CSS e font, a cui toglie banda, e ritarda l'LCP alla prima visita. Rispetto al logo di sempre (8 KB), simulando un telefono, 120-150 KB costano circa 0,1 secondi con un 4G veloce e 0,6-0,7 con uno lento; 550 KB costavano quasi mezzo secondo e più di due e mezzo.
 
 
 ## 🔗 Vedi anche
