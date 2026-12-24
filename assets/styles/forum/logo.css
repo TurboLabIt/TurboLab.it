@@ -2,10 +2,11 @@
     background-image: /* webpackIgnore: true */ url("/images/logo/turbolab.it.png");
     width: 340px;
     background-repeat: no-repeat;
-    background-position: 0% 0%;
+    background-position: 0% 100%;
     background-size: 100%;
     max-width: 100%;
-    padding-bottom: 5px;
+    height: 59px;
+    vertical-align: top;
 }
 
 /* Mostro il logo anche su mobile https://turbolab.it/forum/viewtopic.php?t=3263 */
@@ -16,6 +17,18 @@
 .logo {
     max-width: 100%;
     box-sizing: border-box;
+}
+
+/* the logo rests on the bottom edge of the blue bar: the negative margin takes it across the bar's padding (5 px) and
+   the image's transparent bottom rows (3 px). The padding above gives the bar its height: change them together */
+.logo {
+    vertical-align: top;
+    padding-top: 18px;
+    margin-bottom: -8px;
+}
+
+@media (max-width: 700px) {
+    .logo { padding: 28px 10px 0; }
 }
 
 /* Nascondo il nome del sito di fianco al logo */
