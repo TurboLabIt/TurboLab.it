@@ -16,8 +16,8 @@ use TurboLabIt\BaseCommand\Service\ProjectDir;
 /**
  * LogoManager links images/logo/turbolab.it.png, the logo's address on the site, the forum, the e-mails and the feeds,
  * to the logo of the season: the Christmas one from 1 December to 9 January, the spring one from 20 March to 31 May, the
- * usual one in between (Zane, 2026-12-11 and 2026-12-23). Cron runs it on the days the season changes, and every build
- * runs it too.
+ * summer one from 1 June to 31 August, the Halloween one from 24 October to 2 November, the usual one in between (Zane,
+ * 2026-12-11, 2026-12-23 and 2026-12-24). Cron runs it on the days the season changes, and every build runs it too.
  *
  * Each test works on a webroot of its own: the real link is never touched, since the smoke tests of the other ParaTest
  * workers read the file it points to (BaseT::internalImagesChecker()). Only the dry run uses the project's public/
@@ -41,6 +41,8 @@ class LogoManagerTest extends BaseT
         $filesystem->dumpFile($this->webrootDir . LogoManagerCommand::LOGO_DEFAULT, 'the usual logo');
         $filesystem->dumpFile($this->webrootDir . LogoManagerCommand::LOGO_CHRISTMAS, 'the Christmas logo');
         $filesystem->dumpFile($this->webrootDir . LogoManagerCommand::LOGO_SPRING, 'the spring logo');
+        $filesystem->dumpFile($this->webrootDir . LogoManagerCommand::LOGO_SUMMER, 'the summer logo');
+        $filesystem->dumpFile($this->webrootDir . LogoManagerCommand::LOGO_HALLOWEEN, 'the Halloween logo');
     }
 
 
@@ -57,6 +59,8 @@ class LogoManagerTest extends BaseT
         $default    = LogoManagerCommand::LOGO_DEFAULT;
         $christmas  = LogoManagerCommand::LOGO_CHRISTMAS;
         $spring     = LogoManagerCommand::LOGO_SPRING;
+        $summer     = LogoManagerCommand::LOGO_SUMMER;
+        $halloween  = LogoManagerCommand::LOGO_HALLOWEEN;
 
         return [
             'the last moment of Christmas'      => ['2026-01-09 23:59:59', $christmas],
@@ -66,8 +70,16 @@ class LogoManagerTest extends BaseT
             'the first moment of spring'        => ['2027-03-20 00:00:00', $spring],
             'April'                             => ['2027-04-15 12:00:00', $spring],
             'the last moment of spring'         => ['2027-05-31 23:59:59', $spring],
-            'the first moment after spring'     => ['2027-06-01 00:00:00', $default],
-            'summer'                            => ['2026-07-15 12:00:00', $default],
+            'the first moment of summer'        => ['2027-06-01 00:00:00', $summer],
+            'July'                              => ['2027-07-15 12:00:00', $summer],
+            'the last moment of summer'         => ['2027-08-31 23:59:59', $summer],
+            'the first moment after summer'     => ['2027-09-01 00:00:00', $default],
+            'October'                           => ['2027-10-15 12:00:00', $default],
+            'the last moment before Halloween'  => ['2027-10-23 23:59:59', $default],
+            'the first moment of Halloween'     => ['2027-10-24 00:00:00', $halloween],
+            'Halloween night'                   => ['2027-10-31 23:59:59', $halloween],
+            'the last moment of Halloween'      => ['2027-11-02 23:59:59', $halloween],
+            'the first moment after Halloween'  => ['2027-11-03 00:00:00', $default],
             'the last moment before Christmas'  => ['2026-11-30 23:59:59', $default],
             'the first moment of Christmas'     => ['2026-12-01 00:00:00', $christmas],
             'Christmas Day'                     => ['2026-12-25 12:00:00', $christmas],
@@ -106,6 +118,18 @@ class LogoManagerTest extends BaseT
         $this->assertLinkedTo(LogoManagerCommand::LOGO_SPRING);
 
         static::mockTime( new DateTimeImmutable('2027-06-01 00:00:00') );
+        $this->runLogoManager();
+        $this->assertLinkedTo(LogoManagerCommand::LOGO_SUMMER);
+
+        static::mockTime( new DateTimeImmutable('2027-09-01 00:00:00') );
+        $this->runLogoManager();
+        $this->assertLinkedTo(LogoManagerCommand::LOGO_DEFAULT);
+
+        static::mockTime( new DateTimeImmutable('2027-10-24 00:00:00') );
+        $this->runLogoManager();
+        $this->assertLinkedTo(LogoManagerCommand::LOGO_HALLOWEEN);
+
+        static::mockTime( new DateTimeImmutable('2027-11-03 00:00:00') );
         $this->runLogoManager();
         $this->assertLinkedTo(LogoManagerCommand::LOGO_DEFAULT);
 
@@ -171,8 +195,10 @@ class LogoManagerTest extends BaseT
         $webrootDir = static::getService(ProjectDir::class)->getProjectDir('public');
         $this->assertStringContainsString($webrootDir . LogoManagerCommand::LINK_PATH, $text);
 
+        // LOGO_SUMMER isn't here because its image doesn't exist yet: add it with its file
         foreach([
-            LogoManagerCommand::LOGO_DEFAULT, LogoManagerCommand::LOGO_CHRISTMAS, LogoManagerCommand::LOGO_SPRING
+            LogoManagerCommand::LOGO_DEFAULT, LogoManagerCommand::LOGO_CHRISTMAS, LogoManagerCommand::LOGO_SPRING,
+            LogoManagerCommand::LOGO_HALLOWEEN
         ] as $logo) {
             $this->assertFileExists($webrootDir . $logo, "Every season's logo must exist: the site links it by itself");
         }

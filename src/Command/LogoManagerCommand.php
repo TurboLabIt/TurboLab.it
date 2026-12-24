@@ -16,7 +16,7 @@ use function Symfony\Component\Clock\now;
  */
 #[AsCommand(
     name: 'LogoManager',
-    description: 'Link the logo of the season: Christmas (1 December - 9 January), spring (20 March - 31 May) or the usual one'
+    description: 'Link the logo of the season: Christmas (1 December - 9 January), spring (20 March - 31 May), summer (1 June - 31 August), Halloween (24 October - 2 November) or the usual one'
 )]
 class LogoManagerCommand extends AbstractBaseCommand
 {
@@ -25,6 +25,8 @@ class LogoManagerCommand extends AbstractBaseCommand
     const string LOGO_DEFAULT       = 'images/logo/2013/turbolab.it-2013-finale-tiny.png';
     const string LOGO_CHRISTMAS     = 'images/logo/2013/turbolab.it-2013-base-natale-animated-tiny.png';
     const string LOGO_SPRING        = 'images/logo/2013/turbolab.it-2013-base-primavera-animated-tiny.png';
+    const string LOGO_SUMMER        = 'images/logo/2013/turbolab.it-2013-base-estate-animated-tiny.png';
+    const string LOGO_HALLOWEEN     = 'images/logo/2013/turbolab.it-2013-base-halloween-animated-tiny.png';
 
     // the first and the last day of each season, as month-day: the usual logo gets the others. When one changes, so must
     // the days in config/custom/cron
@@ -32,6 +34,10 @@ class LogoManagerCommand extends AbstractBaseCommand
     const string CHRISTMAS_UNTIL    = '01-09';
     const string SPRING_FROM        = '03-20';
     const string SPRING_UNTIL       = '05-31';
+    const string SUMMER_FROM        = '06-01';
+    const string SUMMER_UNTIL       = '08-31';
+    const string HALLOWEEN_FROM     = '10-24';
+    const string HALLOWEEN_UNTIL    = '11-02';
 
     #[\Override]
     protected bool $allowDryRunOpt = true;
@@ -89,6 +95,8 @@ class LogoManagerCommand extends AbstractBaseCommand
             // "or": Christmas runs across the end of the year
             $monthDay >= static::CHRISTMAS_FROM || $monthDay <= static::CHRISTMAS_UNTIL => static::LOGO_CHRISTMAS,
             $monthDay >= static::SPRING_FROM && $monthDay <= static::SPRING_UNTIL       => static::LOGO_SPRING,
+            $monthDay >= static::SUMMER_FROM && $monthDay <= static::SUMMER_UNTIL       => static::LOGO_SUMMER,
+            $monthDay >= static::HALLOWEEN_FROM && $monthDay <= static::HALLOWEEN_UNTIL => static::LOGO_HALLOWEEN,
             default => static::LOGO_DEFAULT
         };
     }
