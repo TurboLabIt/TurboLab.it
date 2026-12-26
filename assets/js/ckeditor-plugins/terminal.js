@@ -4,7 +4,7 @@ import {
 } from 'ckeditor5';
 
 import {
-    hasRootPrompt, isPromptHeader, promptLength, proposeTyped, readLines, startsWithSurePrompt
+    hasRootPrompt, isPromptHeader, promptLength, proposeTyped, readLines, startsWithSurePrompt, typedStart
 } from './terminal-session';
 
 /**
@@ -517,8 +517,7 @@ class TliTerminalTypedCommand extends Command {
                     );
 
                 } else if( line.typedFrom < 0 ) {
-                    const indentation = line.text.length - line.text.trimStart().length;
-                    editing.markLine(writer, terminal, line, promptLength(line.text) || indentation);
+                    editing.markLine(writer, terminal, line, typedStart(line.text));
                 }
             }
 

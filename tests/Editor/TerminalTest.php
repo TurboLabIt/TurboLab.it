@@ -34,6 +34,10 @@ class TerminalTest extends BaseT
             ],
             'PowerShell' => ["PS C:\\Users\\Zane&gt; <kbd>Get-Date &gt; ora.txt</kbd>\nPS C:\\Users\\Zane&gt;"],
             'two lines' => ["$ <kbd>docker run \\</kbd>\n<kbd>  --name web nginx</kbd>\n5f0c"],
+            'a script that asks' => [
+                "zane@minipc:~$ <kbd>sudo bash wifi-setup.sh</kbd>\nType the name of your network:\n&gt;&gt; <kbd>TurboLab.it</kbd>\n" .
+                "Another network?\n&gt;&gt;\nIs that all? [Y/n]\n&gt;&gt; <kbd>Y</kbd>\nDONE"
+            ],
         ];
     }
 
@@ -90,6 +94,24 @@ class TerminalTest extends BaseT
             ["# /etc/hosts.allow: list of hosts\n#                   See the manual", 'root'],
             $this->texts($Crawler, '.tli-terminal-output')
         );
+    }
+
+
+    // ">>" alone is how a script asks: a reader who copied the answer as a command would run the name of a network
+    public function testAnAnswerToAScriptIsNotACommand() : void
+    {
+        $Crawler = $this->render(static::sessionsProvider()['a script that asks'][0]);
+
+        $this->assertSame(['sudo bash wifi-setup.sh'], $this->texts($Crawler, '.tli-terminal-command kbd'));
+        $this->assertSame(['TurboLab.it', 'Y'], $this->texts($Crawler, '.tli-terminal-output kbd'));
+        $this->assertSame(
+            ["Type the name of your network:\n>> TurboLab.it\nAnother network?\n>>\nIs that all? [Y/n]\n>> Y\nDONE"],
+            $this->texts($Crawler, '.tli-terminal-output')
+        );
+
+        // Python's prompt has one more
+        $Crawler = $this->render("&gt;&gt;&gt; <kbd>1 + 1</kbd>\n2");
+        $this->assertSame(['1 + 1'], $this->texts($Crawler, '.tli-terminal-command kbd'));
     }
 
 

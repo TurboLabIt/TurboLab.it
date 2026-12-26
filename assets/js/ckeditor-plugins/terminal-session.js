@@ -27,8 +27,11 @@ const ROOT_PROMPT = /^(#\s)/;
 // Continue? [Y/n] Y
 const ANSWER = /^(.*(?:\[[YySs]\/[Nn]\]|\([YySs]\/[Nn]\))[:?]?\s+)\S{1,3}$/;
 
+// ">>" alone is how a script asks: what is typed there is an answer
+const QUESTION = /^\s*>>\s+/;
+
 // the same test is in TerminalRenderer.php: what the editor shows as a command, readers get as a command
-const BEFORE_A_COMMAND = /(?:^|[$#%>❯]\s*)$/;
+const BEFORE_A_COMMAND = /^(?!\s*>>\s*$)(?:.*[$#%>❯]\s*)?$/;
 
 
 /** The length of the prompt `line` starts with, according to `patterns`; -1 if none does */
@@ -55,6 +58,10 @@ export const startsWithSurePrompt = line => matchPrompt(SURE_PROMPTS, line) >= 0
 
 /** The length of the prompt of a line the author marked as typed: here a bare # is enough, it was their decision */
 export const promptLength = line => Math.max(0, matchPrompt([...SURE_PROMPTS, ...WEAK_PROMPTS, ROOT_PROMPT], line));
+
+
+/** Where what is typed starts in a line the author marks: after its prompt, a script's ">>" or the indentation */
+export const typedStart = line => promptLength(line) || line.match(QUESTION)?.[0].length || line.match(/^\s*/)[0].length;
 
 
 /** For each line of a session, the character what was typed starts from; -1 if nothing was typed there */

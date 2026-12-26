@@ -15,8 +15,9 @@ use DOMElement;
  */
 class TerminalRenderer
 {
-    // what is typed after this is a command; after anything else ("Continue? [Y/n] ") it's an answer
-    const string REGEX_BEFORE_COMMAND   = '/(?:^|[$#%>❯]\s*)$/u';
+    // what is typed after this is a command; after anything else ("Continue? [Y/n] ") it's an answer. So it is after ">>"
+    // alone, which is how a script asks
+    const string REGEX_BEFORE_COMMAND   = '/^(?!\s*>>\s*$)(?:.*[$#%>❯]\s*)?$/u';
 
     // the first of the two lines of Kali's prompt, with the directory
     const string REGEX_PROMPT_HEADER    = '/^┌──.*?(?:-\[(?<directory>.*)\])?\s*$/u';
