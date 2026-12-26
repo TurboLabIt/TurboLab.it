@@ -82,7 +82,7 @@ class FeedController extends BaseController
             $cacheKey = "feed_{$routeName}_" . md5(serialize($arrData));
 
             $txtResponseBody =
-                $this->cache->get($cacheKey, function(ItemInterface $cacheItem) use($routeName, $arrData, $fxLoadArticle, $template) {
+                $this->cache->get( $this->addImageFormat($cacheKey), function(ItemInterface $cacheItem) use($routeName, $arrData, $fxLoadArticle, $template) {
 
                     $txtResponseBody =
                         $this->twig->render($template, array_merge($arrData, [

@@ -126,6 +126,7 @@ La copia in cache dura 10 minuti (`CACHE_DEFAULT_EXPIRY`), 4 ore per articoli, t
 - in dev e test `isCachable()` risponde sempre `false` (tranne a una richiesta locale con l'header `x-tli-cache-warmer`), quindi un test HTTP non vede i problemi della cache: si prova direttamente la logica, come in [ViewCacheKeyCollisionTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Security/ViewCacheKeyCollisionTest.php)
 - una chiave con dentro un pezzo di URL passa sempre da `buildViewCacheKey('tag', $tagSlugDashId, $page)`: aggiunge il prefisso del controller, perché due pagine diverse non abbiano la stessa chiave, e codifica i caratteri che Symfony Cache rifiuta
 - la copia è una sola per tutti i visitatori: niente che dipenda da chi guarda. Una pagina che cambia per chi ha eseguito il login usa `isCachable(true)`, che per lui la costruisce ogni volta
+- fa eccezione il formato delle immagini (AVIF, WebP, PNG...), che dipende da ciò che il client supporta: c'è una copia per ogni formato, e la chiave passa da `addImageFormat($cacheKey)`. ⚠️ Solo la chiave, mai i tag: `invalidateTags()` deve svuotarle tutte
 
 
 ## Cached response

@@ -38,7 +38,7 @@ class TagController extends BaseController
         $cacheKey = $this->buildViewCacheKey('tag', $tagSlugDashId, $page);
 
         $buildHtmlResult =
-            $this->cache->get($cacheKey, function(ItemInterface $cacheItem) use($tagSlugDashId, $page) {
+            $this->cache->get( $this->addImageFormat($cacheKey), function(ItemInterface $cacheItem) use($tagSlugDashId, $page) {
 
                 $buildHtmlResult = $this->buildHtml($tagSlugDashId, $page);
 

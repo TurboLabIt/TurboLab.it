@@ -36,7 +36,7 @@ class ViewsController extends BaseController
         $cacheSlug = md5($slug);
 
         $buildHtmlResult =
-            $this->cache->get("views_{$cacheSlug}_$page", function(ItemInterface $cacheItem) use($slug, $cacheSlug, $arrViewRequested, $page) {
+            $this->cache->get( $this->addImageFormat("views_{$cacheSlug}_$page"), function(ItemInterface $cacheItem) use($slug, $cacheSlug, $arrViewRequested, $page) {
 
                 $buildHtmlResult = $this->buildHtml($slug, $arrViewRequested, $page);
 

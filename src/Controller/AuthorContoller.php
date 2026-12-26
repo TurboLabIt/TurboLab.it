@@ -46,7 +46,7 @@ class AuthorContoller extends BaseController
         $cacheKey = $this->buildViewCacheKey('author', $usernameClean, $page);
 
         $buildHtmlResult =
-            $this->cache->get($cacheKey, function(ItemInterface $cacheItem) use($usernameClean, $page) {
+            $this->cache->get( $this->addImageFormat($cacheKey), function(ItemInterface $cacheItem) use($usernameClean, $page) {
 
                 $buildHtmlResult = $this->buildHtml($usernameClean, $page);
 

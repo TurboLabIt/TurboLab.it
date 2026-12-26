@@ -4,6 +4,7 @@ namespace App\Controller;
 use App\Entity\PhpBB\User as UserEntity;
 use App\Exception\AjaxOnlyException;
 use App\Exception\NotImplementedException;
+use App\Service\Cms\Image;
 use App\Service\Cms\Paginator;
 use App\Service\Factory;
 use App\Service\FrontendHelper;
@@ -97,7 +98,7 @@ abstract class BaseController extends AbstractController
         $cacheKey = array_first($arrCacheTags) . '_page_' . $page;
 
         $buildHtmlResult =
-            $this->cache->get($cacheKey, function(ItemInterface $cacheItem) use($cacheKey, $fxBuildHtml, $page, $arrCacheTags) {
+            $this->cache->get( $this->addImageFormat($cacheKey), function(ItemInterface $cacheItem) use($cacheKey, $fxBuildHtml, $page, $arrCacheTags) {
 
                 $buildHtmlResult = empty($fxBuildHtml) ? $this->buildHtmlNumPage($page) : $fxBuildHtml($page);
 
@@ -171,6 +172,18 @@ abstract class BaseController extends AbstractController
     protected function buildViewCacheKey(string $namespace, int|string ...$parts) : string
     {
         return $namespace . '.' . implode('.', array_map(fn(int|string $part) => rawurlencode((string)$part), $parts));
+    }
+
+
+    /**
+     * One cached copy serves every visitor, but the images of a page have their address in the best format the client
+     * accepts: a copy for each format, or whoever opens the page first chooses for everybody until it expires (a client
+     * that accepts PNG only left an article with 5.9 MB of images instead of 0.16). For the key of the item, never for
+     * its tags: clearing one must empty all the copies
+     */
+    protected function addImageFormat(string $cacheKey) : string
+    {
+        return $cacheKey . '.' . Image::getClientSupportedBestFormat()->value;
     }
 
 

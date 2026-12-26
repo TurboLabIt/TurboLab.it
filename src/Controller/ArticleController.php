@@ -27,7 +27,7 @@ class ArticleController extends BaseController
         $cacheKey = $this->buildViewCacheKey('article', $tagSlugDashId, $articleSlugDashId);
 
         $buildHtmlResult =
-            $this->cache->get($cacheKey, function(ItemInterface $cacheItem) use($tagSlugDashId, $articleSlugDashId) {
+            $this->cache->get( $this->addImageFormat($cacheKey), function(ItemInterface $cacheItem) use($tagSlugDashId, $articleSlugDashId) {
 
                 $buildHtmlResult = $this->buildHtml($tagSlugDashId, $articleSlugDashId);
 
