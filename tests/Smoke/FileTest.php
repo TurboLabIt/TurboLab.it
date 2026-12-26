@@ -11,6 +11,7 @@ use ReflectionMethod;
 use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 
 class FileTest extends BaseT
@@ -116,17 +117,44 @@ class FileTest extends BaseT
         $arrHeaders = $this->getHeadersThroughNginx($url);
         $this->assertArrayHasKey('x-tli-xsent', $arrHeaders, "Not built and sent through X-Sendfile: $url");
         $this->assertArrayNotHasKey('x-robots-tag', $arrHeaders, "Failing URL: $url");
+        $this->assertSame(['max-age=31536000'], $arrHeaders['cache-control'] ?? [], "Failing URL: $url");
+    }
+
+
+    // "Sostituisci" changes the file, not its address: a browser that keeps it must ask every time whether it has changed
+    public function testAReplacedDownloadReachesWhoHasTheOldOne() : void
+    {
+        $file = static::getFile(self::ID_ACCENTED_NAME);
+        $url = $file->getUrl();
+        $arrHeaders = $this->getHeadersThroughNginx($url);
+        $this->assertArrayHasKey('x-tli-xsent', $arrHeaders, "Not served through X-Sendfile: $url");
+        $this->assertSame(['no-cache'], $arrHeaders['cache-control'] ?? [], "Failing URL: $url");
+
+        // not changed: it isn't sent again
+        $response = $this->requestThroughNginx($url, ['If-None-Match' => $arrHeaders['etag'][0]]);
+        $this->assertSame(Response::HTTP_NOT_MODIFIED, $response->getStatusCode(), "Failing URL: $url");
+
+        // the nginx location that says so is reachable only through /scarica/, where the permissions are checked
+        $url = $this->generateUrl() . ltrim($file->getXSendPath(), '/');
+        $response = $this->requestThroughNginx($url);
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode(), "Failing URL: $url");
     }
 
 
     protected function getHeadersThroughNginx(string $url) : array
+    {
+        return $this->requestThroughNginx($url)->getHeaders();
+    }
+
+
+    protected function requestThroughNginx(string $url, array $arrRequestHeaders = []) : ResponseInterface
     {
         return
             HttpClient::create([
                 'max_redirects' => 0,
                 'verify_peer'   => false,
                 'verify_host'   => false
-            ])->request('GET', $url)->getHeaders();
+            ])->request('GET', $url, ['headers' => $arrRequestHeaders]);
     }
 
 
