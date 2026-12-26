@@ -167,8 +167,13 @@
     display: block;
     padding: 10px 15px 11px;
     font: inherit;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
+    white-space: pre;
+    overflow-x: auto;
+    color-scheme: dark;
+    scrollbar-width: thin;
+    background:
+        linear-gradient(to left, #12151b 50%, transparent) right / 80px 100% no-repeat local,
+        linear-gradient(to left, rgba(154, 165, 181, .38), transparent) right / 26px 100% no-repeat;
 }
 
 #tli-article-body .tli-terminal-cut {
