@@ -1,6 +1,6 @@
 import {
-    Plugin, Command, ButtonView, LabelView, CodeBlock, MouseObserver, WidgetToolbarRepository, Collection, UIModel,
-    IconReturnArrow, createDropdown, addListToDropdown
+    Plugin, Command, ButtonView, LabelView, CodeBlock, WidgetToolbarRepository, Collection, UIModel,
+    createDropdown, addListToDropdown
 } from 'ckeditor5';
 
 import {
@@ -658,120 +658,8 @@ class TliTerminalUI extends Plugin {
 }
 
 
-/**
- * The yellow frame with two round buttons that an image has: a click on one starts a paragraph above or below the terminal,
- * which is otherwise left only with three Enters. CKEditor draws them on its widgets; a code block isn't one, so here are
- * its same classes, for its styles, with a click of our own.
- */
-class TliTerminalTypeAround extends Plugin {
-    static get requires() { return [TliTerminalEditing]; }
-
-    init() {
-        const editor        = this.editor;
-        const editingView   = editor.editing.view;
-        let currentPre      = null;
-
-        // the editor converts a block again when its language changes: a terminal that becomes "Codice" loses all this
-        editor.editing.downcastDispatcher.on('insert:codeBlock', (evt, data, { mapper, writer }) => {
-
-            const pre = mapper.toViewElement(data.item)?.parent;
-            if( !pre || !isTerminal(data.item) ) {
-                return;
-            }
-
-            // at the start: after the <code>, CKEditor would take the end of the block for a position inside the <pre>
-            writer.addClass('ck-widget', pre);
-            writer.insert( writer.createPositionAt(pre, 0), this.createButtons(writer) );
-
-        }, { priority: 'low' });
-
-        // a phone has no pointer to hover with: the buttons are there also while the cursor is in the terminal
-        editor.editing.downcastDispatcher.on('selection', (evt, data, { mapper, writer }) => {
-
-            const terminal  = editor.plugins.get('TliTerminalEditing').getCurrent();
-            const pre       = terminal ? mapper.toViewElement(terminal)?.parent : null;
-
-            if( currentPre && currentPre !== pre ) {
-                writer.removeClass('tli-terminal-edit-current', currentPre);
-            }
-
-            if( pre ) {
-                writer.addClass('tli-terminal-edit-current', pre);
-            }
-
-            currentPre = pre;
-        });
-
-        // before CKEditor's own listener, which would look for a widget and find none
-        editingView.addObserver(MouseObserver);
-        this.listenTo(editingView.document, 'mousedown', (evt, data) => {
-
-            const button    = data.domTarget.closest('.ck-widget__type-around__button');
-            const pre       = button?.closest('pre');
-            if( !pre ) {
-                return;
-            }
-
-            evt.stop();
-            data.preventDefault();
-
-            const code = [...editingView.domConverter.mapDomToView(pre).getChildren()].find(node => node.is('element', 'code'));
-            this.leave(
-                editor.editing.mapper.toModelElement(code),
-                button.classList.contains('ck-widget__type-around__button_before') ? 'before' : 'after'
-            );
-
-        }, { priority: 'high' });
-    }
-
-
-    createButtons(writer) {
-        const t = this.editor.t;
-        const titles = {
-            before: t('Insert paragraph before block'),
-            after:  t('Insert paragraph after block')
-        };
-
-        const attributes = { class: 'ck ck-reset_all ck-widget__type-around', contenteditable: 'false' };
-
-        return writer.createUIElement('div', attributes, function(domDocument) {
-
-            const wrapper = this.toDomElement(domDocument);
-
-            for( const [position, title] of Object.entries(titles) ) {
-
-                const button = domDocument.createElement('div');
-                button.className    = 'ck ck-widget__type-around__button ck-widget__type-around__button_' + position;
-                button.title        = title;
-                button.innerHTML    = IconReturnArrow;
-                button.setAttribute('aria-hidden', 'true');
-                wrapper.append(button);
-            }
-
-            return wrapper;
-        });
-    }
-
-
-    /** To the empty paragraph that is already there, or to a new one */
-    leave(terminal, position) {
-        const editor    = this.editor;
-        const sibling   = position === 'before' ? terminal.previousSibling : terminal.nextSibling;
-
-        if( sibling?.is('element', 'paragraph') && sibling.isEmpty ) {
-            editor.model.change(writer => writer.setSelection(sibling, 0));
-        } else {
-            editor.execute('insertParagraph', { position: editor.model.createPositionAt(terminal, position) });
-        }
-
-        editor.editing.view.focus();
-        editor.editing.view.scrollToTheSelection();
-    }
-}
-
-
 export default class TliTerminalPlugin extends Plugin {
     static get requires() {
-        return [TliTerminalEditing, TliTerminalUI, TliTerminalTypeAround];
+        return [TliTerminalEditing, TliTerminalUI];
     }
 }

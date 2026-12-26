@@ -39,14 +39,13 @@
     content: "Terminale";
 }
 
-/* the round buttons are half out of the window */
-.ck.ck-content.ck-editor__editable pre:has(> code.language-shell) {
-    position: relative;
+/* the round buttons to leave a code block are half out of it */
+.ck.ck-content.ck-editor__editable pre {
     overflow: visible;
     overflow-wrap: anywhere;
 }
 
-.ck.ck-content.ck-editor__editable.ck-focused .tli-terminal-edit-current .ck-widget__type-around__button {
+.ck.ck-content.ck-editor__editable.ck-focused .tli-code-block-current .ck-widget__type-around__button {
     opacity: 1;
     pointer-events: auto;
 }

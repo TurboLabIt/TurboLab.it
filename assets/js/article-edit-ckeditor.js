@@ -55,6 +55,7 @@ import TliTablePasteGuard from "./ckeditor-plugins/table-paste-guard";
 import TliAdvisePlugin from "./ckeditor-plugins/advise";
 import TliCodicePlugin from "./ckeditor-plugins/codice";
 import TliTerminalPlugin, { TERMINAL_LANGUAGE } from "./ckeditor-plugins/terminal";
+import TliCodeBlockExit from "./ckeditor-plugins/code-block-exit";
 
 
 const $articleBody = $('#tli-article-body');
@@ -135,7 +136,8 @@ const editorConfig = {
         TliDataUriUpload,
         TliAdvisePlugin,
         TliCodicePlugin,
-        TliTerminalPlugin
+        TliTerminalPlugin,
+        TliCodeBlockExit
     ],
     balloonToolbar: ['tliIstruzioni', '|', 'bold', 'italic',  'removeFormat', '|', 'link'],
     fullscreen: {
