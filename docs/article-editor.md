@@ -38,6 +38,25 @@ Per chi scrive:
 Anti-regressione, per quello che il server riceve e salva: [YouTubeVideoStorageTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Editor/YouTubeVideoStorageTest.php).
 
 
+## Pulsante `Terminale`: i comandi con la risposta del PC, come testo
+
+Un terminale è un blocco di codice con il linguaggio `shell` (`HtmlProcessorForStorage::TERMINAL_LANGUAGE`) e un `<kbd>` attorno a quello che si digita:
+
+```html
+<pre><code class="language-shell">zane@ubuntu:~$ <kbd>nginx -v</kbd>
+nginx version: nginx/1.28.3 (Ubuntu)</code></pre>
+```
+
+- **Il prompt propone, l'autore decide, si salva la decisione.** Quando si incolla una sessione, [terminal-session.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/ckeditor-plugins/terminal-session.js) riconosce i prompt (Linux, Kali su due righe, PowerShell, Prompt dei comandi, `mysql>`) e segna i comandi; `Riga digitata` (Ctrl+Invio) segna le altre righe, o la parte selezionata di una riga, o le libera. 🛑 Segnare una riga non ne cambia mai il testo. Dopo, nessuno rilegge il prompt per capire che cosa è un comando: il solo `#` di root è anche l'inizio di un commento, e i commenti di un file passerebbero per comandi. Per questo, di una sessione con il solo `#`, viene proposta soltanto la prima riga
+- **Una sessione incollata su una riga vuota diventa un terminale da sola**, se il suo primo prompt non può essere altro (`utente@pc:~$`, `PS C:\>`): Ctrl+Z la riporta a testo. I comandi scritti in `ISTR`, uno per paragrafo, si convertono selezionandoli tutti e premendo il pulsante
+- **Chi legge riceve una finestra**, costruita dal server ([TerminalRenderer](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/TerminalRenderer.php), da `Article::getBodyForReading()`): un riquadro per ogni comando, con il pulsante per copiarlo. Del prompt restano il simbolo e la cartella. La costruisce il server e non uno script, così niente si sposta mentre la pagina si carica. L'editor e il feed RSS ricevono il `<pre>`: l'editor prenderebbe la finestra per testo, il feed non ha gli stili
+- **Si esce dal blocco come da un'immagine**: la cornice gialla al passaggio del mouse, con i due pulsanti tondi che portano al paragrafo sopra o sotto. Se lì c'è già un paragrafo vuoto, il cursore va in quello. Finché si scrive nel terminale i pulsanti restano visibili, perché su un telefono il mouse non c'è. Tre volte Invio funziona ancora. CKEditor li disegna solo sui suoi *widget*, e un blocco di codice non lo è: qui li aggiunge `TliTerminalTypeAround`, con le stesse classi, e non si salvano
+- Nell'editor la fascia dietro i comandi e il colore del prompt sono *marker* di CKEditor, che non si salvano; la finestra è solo CSS
+- Il linguaggio `shell` sta in `ALLOWED_CODE_LANGUAGES`, ma il pulsante `Codice` non lo offre e highlight.js non lo conosce
+
+Anti-regressione: [TerminalTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Editor/TerminalTest.php).
+
+
 ## Data di pubblicazione: per gli amministratori si apre in un selettore a 24 ore
 
 Agli amministratori, nella *strip* sotto il titolo di un articolo pubblicato, la data è un pulsante ([templates/article/editor/published-at-picker.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/editor/published-at-picker.html.twig)): lo stesso testo che vedono tutti, `#17222B` come i link della strip e con una matita, che al clic lascia il posto al selettore (giorno, ora, minuti, "Adesso", "Salva" e ✕; "Adesso" mette l'ora corrente di Roma, qualunque sia il fuso del browser, lasciando il giorno com'è e senza salvarla), gestito da [assets/js/article-edit-publishable.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/article-edit-publishable.js), con gli stili in [assets/styles/article-edit.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/article-edit.css).

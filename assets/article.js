@@ -8,4 +8,5 @@ import './js/comments';
 import './js/select-and-copy';
 import './js/zoom-images';
 import './js/article-code-highlight';
+import './js/article-terminal-copy';
 import './js/forum/spoiler';

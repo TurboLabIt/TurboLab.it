@@ -3,6 +3,7 @@ namespace App\Service;
 
 use App\Service\Cms\UrlGenerator;
 use DOMDocument;
+use DOMNode;
 use DOMXPath;
 use HTMLPurifier;
 use HTMLPurifier_Config;
@@ -14,17 +15,23 @@ class HtmlProcessorForStorage extends HtmlProcessorBase
     // What any article may contain. Intentionally minimal: no h3, no tables, no "artistic" layouts.
     // pre (code blocks) is byte-significant: every text fixer skips it — see applyOutsidePreBlocks().
     // class stays code-only, and Attr.AllowedClasses caps its values to the language-* set below
-    const string ALLOWED_TAGS = 'p,a[href],strong,em,s,ol,ul,li,h2,code[class],pre,ins,img[src],iframe[src]';
+    // kbd marks what is typed in a terminal, and is dropped anywhere else: see unwrapKbdOutsideTerminals()
+    const string ALLOWED_TAGS = 'p,a[href],strong,em,s,ol,ul,li,h2,code[class],pre,kbd,ins,img[src],iframe[src]';
+
+    // a code block with this language is a terminal session (the editor's "Terminale" button): readers get it as a window
+    // from TerminalRenderer. Not one of the languages highlight.js knows here, nor a choice of the "Codice" button
+    const string TERMINAL_LANGUAGE = 'shell';
 
     /**
      * Languages a code block may declare (class="language-*" on the <code> inside <pre>),
-     * highlighted client-side by highlight.js on the article page. The ids ARE highlight.js ids.
+     * highlighted client-side by highlight.js on the article page. The ids ARE highlight.js ids, but for the terminal's.
      * The editor dropdown is built from this very list (CodeLanguages Twig global → data attribute),
      * so it can never offer a language the purifier would then strip on save. The default, "none",
      * is spelled as no class at all: language-plaintext is deliberately absent.
      */
     const array ALLOWED_CODE_LANGUAGES = [
         'bash', 'dos', 'powershell', 'ini', 'xml', 'css', 'javascript', 'php', 'python', 'sql', 'json',
+        self::TERMINAL_LANGUAGE,
     ];
 
     // Unlocked per-article by Article::isAllowExtendedHtml()
@@ -154,6 +161,7 @@ class HtmlProcessorForStorage extends HtmlProcessorBase
             $this
                 ->unwrapSingleHeadingLists($domDoc)
                 ->unwrapHeadingFormatting($domDoc)
+                ->unwrapKbdOutsideTerminals($domDoc)
                 ->removeLinksFromImages($domDoc)
                 ->removeExternalImages($domDoc)
                 ->imagesFromUrlToPlaceholder($domDoc)
@@ -212,20 +220,41 @@ class HtmlProcessorForStorage extends HtmlProcessorBase
         // nested noise (<strong><em>x</em></strong>) is handled by itself: unwrapping the outer element
         // leaves the inner one in place, and it is already in this (static) list
         foreach( iterator_to_array($arrNoiseNodes) as $noiseNode ) {
-
-            $parent = $noiseNode->parentNode;
-            if( $parent === null ) {
-                continue;
-            }
-
-            while( $noiseNode->firstChild ) {
-                $parent->insertBefore($noiseNode->firstChild, $noiseNode);
-            }
-
-            $parent->removeChild($noiseNode);
+            $this->unwrap($noiseNode);
         }
 
         return $this;
+    }
+
+
+    /** The editor drops a <kbd> that isn't in a terminal: what is stored agrees with it, whoever sent it */
+    protected function unwrapKbdOutsideTerminals(DOMDocument $domDoc) : static
+    {
+        $arrNodes = new DOMXPath($domDoc)->query(
+            '//kbd[not(parent::code[@class="language-' . static::TERMINAL_LANGUAGE . '"]/parent::pre)]'
+        );
+
+        foreach( iterator_to_array($arrNodes) as $kbd ) {
+            $this->unwrap($kbd);
+        }
+
+        return $this;
+    }
+
+
+    /** The element goes, what it contains stays in its place */
+    protected function unwrap(DOMNode $node) : void
+    {
+        $parent = $node->parentNode;
+        if( $parent === null ) {
+            return;
+        }
+
+        while( $node->firstChild ) {
+            $parent->insertBefore($node->firstChild, $node);
+        }
+
+        $parent->removeChild($node);
     }
 
 

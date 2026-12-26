@@ -558,6 +558,9 @@ class Article extends BaseCmsService
         return $this->articleBodyForDisplay = $this->htmlProcessor->processArticleBody($this);
     }
 
+    /** Not for the editor, which would take the windows of the terminals for text, nor for the feed, which has no styles */
+    public function getBodyForReading() : string { return $this->htmlProcessor->renderTerminals( $this->getBodyForDisplay() ); }
+
     public function textLengthIndex() : int
     {
         $articleBody = $this->getBodyForDisplay();

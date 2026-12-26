@@ -54,6 +54,7 @@ import TliDataUriUpload from "./ckeditor-plugins/data-uri-upload";
 import TliTablePasteGuard from "./ckeditor-plugins/table-paste-guard";
 import TliAdvisePlugin from "./ckeditor-plugins/advise";
 import TliCodicePlugin from "./ckeditor-plugins/codice";
+import TliTerminalPlugin, { TERMINAL_LANGUAGE } from "./ckeditor-plugins/terminal";
 
 
 const $articleBody = $('#tli-article-body');
@@ -63,6 +64,7 @@ const ALLOW_EXTENDED_HTML = $articleBody.data('allow-extended-html') === true;
 // ids come from the server (HtmlProcessorForStorage::ALLOWED_CODE_LANGUAGES via data attribute),
 // so the dropdown can never offer a language the purifier would strip on save. They double as
 // highlight.js ids: the stored class drives the highlighting on display (article-code-highlight.js).
+// The terminal's is the exception: it has a button of its own, and "Codice" doesn't offer it.
 // An id without a label here falls back to the id itself.
 const CODE_LANGUAGES = $articleBody.data('code-languages') || [];
 const CODE_LANGUAGE_LABELS = {
@@ -76,7 +78,8 @@ const CODE_LANGUAGE_LABELS = {
     php:        'PHP',
     python:     'Python',
     sql:        'SQL',
-    json:       'JSON'
+    json:       'JSON',
+    [TERMINAL_LANGUAGE]: 'Terminale'
 };
 
 const editorConfig = {
@@ -86,7 +89,7 @@ const editorConfig = {
             'heading2', ...(ALLOW_EXTENDED_HTML ? ['heading3', 'heading4', 'heading5', 'heading6'] : []), 'paragraph', '|',
             'bold', 'italic', 'strikethrough', 'tliIstruzioni', 'tliUpdate', 'removeFormat', '|',
             'tliLinkArticle', 'tliLinkFile', 'link', 'tliyoutube', '|',
-            'tliCodice', 'bulletedList', 'numberedList',
+            'tliTerminal', 'tliCodice', 'bulletedList', 'numberedList',
             ...(ALLOW_EXTENDED_HTML ? ['insertTable'] : []), '|',
             'undo', 'redo', '|',
             'findAndReplace', /*'fullscreen'*/ '|',
@@ -131,7 +134,8 @@ const editorConfig = {
         TliAiBadgePlugin,
         TliDataUriUpload,
         TliAdvisePlugin,
-        TliCodicePlugin
+        TliCodicePlugin,
+        TliTerminalPlugin
     ],
     balloonToolbar: ['tliIstruzioni', '|', 'bold', 'italic',  'removeFormat', '|', 'link'],
     fullscreen: {

@@ -139,7 +139,7 @@
                                  {% if Article.isEditable %}data-ckeditor-license-key="{{ ckeditorLicenseKey }}"
                                  data-allow-extended-html="{{ Article.isAllowExtendedHtml ? 'true' : 'false' }}"
                                  data-code-languages="{{ CodeLanguages|json_encode|e('html_attr') }}"{% endif %}>
-                                {{ Article.bodyForDisplay|raw }}
+                                {{ (Article.isEditable ? Article.bodyForDisplay : Article.bodyForReading)|raw }}
                             </div>
 
                             {% include 'article/editor/statusbar.html.twig' %}

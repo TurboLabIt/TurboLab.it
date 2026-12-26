@@ -34,3 +34,66 @@
 .ck .tli-link-article-icon path {
     fill: #C90000;
 }
+
+.ck.ck-content.ck-editor__editable pre:has(> code.language-shell)::before {
+    content: "Terminale";
+}
+
+/* the round buttons are half out of the window */
+.ck.ck-content.ck-editor__editable pre:has(> code.language-shell) {
+    position: relative;
+    overflow: visible;
+    overflow-wrap: anywhere;
+}
+
+.ck.ck-content.ck-editor__editable.ck-focused .tli-terminal-edit-current .ck-widget__type-around__button {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* CKEditor's own label with the language of the block */
+.ck.ck-content.ck-editor__editable pre:has(> code.language-shell)::after {
+    display: none;
+}
+
+.ck.ck-content.ck-editor__editable pre code.language-shell {
+    display: block;
+    color: inherit;
+}
+
+.ck.ck-content .tli-terminal-edit-command {
+    display: inline-block;
+    box-sizing: border-box;
+    width: 100%;
+    margin: 7px 0 5px;
+    padding: 5px 10px;
+    border-left: 4px solid #ff8a24;
+    border-radius: 6px;
+    background: #272c36;
+    color: #fff;
+}
+
+.ck.ck-content .tli-terminal-edit-command + br + .tli-terminal-edit-command {
+    margin-top: 0;
+}
+
+.ck.ck-content .tli-terminal-edit-prompt {
+    color: #ff8a24;
+    font-weight: 700;
+}
+
+.ck.ck-toolbar .tli-terminal-edit-summary {
+    align-self: center;
+    padding: 0 10px;
+    font-size: 14px;
+    font-weight: 400;
+}
+
+/* with the summary, the bar is wider than a phone and its first button ends up out of the screen */
+@media (max-width: 767.98px) {
+
+    .ck.ck-toolbar .tli-terminal-edit-summary,
+    .ck.ck-toolbar > .ck-toolbar__items > .ck-toolbar__separator:has(+ .tli-terminal-edit-summary) {
+        display: none;
+    }
+}

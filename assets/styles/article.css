@@ -80,6 +80,136 @@
     padding: 0;
 }
 
+/* Terminale: the window readers get (TerminalRenderer), and the <pre> of the editor */
+#tli-article-body .tli-terminal,
+.ck.ck-content.ck-editor__editable pre:has(> code.language-shell) {
+    margin: 1.2em 0 1.8em;
+    padding: 0 14px 14px;
+    border: 0;
+    border-radius: 13px;
+    background: #0a0c11;
+    color: #aeb8c6;
+    font-family: var(--bs-font-monospace);
+    font-size: 17px;
+    line-height: 1.5;
+    font-variant-ligatures: none;
+    box-shadow:
+        inset 0 0 0 1px rgba(255, 255, 255, .13),
+        0 0 1px 1px rgba(8, 12, 24, .3),
+        0 12px 22px -8px rgba(8, 12, 24, .4),
+        0 30px 46px -14px rgba(8, 12, 24, .5);
+}
+
+#tli-article-body .tli-terminal-title,
+.ck.ck-content.ck-editor__editable pre:has(> code.language-shell)::before {
+    display: block;
+    height: 40px;
+    margin: 0 -14px 0 2px;
+    color: #9aa5b5;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='12' fill='none' stroke='%239aa5b5' stroke-width='1.15' stroke-linecap='round'%3E%3Cpath d='M1 6h10M93.2 1.2l9.6 9.6M102.8 1.2l-9.6 9.6'/%3E%3Crect x='47.2' y='1.2' width='9.6' height='9.6' rx='1.6'/%3E%3C/svg%3E") no-repeat right center;
+    font: 600 14px/40px system-ui, sans-serif;
+}
+
+#tli-article-body .tli-terminal-step {
+    border: 1px solid #2a2f39;
+    border-radius: 10px;
+    overflow: hidden;
+    background: #12151b;
+}
+
+#tli-article-body .tli-terminal-step + .tli-terminal-step {
+    margin-top: 12px;
+}
+
+#tli-article-body .tli-terminal-command {
+    display: flex;
+    align-items: flex-start;
+    padding: 8px 8px 8px 11px;
+    border-left: 4px solid #ff8a24;
+    background: #272c36;
+}
+
+#tli-article-body .tli-terminal-prompt {
+    flex: none;
+    margin-right: 1ch;
+    font-weight: 700;
+    user-select: none;
+}
+
+#tli-article-body .tli-terminal-directory {
+    margin-right: 1ch;
+    color: #9aa5b5;
+    font-weight: 400;
+}
+
+#tli-article-body .tli-terminal-sign {
+    color: #ff8a24;
+}
+
+#tli-article-body .tli-terminal kbd,
+.ck.ck-content.ck-editor__editable pre code.language-shell kbd {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #fff;
+    font: inherit;
+    font-weight: 700;
+}
+
+#tli-article-body .tli-terminal-command kbd {
+    flex: 1;
+    min-width: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#tli-article-body .tli-terminal-output {
+    display: block;
+    padding: 10px 15px 11px;
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+#tli-article-body .tli-terminal-cut {
+    color: #8a95a6;
+}
+
+#tli-article-body .tli-terminal-copy {
+    flex: none;
+    width: 30px;
+    height: 26px;
+    border: 0;
+    border-radius: 6px;
+    background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%239aa5b5' stroke-width='1.4'%3E%3Crect x='5.5' y='5.5' width='8' height='8' rx='1.6'/%3E%3Cpath d='M3.6 10.5h-.4a1.7 1.7 0 0 1-1.7-1.7V3.2a1.7 1.7 0 0 1 1.7-1.7h5.6a1.7 1.7 0 0 1 1.7 1.7v.4'/%3E%3C/svg%3E") no-repeat center;
+}
+
+#tli-article-body .tli-terminal-copy:hover {
+    background-color: #3a414e;
+}
+
+#tli-article-body .tli-terminal-copy.tli-terminal-copied {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%234ade80' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 8.5l3.2 3.2L13 4.8'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 767.98px) {
+
+    #tli-article-body .tli-terminal,
+    .ck.ck-content.ck-editor__editable pre:has(> code.language-shell) {
+        padding: 0 8px 8px;
+        font-size: 14px;
+    }
+
+    #tli-article-body .tli-terminal-title,
+    .ck.ck-content.ck-editor__editable pre:has(> code.language-shell)::before {
+        margin-right: -8px;
+    }
+
+    #tli-article-body .tli-terminal-output {
+        padding: 8px 11px 9px;
+    }
+}
+
 /* Update (<ins>) */
 #tli-article-body ins,
 .ck.ck-content.ck-editor__editable ins {

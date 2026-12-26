@@ -45,6 +45,25 @@ class HtmlProcessorForDisplay extends HtmlProcessorBase
     }
 
 
+    /**
+     * The terminals of an article become windows for whoever reads the page, and only there: the editor and the RSS feed
+     * keep the <pre> that is stored. $html is what processArticleBody() built: the rest of it stays as it is
+     */
+    public function renderTerminals(string $html) : string
+    {
+        $regex = '~<pre><code class="language-' . HtmlProcessorForStorage::TERMINAL_LANGUAGE . '">.*?</code></pre>~s';
+
+        return preg_replace_callback($regex, function(array $arrMatches) : string {
+
+            $domDoc = $this->parseHTML($arrMatches[0]);
+            $code   = $domDoc === false ? null : $domDoc->getElementsByTagName('code')->item(0);
+
+            return ( $code === null ? '' : new TerminalRenderer()->render($code) ) ?: $arrMatches[0];
+
+        }, $html) ?? $html;
+    }
+
+
     protected function imagesFromPlaceholderToUrl(DOMDocument $domDoc, Article $article) : static
     {
         $arrImgNodes = $this->extractNodes($domDoc, 'img', 'src', static::REGEX_IMAGE_PLACEHOLDER);
