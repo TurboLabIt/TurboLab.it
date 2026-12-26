@@ -76,6 +76,25 @@ class TliTerminalEditing extends Plugin {
             view: { classes: ['tli-terminal-edit-prompt'], priority: 20 }
         });
 
+        // CKEditor leaves a cursor at the end of a marker out of it, and the strip is as wide as the window: the cursor
+        // would blink at its far end, away from the last letter typed
+        const dispatcher = editor.editing.downcastDispatcher;
+        dispatcher.on('selection', (evt, { selection }, conversionApi) => {
+
+            const position  = selection.getFirstPosition();
+            const command   = [...model.markers.getMarkersGroup('tliTerminalCommand')]
+                .find(marker => marker.getEnd().isEqual(position));
+
+            if( command && selection.isCollapsed ) {
+                const name = 'addMarker:' + command.name;
+                conversionApi.consumable.add(selection, name);
+                dispatcher.fire(name, {
+                    item: selection, markerName: command.name, markerRange: command.getRange()
+                }, conversionApi);
+            }
+
+        }, { priority: 'low' });
+
         model.document.registerPostFixer(writer => this.fixTyped(writer));
         model.document.on('change:data', () => this.typeAfterPrompt());
         model.document.on('change', () => this.refreshView());
