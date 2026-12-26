@@ -1,5 +1,5 @@
 import {
-    Plugin, Command, ButtonView, LabelView, CodeBlock, WidgetToolbarRepository, Collection, UIModel,
+    Plugin, Command, ButtonView, LabelView, CodeBlock, BalloonToolbar, WidgetToolbarRepository, Collection, UIModel,
     createDropdown, addListToDropdown
 } from 'ckeditor5';
 
@@ -446,6 +446,9 @@ class TliTerminalCommand extends Command {
         model.change(writer => {
 
             if( areAllCommands ) {
+
+                this.leaveList(writer, blocks);
+
                 for( const block of blocks ) {
                     if( promptLength(block.getChild(0).data) === 0 ) {
                         writer.insertText('$ ', block, 0);
@@ -473,6 +476,32 @@ class TliTerminalCommand extends Command {
                 editing.markLine(writer, terminal, line, areAllCommands ? promptLength(line.text) : proposal[i]);
             });
         });
+    }
+
+
+    /**
+     * A list with nothing but these commands goes away, or the window would hang from its first bullet; inside a step of a
+     * guide, the terminal goes on in the step. With other items around, it stays in its own: the numbers of the steps
+     * must not start again
+     */
+    leaveList(writer, blocks) {
+        const indent    = blocks[0].getAttribute('listIndent');
+        const before    = blocks[0].previousSibling;
+        const isInList  = sibling => sibling?.getAttribute('listIndent') >= indent;
+
+        if( indent === undefined || isInList(before) || isInList( blocks.at(-1).nextSibling ) ) {
+            return;
+        }
+
+        const isOfList = ([key]) => key.startsWith('list');
+
+        for( const block of blocks ) {
+            [...block.getAttributes()].filter(isOfList).forEach(([key]) => writer.removeAttribute(key, block));
+
+            if( indent > 0 ) {
+                [...before.getAttributes()].filter(isOfList).forEach(([key, value]) => writer.setAttribute(key, value, block));
+            }
+        }
     }
 }
 
@@ -579,7 +608,7 @@ class TliTerminalPromptCommand extends Command {
 
 
 class TliTerminalUI extends Plugin {
-    static get requires() { return [WidgetToolbarRepository]; }
+    static get requires() { return [BalloonToolbar, WidgetToolbarRepository]; }
 
     init() {
         const editor    = this.editor;
@@ -660,12 +689,20 @@ class TliTerminalUI extends Plugin {
 
     // the bar that appears only while the cursor is in a terminal
     afterInit() {
+        const command = this.editor.commands.get('tliTerminal');
+
+        // the bar of the selected text (ISTR, bold, link) would take its place, with nothing that works in a terminal:
+        // after a few paragraphs turned into one, or some of its lines selected to say who types them
+        const textBar = this.editor.plugins.get(BalloonToolbar);
+        this.listenTo(textBar, 'show', evt => command.value && evt.stop(), { priority: 'high' });
+        this.listenTo(command, 'change:value', (evt, name, isTerminal) => isTerminal && textBar.hide());
+
         this.editor.plugins.get(WidgetToolbarRepository).register('tliTerminal', {
             ariaLabel: 'Terminale',
             items: ['tliTerminalTyped', 'tliTerminalPrompt', '|', 'tliTerminalSummary'],
             getRelatedElement: selection => {
 
-                if( !this.editor.commands.get('tliTerminal').value ) {
+                if( !command.value ) {
                     return null;
                 }
 

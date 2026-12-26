@@ -198,7 +198,7 @@ class TerminalRenderer
             $html .=
                 '<div class="tli-terminal-command">' .
                     '<span class="tli-terminal-prompt" aria-hidden="true">' . $this->renderPrompt($step) . '</span>' .
-                    '<kbd>' . htmlspecialchars($step['command']) . '</kbd>' .
+                    '<kbd>' . $this->renderCommand($step['command']) . '</kbd>' .
                     '<button type="button" class="tli-terminal-copy" title="Copia il comando" aria-label="Copia il comando"></button>' .
                 '</div>';
         }
@@ -208,6 +208,22 @@ class TerminalRenderer
         }
 
         return $html . '</div>';
+    }
+
+
+    /**
+     * A long command wraps between two words. Browsers also break a line after a hyphen, and "-" at the end of a line with
+     * "NoRestart" on the next one reads as if a space had to be typed in between: each word they could split is kept in
+     * one piece (article.css). It takes a line of its own if it has to, and is split only when it's longer than that
+     */
+    protected function renderCommand(string $command) : string
+    {
+        return preg_replace_callback(
+            '/\S+/u',
+            fn(array $arrMatches) : string => preg_match('/^[\p{L}\p{N}]+$/u', $arrMatches[0]) === 1
+                ? $arrMatches[0] : '<span>' . htmlspecialchars($arrMatches[0]) . '</span>',
+            $command
+        );
     }
 
 

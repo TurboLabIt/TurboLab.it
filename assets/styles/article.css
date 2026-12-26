@@ -163,6 +163,18 @@
     overflow-wrap: anywhere;
 }
 
+/* who selects the whole window wants its commands: "PowerShell", pasted with them, would open another one */
+#tli-article-body .tli-terminal-title {
+    user-select: none;
+}
+
+/* a word goes to the next line in one piece, hyphens included */
+#tli-article-body .tli-terminal-command kbd span {
+    display: inline-block;
+    max-width: 100%;
+    text-indent: 0;
+}
+
 #tli-article-body .tli-terminal-output {
     display: block;
     padding: 10px 15px 11px;
@@ -208,6 +220,20 @@
     #tli-article-body .tli-terminal-title,
     .ck.ck-content.ck-editor__editable pre:has(> code.language-shell)::before {
         margin-right: -8px;
+    }
+
+    /* a long command goes on under its prompt: next to "PS C:\ >" there would be two thirds of the width left */
+    #tli-article-body .tli-terminal-command {
+        display: block;
+        position: relative;
+        padding: 8px 40px 8px calc(11px + 2ch);
+        text-indent: -2ch;
+    }
+
+    #tli-article-body .tli-terminal-copy {
+        position: absolute;
+        top: 6px;
+        right: 6px;
     }
 
     #tli-article-body .tli-terminal-output {

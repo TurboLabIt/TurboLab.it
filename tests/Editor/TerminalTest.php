@@ -138,6 +138,21 @@ class TerminalTest extends BaseT
     }
 
 
+    // "-" at the end of a line and "NoRestart" on the next one would be typed with a space in between. What is copied is
+    // the text of the <kbd>: it must stay the command, to the last space
+    public function testAWordOfACommandIsKeptInOnePiece() : void
+    {
+        $command    = "Enable-Feature  -NoRestart \\\n  --name=a&b <x>";
+        $Crawler    = $this->render('PS C:\\&gt; <kbd>' . htmlspecialchars($command) . "</kbd>\n-NoRestart");
+
+        $this->assertSame([$command], $this->texts($Crawler, '.tli-terminal-command kbd'));
+        $this->assertSame(
+            ['Enable-Feature', '-NoRestart', '\\', '--name=a&b', '<x>'], $this->texts($Crawler, '.tli-terminal-command kbd span')
+        );
+        $this->assertCount(0, $Crawler->filter('.tli-terminal-output span'), "An output line doesn't wrap");
+    }
+
+
     public function testTheOutputCanNotInjectMarkup() : void
     {
         $html = $this->display('$ <kbd>echo "&lt;img src=x&gt;"</kbd>' . "\n&lt;script&gt;alert(1)&lt;/script&gt; &amp;amp;");
@@ -160,6 +175,19 @@ class TerminalTest extends BaseT
 
         $empty = $this->buildTerminal('');
         $this->assertSame($empty, new HtmlProcessorForDisplay( static::getFactory() )->renderTerminals($empty));
+    }
+
+
+    // a guide's numbered steps go on after the terminal of one of them
+    public function testATerminalStaysInItsStep() : void
+    {
+        $steps  = '<ol><li><p>Apri il terminale:</p>%s</li><li>Riavvia</li></ol>';
+        $stored = $this->store( sprintf($steps, $this->buildTerminal('$ <kbd>ls</kbd>')) );
+        $this->assertStringContainsString( sprintf($steps, $this->buildTerminal('$ <kbd>ls</kbd>')), $stored );
+
+        $Crawler = new Crawler( new HtmlProcessorForDisplay( static::getFactory() )->renderTerminals($stored) );
+        $this->assertCount(2, $Crawler->filter('ol > li'));
+        $this->assertSame(['ls'], $this->texts($Crawler, 'ol > li:first-child > .tli-terminal kbd'));
     }
 
 
