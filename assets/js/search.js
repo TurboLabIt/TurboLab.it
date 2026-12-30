@@ -12,7 +12,7 @@ if( SEARCH_INPUT.val() != '' ) {
 
 $(document).on('keypress', '#tli-search-input',  function(event) {
 
-    if (event.which === 13 || event.keyCode === 13) {
+    if (event.key === 'Enter') {
 
         event.preventDefault();
         performSearch();

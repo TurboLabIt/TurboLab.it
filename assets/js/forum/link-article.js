@@ -9,7 +9,7 @@ const IN_PROGRESS_CLASS = 'tli-search-running';
 
 
 // CTRL+K or Command+K (Mac)
-$(document).keydown(function(event) {
+$(document).on('keydown', function(event) {
     if( (event.ctrlKey || event.metaKey) && (event.key === 'k' || event.key === 'K') ) {
         event.preventDefault();
         $('.tli-open-link-article-modal').trigger('click');
@@ -28,13 +28,13 @@ $(document).on('click', '.tli-open-link-article-modal',  function(event) {
     });
 
     $('body').addClass('tli-prevent-scrolling');
-    $(SEARCH_INPUT).focus();
+    $(SEARCH_INPUT).trigger('focus');
 });
 
 
 $(document).on('keypress', '#tli-search-input',  function(event) {
 
-    if (event.which === 13 || event.keyCode === 13) {
+    if (event.key === 'Enter') {
 
         event.preventDefault();
         performSearch();

@@ -3,7 +3,7 @@ import Validator from './validator';
 
 
 jQuery(document).on('click', '.tli-image-upload',  function(event) {
-    $(this).siblings('input[type="file"]').click();
+    $(this).siblings('input[type="file"]').trigger('click');
 });
 
 

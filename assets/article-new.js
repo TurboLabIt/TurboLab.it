@@ -18,7 +18,7 @@ function showNewArticleForm()
     inputNewTitle
         .prop('disabled', false)
         .attr('placeholder', inputNewTitle.data('placeholder-after-search'))
-        .focus();
+        .trigger('focus');
 
     let newTitleForm = inputNewTitle.closest('form');
     newTitleForm.find('.input-group-sm')

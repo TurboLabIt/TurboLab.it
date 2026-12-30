@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Rector\CodeQuality\Rector\Attribute\SortAttributeNamedArgsRector;
 use Rector\CodeQuality\Rector\Class_\ConvertStaticToSelfRector;
-use Rector\CodeQuality\Rector\ClassMethod\LocallyCalledStaticMethodToNonStaticRector;
 use Rector\CodeQuality\Rector\Concat\DirnameDirConcatStringToDirectStringPathRector;
 use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
 use Rector\CodeQuality\Rector\If_\ExplicitNullableObjectInstanceRector;
@@ -17,13 +16,11 @@ use Rector\Doctrine\Bundle230\Rector\Class_\AddAnnotationToRepositoryRector;
 use Rector\EarlyReturn\Rector\If_\ChangeIfElseValueAssignToEarlyReturnRector;
 use Rector\Php70\Rector\Variable\WrapVariableVariableNameInCurlyBracesRector;
 use Rector\Php73\Rector\FuncCall\StringifyStrNeedlesRector;
-use Rector\PHPUnit\CodeQuality\Rector\Class_\YieldDataProviderRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\AddInstanceofAssertForNullableArgumentRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\AddInstanceofAssertForNullableInstanceRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\DataProviderArrayItemsNewLinedRector;
 use Rector\PHPUnit\CodeQuality\Rector\ClassMethod\NoSetupWithParentCallOverrideRector;
 use Rector\PHPUnit\CodeQuality\Rector\MethodCall\AssertEmptyNullableObjectToAssertInstanceofRector;
-use Rector\PHPUnit\CodeQuality\Rector\MethodCall\StringCastAssertStringContainsStringRector;
 use Rector\PHPUnit\CodeQuality\Rector\StmtsAwareInterface\DeclareStrictTypesTestsRector;
 use Rector\Privatization\Rector\Class_\FinalizeTestCaseClassRector;
 use Rector\Renaming\Rector\MethodCall\RenameMethodRector;
@@ -64,13 +61,11 @@ return RectorConfig::configure()
         FinalizeTestCaseClassRector::class,                     // no final classes
         SimplifyEmptyCheckOnEmptyArrayRector::class,            // empty() is the house idiom
         ExplicitNullableObjectInstanceRector::class,            // same, and it writes fully qualified class names
-        YieldDataProviderRector::class,                         // providers return aligned arrays
         DataProviderArrayItemsNewLinedRector::class,
         SortAttributeNamedArgsRector::class,                    // reorders named arguments: churn
         ReplaceBlockToItsStmtsRector::class,                    // flattens the { } of switch cases into one-liners
         SimplifyIfReturnBoolRector::class,
         ChangeIfElseValueAssignToEarlyReturnRector::class,
-        LocallyCalledStaticMethodToNonStaticRector::class,
         WrapVariableVariableNameInCurlyBracesRector::class,
         // types on closures and arrow functions: noise, written as "): Type" with fully qualified names
         AddArrowFunctionReturnTypeRector::class,
@@ -80,7 +75,6 @@ return RectorConfig::configure()
         AddArrowFunctionParamArrayWhereDimFetchRector::class,
         AddClosureParamTypeForArrayMapRector::class,
         // casts and asserts added only for static analysis
-        StringCastAssertStringContainsStringRector::class,
         StringCastDebugResponseRector::class,
         AssertSameResponseCodeWithDebugContentsRector::class,
         StringifyStrNeedlesRector::class,
