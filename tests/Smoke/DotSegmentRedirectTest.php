@@ -53,7 +53,7 @@ class DotSegmentRedirectTest extends BaseT
     #[DataProvider('dotSegmentTermProvider')]
     public function testATermWithADotSegmentMovesToTheQueryString(string $endpoint, string $term) : void
     {
-        $this->browse("$endpoint/" . rawurlencode($term) . '?format=2&sort=date');
+        $this->browse( $this->asIs("$endpoint/" . rawurlencode($term) . '?format=2&sort=date') );
         $this->assertResponseStatusCodeSame(Response::HTTP_FOUND);
 
         $location = (string)static::$client->getResponse()->headers->get('Location');
@@ -98,8 +98,15 @@ class DotSegmentRedirectTest extends BaseT
     #[TestWith(['/utenti/../1'])]
     public function testAnAuthorPageOfADotSegmentIsNotFound(string $url) : void
     {
-        $this->expect404($url);
+        $this->expect404( $this->asIs($url) );
     }
+
+
+    /**
+     * The full address, for the test client to send it as it is: since 8.2.3 it resolves the "." and ".." segments of a
+     * relative one, as a browser does, and the site would never see them. Other clients (curl --path-as-is, bots) send them
+     */
+    protected function asIs(string $path) : string { return 'https://' . $_ENV["APP_SITE_DOMAIN"] . $path; }
 
 
     protected function legacySearchRedirectLocation(string $term) : string
