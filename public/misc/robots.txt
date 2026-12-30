@@ -22,3 +22,4 @@ Allow: /forum/ucp.php?mode=register$
 Allow: /forum/thankslist/givens/121/true$
 Allow: /forum/feed/topic/14500$
 Allow: /forum/feed/topic/14570$
+Allow: /forum/feed/topic/14615$

@@ -21,7 +21,8 @@ class RobotsTxtTest extends BaseT
             '/forum/ucp.php?mode=register',
             '/forum/thankslist/givens/121/true',
             '/forum/feed/topic/14500',
-            '/forum/feed/topic/14570'
+            '/forum/feed/topic/14570',
+            '/forum/feed/topic/14615'
         ];
 
         foreach($arrUrls as $url) {
