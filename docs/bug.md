@@ -52,7 +52,7 @@ Lato-client, la funzionalità viene guidata da [assets/js/forum/issue.js](https:
 3. in caso di successo, la risposta del backend è l'URL del post ➡ redirect verso tale URL
 4. in caso di errore, il `responseText` restituito dal backend viene mostrato così com'è all'utente, dentro la modale
 
-⚠️ La risposta del backend in caso di errore è pensata per essere leggibile dall'utente finale (vedi [textErrorResponse](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/ForumController.php)): i messaggi delle eccezioni sollevate dai service sono in italiano e già formattati (anche con HTML).
+⚠️ La risposta del backend in caso di errore è pensata per essere leggibile dall'utente finale (vedi [textErrorResponse](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/BaseController.php)): i messaggi delle eccezioni sollevate dai service sono in italiano e già formattati (anche con HTML).
 
 
 ## L'endpoint Symfony
@@ -93,9 +93,9 @@ Prima di creare la issue su GitHub, ci sono due check:
 
 ## Blocco della conversazione su GitHub
 
-Ogni issue aperta da `TLI-Bug` viene bloccata (*lock*) pochi secondi dopo la creazione: su GitHub possono commentarla solo i collaboratori del repository, perché la discussione resta sul forum (lo ricorda anche il promemoria nel corpo della issue). Vale per le issue aperte dal 15 ottobre 2026: quelle precedenti restano aperte ai commenti, per scelta.
+Ogni issue aperta da `TLI-Bug` viene bloccata (*lock*) pochi secondi dopo la creazione: su GitHub possono commentarla solo i collaboratori del repository, perché la discussione resta sul forum (lo ricorda anche il promemoria nel corpo della issue). Vale dalla issue #139 in poi: quelle precedenti restano aperte ai commenti, per scelta.
 
-Non se ne occupa il backend, ma il workflow GitHub Actions [.github/workflows/lock-forum-issues.yml](https://github.com/TurboLabIt/TurboLab.it/blob/main/.github/workflows/lock-forum-issues.yml): scatta sull'evento `issues: opened` e blocca la issue con il `GITHUB_TOKEN` del repository, limitato a `issues: write`. `TLI-Bug` ha il ruolo *Triage*, che GitHub non autorizza a bloccare le conversazioni (serve almeno *Write*, che comprende il push sul repository): così il token salvato sul server non ha bisogno di permessi in più.
+Non se ne occupa il backend, ma il workflow GitHub Actions [.github/workflows/lock-forum-issues.yml](https://github.com/TurboLabIt/TurboLab.it/blob/main/.github/workflows/lock-forum-issues.yml): scatta sull'evento `issues: opened` e blocca la issue con il `GITHUB_TOKEN` del repository, limitato a `issues: write`. `TLI-Bug` ha il ruolo *Triage*, che GitHub non autorizza a bloccare le conversazioni (serve almeno *Moderate*): così il token salvato sul server non ha bisogno di permessi in più.
 
 Il workflow funziona solo se GitHub Actions è abilitato per il repository a livello di organizzazione (*Organization settings* ➡ *Actions* ➡ *General*, sezione *Policies*: non la voce *Actions* ➡ *Policies* della barra laterale, che riguarda altro) e sul repository stesso (*Settings* ➡ *Actions* ➡ *General*). Se l'organizzazione lo esclude, l'abilitazione sul repository fallisce (`409 Conflict`); se viene disattivato, le nuove issue restano aperte ai commenti, senza alcun errore lato sito.
 
