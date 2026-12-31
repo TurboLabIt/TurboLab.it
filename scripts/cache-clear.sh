@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 🪄 Based on https://github.com/TurboLabIt/webstackup/blob/master/my-app-template/scripts/clear-cache.sh
+# 🪄 Based on https://github.com/TurboLabIt/webstackup/blob/master/my-app-template/scripts/cache-clear.sh
 
 source $(dirname $(readlink -f $0))/script_begin.sh
 
@@ -25,8 +25,6 @@ if [ "$APP_ENV" == "dev" ]; then
 
   fxTitle "Removing composer stuff to trigger an update..."
   sudo rm -rf ${PROJECT_DIR}.env.local.php ${PROJECT_DIR}vendor ${PROJECT_DIR}composer.lock
-
-  source "${WEBSTACKUP_SCRIPT_DIR}account/bashrc-dev-patch.sh"
 
   source ${SCRIPT_DIR}deploy_moment_030.sh
 fi
@@ -101,6 +99,10 @@ if [ "$APP_ENV" == "dev" ]; then
   sudo chown $(logname):www-data "${PROJECT_DIR}" -R
   sudo chmod ugo= "${PROJECT_DIR}" -R
   sudo chmod ugo=rwX "${PROJECT_DIR}" -R
+
+  # the tests build images as the developer: without setgid their folders get the developer's group, and the site, which
+  # runs as www-data, can't write in them (every image it has to build there answers 500)
+  sudo chmod g+s "${PROJECT_DIR}var/uploaded-assets/images/cache"
 fi
 
 

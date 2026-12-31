@@ -30,7 +30,7 @@ nbproject
 
 # composer #
 ############
-#https://adamcod.es/2013/03/07/composer-install-vs-composer-update.html
+#https://getcomposer.org/doc/01-basic-usage.md#commit-your-composer-lock-file-to-version-control
 #composer.lock
 /vendor/
 /auth.json
