@@ -2,7 +2,7 @@
 
 Le statistiche di accesso al sito vengono rilevate tramite [Google Analytics 4](https://analytics.google.com) (GA4).
 
-Per essere *GDPR-compliant*, è necessario aggiungere manualmente il parametro `anonymize_ip` al codice di integrazione fornito da GA, in questo modo:
+Per essere *GDPR-compliant*, al codice di integrazione fornito da GA abbiamo aggiunto manualmente il parametro `anonymize_ip`. Era indispensabile con la versione precedente (Universal Analytics): GA4 [non registra né conserva gli indirizzi IP](https://support.google.com/analytics/answer/2763052), quindi oggi è solo una precauzione:
 
 ````
 ...
@@ -28,7 +28,7 @@ Si configura da `ACP ➡ Impostazioni ➡ Google Analytics`.
 
 La pagina [https://turbolab.it/statistiche](https://turbolab.it/statistiche) mostra pubblicamente l'andamento del traffico del sito e del forum. **"Oggi" è sempre escluso**, dato che il giorno è ancora in corso e il dato risulterebbe artificialmente più basso. Dove ha senso, il confronto è con lo **stesso giorno della settimana di un anno fa** (52 settimane prima, in modo che il giorno della settimana coincida).
 
-**Si contano solo le visite dall'Italia a `turbolab.it`**, in tutti i dati di Google Analytics (andamento, pagine, tag, referrer) e per entrambi gli anni: quelle dall'estero sono in gran parte bot che eseguono JavaScript, e Google Analytics non li riconosce. Contando tutto, a dicembre 2026 la pagina mostrava un -80% sull'anno precedente che non esisteva: a dicembre 2025 i bot avevano portato circa un milione di visualizzazioni in un mese, contro le 64.000 dall'Italia. Il prezzo è che i lettori veri all'estero non compaiono: è una scelta voluta.
+**Si contano solo le visite dall'Italia a `turbolab.it`**, in tutti i dati di Google Analytics (andamento, pagine, tag, referrer) e per entrambi gli anni: quelle dall'estero sono in gran parte bot che eseguono JavaScript, e Google Analytics non li riconosce. Contando tutto, a dicembre 2026 la pagina mostrava un crollo sull'anno precedente che non esisteva: a dicembre 2025 i bot avevano portato molte più visualizzazioni dei lettori. Il prezzo è che i lettori veri all'estero non compaiono: è una scelta voluta.
 
 ⚠️ Nei giorni con più bot, Google raggruppa una parte delle righe sotto "(other)" (`dataLossFromOtherRow` nella risposta dell'API) e con loro spariscono anche visite dall'Italia: i giorni dal 18 al 24 dicembre 2025 risultano fino al 25% più bassi del vero, e il confronto con l'anno dopo è migliore di quello reale. Cambiare la richiesta non basta a evitarlo.
 
@@ -44,7 +44,7 @@ I file coinvolti:
 
 - Route + controller: [InfoController.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Controller/InfoController.php) ➡ `app_stats` ➡ `/statistiche` (renderizza solo lo **scheletro** della pagina) e `app_stats_ajax` ➡ `/ajax/statistiche?days=N` (restituisce il JSON dei dati — usato sia al primo caricamento sia al cambio intervallo — con cache per-intervallo; omette le sezioni staff-only ai non-staff)
 - Service: [Service/GoogleAnalytics.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/GoogleAnalytics.php) — gli intervalli ammessi sono dichiarati nella costante `ALLOWED_RANGE_DAYS`; il service orchestra anche le chiamate ai repository phpBB
-- Template: [templates/info/stats.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/info/stats.html.twig) — solo lo scheletro (nessun dato GA inline); le card sensibili sono avvolte in `{% if CurrentUser.isEditor %}` per il gating staff-only
+- Template: [templates/info/stats.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/info/stats.html.twig) — solo lo scheletro (nessun dato GA inline); le card sensibili sono avvolte in `{% if CurrentUser and CurrentUser.isEditor %}` per il gating staff-only
 - Frontend: [assets/js/stats.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/stats.js) (entry [assets/stats.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/stats.js)) — i grafici sono renderizzati con [Chart.js](https://www.chartjs.org/) **bundled via Webpack/yarn** (`chart.js` è in `package.json`); al primo caricamento esegue il fetch di `app_stats_ajax` e costruisce i grafici, al cambio intervallo li aggiorna in-place via `chart.data` + `chart.update()`
 
 

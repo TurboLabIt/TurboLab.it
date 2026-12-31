@@ -64,7 +64,7 @@ Le due pagine di esito, gestite da [NewsletterController](https://github.com/Tur
 - `/newsletter/iscrizione/{token}` accetta solo POST (il pulsante della pagina di dis-iscrizione): un GET riceve `405`
 - entrambe le pagine sono `noindex,nofollow`
 
-⚠️ Un nuovo link che cambia lo stato di un utente deve portare a una pagina con un pulsante, non agire al GET. Fino al 4 dicembre 2026 le due pagine si linkavano a vicenda, ognuna con un token nuovo, quindi con un indirizzo sempre nuovo: una trappola per crawler. Con i token di System, che l'anteprima dà a chiunque non sia loggato, alcuni ci rimbalzavano dentro fino a 110.000 volte al giorno. Nessuna iscrizione è cambiata (System resta non iscritto, vedi sopra, e i token non validi ricevono `400`): il danno era il carico sul server.
+⚠️ Un nuovo link che cambia lo stato di un utente deve portare a una pagina con un pulsante, non agire al GET. Fino al 4 dicembre 2026 le due pagine si linkavano a vicenda, ognuna con un token nuovo, quindi con un indirizzo sempre nuovo: una trappola per crawler. Con i token di System, che l'anteprima dà a chiunque non sia loggato, alcuni ci rimbalzavano dentro di continuo. Nessuna iscrizione è cambiata (System resta non iscritto, vedi sopra, e i token non validi ricevono `400`): il danno era il carico sul server.
 
 
 ## Comando di invio

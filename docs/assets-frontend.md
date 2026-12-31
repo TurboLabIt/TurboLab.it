@@ -47,7 +47,7 @@ Dopo un aggiornamento di Encore conviene ricontrollarlo: con un errore di sintas
 
 ### app.css: un file a parte, non nell'HTML
 
-`app.css` (Bootstrap, il tema, Font Awesome e i nostri stili: oltre 500 KB, un centinaio compressi) è collegato con un `<link>` in [templates/base.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/base.html.twig): il browser lo scarica una volta sola e lo tiene in cache per un anno (il nome contiene l'hash del contenuto). Il foglio di stile della singola pagina (`home.css`, `article.css`, ..., da 1 a 13 KB) resta inline subito dopo, con `inline_css()`: un altro file avrebbe ritardato il primo disegno di ogni visita, e l'ordine della cascata è lo stesso. Fanno eccezione le pagine di chi scrive: `article-edit.css` è un `<link>`, e `/scrivi` carica i suoi due file con un `preload`.
+`app.css` (Bootstrap, il tema, Font Awesome e i nostri stili: oltre 500 KB, un centinaio compressi) è collegato con un `<link>` in [templates/base.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/base.html.twig): il browser lo scarica una volta sola e lo tiene in cache per un anno (il nome contiene l'hash del contenuto). Il foglio di stile della singola pagina (`home.css`, `article.css`, ..., da 1 a 18 KB) resta inline subito dopo, con `inline_css()`: un altro file avrebbe ritardato il primo disegno di ogni visita, e l'ordine della cascata è lo stesso. Fanno eccezione le pagine di chi scrive: `article-edit.css` è un `<link>`, e `/scrivi` carica i suoi due file con un `preload`.
 
 Da luglio a dicembre 2026 era inline anche `app.css`, per i Core Web Vitals: ogni articolo era un documento di circa 700 KB, 556 dei quali di CSS, che nessuna cache riusava. Bing segnala le pagine così pesanti ("HTML size is too long") e può non leggerne tutto il contenuto. ⚠️ Ciò che l'inline garantiva era il titolo nel primo fotogramma, e con lui l'LCP: con un file esterno il browser può disegnare la pagina prima di aver letto il titolo, e allora Lighthouse stima un LCP di 5 secondi invece di 1,5. Per questo negli articoli `<link rel="expect" href="#tli-article-title" blocking="render">` ([templates/article/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/index.html.twig)) fa aspettare il primo disegno finché il browser non ha letto il titolo. Lo capisce Chrome, il browser su cui si misurano i Core Web Vitals; gli altri lo ignorano (📚 [MDN: rel="expect"](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel#expect)).
 
@@ -244,7 +244,7 @@ Cosa ne decide il costo:
 - i vecchi plugin jQuery (slick, is-in-viewport, odometer), che vorrebbero un modulo `jquery` locale
 - `public/assets/`, la cartella del tema, che è anche quella in cui scrive AssetMapper: andrebbe spostata
 - `ForumIntegrationBuilder`, che copia nei template di phpBB i tag già generati
-- circa 25 `import` relativi senza `.js`
+- circa 90 `import` relativi senza `.js`, in una trentina di file
 
 ⚠️ Al deploy del passaggio `public/build` va tenuta: le pagine in cache chiedono i vecchi indirizzi ancora per un po' (10 minuti, 4 ore per articoli, tag e autori).
 

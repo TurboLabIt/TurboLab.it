@@ -47,20 +47,14 @@ Come mostrare un "messaggio" con 'JS' - <script>alert("bòòm");</script>
 
 La strategia prevede di:
 
-1. decodificare le entity in caratteri - non strettamente necessario in inserimento (lo è in modifica, v. seguito), ma gestisce comunque la circostanza in cui l'autore scriva volontariamente e letteralmente `per&ograve;`
+1. decodificare le entity in caratteri - non strettamente necessario, ma gestisce la circostanza in cui l'autore scriva volontariamente e letteralmente `per&ograve;`
 2. salvare il testo a database as-is, inclusi eventuali tag `<script>`
-3. in visualizzazione, per il tag `<title>` oppure `<h1>`: trasformare le entity minime (`&`, `&lt;`, `&gt;`)
+3. in visualizzazione, per il tag `<title>` oppure `<h1>`: trasformare le entity minime (`&amp;`, `&lt;`, `&gt;`)
 4. in visualizzazione, per i tag come `<meta ... content="<title>"`: trasformare le entity minime, più `&quot;` e `&apos;`
 
 ---
 
-Allo stesso modo: quando l'utente effettua il submit del titolo modificato, il testo viene POSTato esattamente così com'è (il browser non fa alcuna conversione). In questo caso, però, la trasformazione in entity era già stata svolta dall'applicazione. Riceveremo quindi:
-
-````
-Come mostrare un "messaggio" con 'JS': &lt;script&gt;alert("bòòm");&lt;/script&gt;
-````
-
-Applicando la stessa strategia di cui sopra, il testo verrà comunque salvato correttamente.
+Lo stesso vale per un titolo modificato nell'editor. La pagina lo mostra con le entity (`&lt;script&gt;`), ma il campo è una `<textarea>`: il browser le riconverte in caratteri, e il testo viene POSTato esattamente così come l'autore lo vede.
 
 
 ## Strategia 2: HTML vero e proprio
@@ -143,7 +137,7 @@ I blocchi di codice `<pre>` (pulsante `Codice` dell'editor, permessi in ogni art
 I metodi PHP devono sempre ritornare il testo così-come-salvato. La gestione del rendering corretto è demandata a Twig:
 
 - **Strategia 1** (titoli, tag): nulla da fare se non invocare il campo (es.: `{{ Article.title }}`)
-- **Strategia 2** (HTML *sanitizzato*/fidato): usare `|raw` per mostrare l'HTML — es. `{{ Article.bodyForDisplay|raw }}`. `|raw` va usato **solo** su HTML sanitizzato/fidato — corpo dell'articolo (`bodyForDisplay`), corpo/abstract dei *badge* (set fisso *admin-seeded*), regole forum (`mainText`, corpo sanitizzato di un articolo), `content:encoded` (CDATA) del feed RSS — e **mai** su testo utente grezzo
+- **Strategia 2** (HTML *sanitizzato*/fidato): usare `|raw` per mostrare l'HTML — es. `{{ Article.bodyForDisplay|raw }}`. `|raw` va usato **solo** su HTML sanitizzato/fidato — corpo dell'articolo (`bodyForDisplay`, e `bodyForReading` per chi legge), corpo/abstract dei *badge* (set fisso *admin-seeded*), regole forum (`mainText`, corpo sanitizzato di un articolo), `content:encoded` (CDATA) del feed RSS — e **mai** su testo utente grezzo
 - **Caso ibrido — abstract**: è memorizzato come HTML (Strategia 2) ma **mostrato come testo semplice** (meta description, liste). [Article::getAbstract()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Article.php) fa `strip_tags` + `decode`, quindi si invoca **senza** `|raw` (`{{ Article.abstract }}`, auto-escape come la Strategia 1)
 
 ⚠️ **Testo fuori dai tag.** I body importati da TLI1 hanno molto testo fuori da ogni elemento (`<p></p>⏎Cercando in giro per il Web:⏎<ul>…`), e `bodyForDisplay` lo fa passare, come tutto il body, da `HtmlProcessorBase::parseHTML()`. Dalla 2.14 libxml ha un parser HTML5 riscritto che, con `LIBXML_HTML_NOIMPLIED`, scarta in silenzio ogni nodo di testo senza un elemento padre: il vecchio parser HTML4 lo metteva in un `<p>` implicito. Da giugno 2026 (PHP 8.5.7 / libxml 2.15.2) le pagine non lo mostravano più, e nemmeno l'editor, che si carica dallo stesso `bodyForDisplay`: il salvataggio successivo, anche solo del titolo, lo cancellava per sempre. Ora `parseHTML()` analizza il body dentro un `<body>` esplicito, mette in un `<p>` ogni sequenza di contenuto inline che contiene testo (`implyParagraphs()`, come faceva libxml) e poi riporta tutto al primo livello, dove lo aspettano i chiamanti. Il salvataggio non cambia: lì `AutoFormat.AutoParagraph` di HTMLPurifier avvolge già il testo prima del parse. 🛑 Mai un `loadHTML()` diretto su un body: sempre `parseHTML()`, che toglie anche il prefisso `<?xml encoding="utf-8" ?>` dopo averlo usato (il nuovo parser lo legge come un commento, e resterebbe nel testo). Quel prefisso va tenuto: le alternative (`mb_encode_numericentity()`, `<meta charset>`) rovinano le emoji. Anti-regressione: [ArticleBodyLooseTextTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Editor/ArticleBodyLooseTextTest.php).

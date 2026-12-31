@@ -49,7 +49,7 @@ La seconda fase importa i dati scaricati nell'architettura di TLI2
 bash scripts/tli1-import.sh
 ````
 
-Script rimossi — ultima versione in git: [scripts/tli1-import.sh](https://github.com/TurboLabIt/TurboLab.it/blob/eb1b82e3e96fa0bf0fbc61672d5d6241e76caa43/scripts/tli1-import.sh), esegue comando Symfony [TLI1Importer](https://github.com/TurboLabIt/TurboLab.it/blob/eb1b82e3e96fa0bf0fbc61672d5d6241e76caa43/src/Command/TLI1ImporterCommand.php)
+Script rimossi — ultima versione in git: [scripts/tli1-import.sh](https://github.com/TurboLabIt/TurboLab.it/blob/eb1b82e3e96fa0bf0fbc61672d5d6241e76caa43/scripts/tli1-import.sh), che esegue il comando Symfony [TLI1Importer](https://github.com/TurboLabIt/TurboLab.it/blob/eb1b82e3e96fa0bf0fbc61672d5d6241e76caa43/src/Command/TLI1ImporterCommand.php)
 
 
 ## Tutti i file della procedura (solo git history)
