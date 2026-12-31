@@ -12,6 +12,8 @@ use SortDirection;
 
 
 #[ORM\Entity(repositoryClass: FileRepository::class)]
+#[ORM\Index(name: 'title_fulltext_idx', columns: ['title'], flags: ['fulltext'])]
+#[ORM\Index(name: 'title_url_fulltext_idx', columns: ['title', 'url'], flags: ['fulltext'])]
 class File extends BaseCmsEntity
 {
     const string TLI_CLASS = 'file';
