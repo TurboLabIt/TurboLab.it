@@ -39,7 +39,7 @@ Options, for all three:
 | `--wait-for '<js>'`, `--wait <ms>` | wait until the expression is true, then that long |
 | `--full`, `--selector <css>` | `shot` only: the whole page, or one element |
 | `--state <file>` | a logged-in tab (below) |
-| `--keep-consent` | leave the consent dialogs in (they are blocked otherwise) |
+| `--keep-consent` | leave the consent dialogs in (they are blocked otherwise; the ads always are) |
 
 `check` exits with code 1 on a status of 400 or more, or on any JavaScript error. Save screenshots in your
 scratchpad and look at them with the Read tool: a screenshot nobody looked at proves nothing.
@@ -98,6 +98,9 @@ Each of these broke a hand-written driver at least once. They are in the library
 - **The consent dialogs**: Clickio's on the site and Google's on the forum, which loads it with a tag of its own
   (`fundingchoicesmessages.google.com`), not through AdSense's script. Removed from the page, Clickio's puts itself
   back, and its backdrop takes every click. Their hosts are blocked at network level instead.
+- **The ads never load**, on the site or on the forum: in a headless browser each one would count as a fake view
+  (`docs/ads.md`). So a page that expects them shows, 7 seconds after the load, the bar for readers with an ad
+  blocker.
 - **Hover**: headless Chrome reports a pointer that can't hover, so `:hover` rules and hover media queries never
   apply. The mouse is declared at launch (and a coarse, hover-less pointer with `touch`).
 - **Smooth scrolling**: the site scrolls with an animation, so measuring and then clicking misses. `rect`,
@@ -117,10 +120,9 @@ Each of these broke a hand-written driver at least once. They are in the library
 - **Emoji are Noto Color Emoji's**, not the ones Windows or Apple draw: `references/recipes.md`, "What readers on
   Windows see".
 - **The site shows in DejaVu Sans here** (it's what `system-ui` resolves to): wider than what visitors have, and with
-  no light face. Where a line wraps, how
-  many rows the menu takes, whether 300 differs from 400: none of it is what a visitor sees. To judge one of those,
-  inject a font with real metrics before the first paint (Nimbus Sans is close to Arial; Lato has a light
-  face: both are installed).
+  no light face. Where a line wraps, how many rows the menu takes, whether 300 differs from 400: none of it is what a
+  visitor sees. To judge one of those, inject a font with real metrics before the first paint (Nimbus Sans is close
+  to Arial; Lato has a light face: both are installed).
 - **dev0 is slower than production and its numbers move**: this skill is for behaviour, not for timings.
 - **One browser at a time**, closed when done: dev0 has little memory, and other sessions use it too.
 - **A dev copy only**, unless the user asks for production: there a visit is a real one.

@@ -12,9 +12,10 @@
  *   --hover CSS        move the pointer onto that element first      --click CSS    click it first
  *   --wait-for JS      wait until that expression is true             --wait MS      then wait that long
  *   --full             (shot) the whole page                          --selector CSS (shot) only that element
- *   --keep-consent     don't block the consent dialogs (the site's and the forum's)
+ *   --keep-consent     don't block the consent dialogs (the site's and the forum's); the ads are always blocked
  *   --any-site         allow an address outside turbolab.it (the browser may run without its sandbox)
  */
+import { readFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { chromePath, launch } from './chrome.mjs';
 
@@ -24,7 +25,7 @@ const { values: options, positionals: [command, address, expression] } = parseAr
     out: { type: 'string' }, state: { type: 'string' }, hover: { type: 'string' }, click: { type: 'string' },
     selector: { type: 'string' }, wait: { type: 'string' }, 'wait-for': { type: 'string' },
     mobile: { type: 'boolean' }, full: { type: 'boolean' }, 'keep-consent': { type: 'boolean' },
-    'any-site': { type: 'boolean' },
+    'any-site': { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
   },
 });
 
@@ -33,6 +34,11 @@ function usage(message) {
   process.exit(2);
 }
 
+if (options.help) {
+  // the comment at the top of this file
+  console.log(/\/\*\*\n([\s\S]*?)\n \*\//.exec(readFileSync(new URL(import.meta.url), 'utf8'))[1].replace(/^ \* ?/gm, ''));
+  process.exit(0);
+}
 if (command === 'path') {
   console.log(chromePath());
   process.exit(0);

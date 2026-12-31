@@ -7,14 +7,14 @@
  *
  * With two or more addresses the runs alternate (A B A B…), so whatever disturbs the box disturbs both alike.
  * Lighthouse comes from npm through npx, at the version pinned below; Chrome is the one the tli-browser-test skill
- * uses, started with the same flags.
+ * uses, started with the same flags and with the ads blocked; --block-consent blocks the consent dialog too.
  */
 import { spawn } from 'node:child_process';
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
-import { CONSENT_DIALOG, chromeFlags, chromePath, siteUrl } from '../../tli-browser-test/scripts/chrome.mjs';
+import { blockedUrls, chromeFlags, chromePath, siteUrl } from '../../tli-browser-test/scripts/chrome.mjs';
 
 // a fixed version: two measurements are comparable only when the same Lighthouse made them. To move it, pick a
 // stable release at least 5 days old (the project's cooldown) and say so when comparing with older figures
@@ -33,8 +33,14 @@ const { values: options, positionals: addresses } = parseArgs({
   options: {
     runs: { type: 'string', default: '5' }, desktop: { type: 'boolean' }, 'block-consent': { type: 'boolean' },
     json: { type: 'string' }, keep: { type: 'string' }, 'any-site': { type: 'boolean' },
+    help: { type: 'boolean', short: 'h' },
   },
 });
+if (options.help) {
+  // the comment at the top of this file
+  console.log(/\/\*\*\n([\s\S]*?)\n \*\//.exec(readFileSync(new URL(import.meta.url), 'utf8'))[1].replace(/^ \* ?/gm, ''));
+  process.exit(0);
+}
 const runs = Number(options.runs);
 if (!addresses.length || !Number.isInteger(runs) || runs < 1 || runs > 30) {
   console.error('usage: node lighthouse.mjs URL [URL…] [--runs 5] [--desktop] [--block-consent] [--json FILE]');
@@ -61,7 +67,8 @@ function lighthouse(url, file) {
   const args = ['--yes', `lighthouse@${LIGHTHOUSE_VERSION}`, url, '--only-categories=performance', '--output=json',
     `--output-path=${file}`, '--quiet', `--chrome-flags=${chromeFlags().join(' ')}`];
   if (options.desktop) args.push('--preset=desktop');
-  if (options['block-consent']) args.push(...CONSENT_DIALOG.map(pattern => `--blocked-url-patterns=${pattern}`));
+  const blocked = blockedUrls({ keepConsentDialog: !options['block-consent'] });
+  args.push(...blocked.map(pattern => `--blocked-url-patterns=${pattern}`));
   return new Promise(done => {
     const child = spawn('npx', args, { cwd: work, env: { ...process.env, CHROME_PATH: chromePath() }, stdio: ['ignore', 'ignore', 'pipe'] });
     let stderr = '';

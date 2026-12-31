@@ -24,10 +24,17 @@ const PROJECT_DIR = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..',
 const SITE_HOST = /^(?:[a-z0-9-]+\.)*turbolab\.it$/;
 // the consent dialogs, Clickio's on the site and Google's on the forum (its own tag, not AdSense's script), kept off
 // the network: Clickio's puts itself back when removed, and its backdrop takes every pointer event
-export const CONSENT_DIALOG = ['*clickiocmp.com*', '*clickiocdn.com*', '*fundingchoicesmessages.google.com*'];
+const CONSENT_DIALOG = ['*clickiocmp.com*', '*fundingchoicesmessages.google.com*'];
+// the ads, Clickio's on the site and AdSense's on the forum: never loaded here, each one would count as a fake view
+const ADS = ['*clickiocdn.com*', '*googlesyndication.com*'];
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 // a signal ends Node without its exit handlers: turned into an exit, the browser and its profile are still removed
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(1));
+
+/** What a browser of ours never asks for: the ads always, the consent dialogs unless they are to be seen. */
+export function blockedUrls({ keepConsentDialog = false } = {}) {
+  return keepConsentDialog ? ADS : [...ADS, ...CONSENT_DIALOG];
+}
 
 /** The Chrome for Testing binary: CHROME_PATH, or the newest one under ~/.cache/chrome-for-testing. */
 export function chromePath() {
@@ -108,7 +115,7 @@ class Connection {
 class Page {
   constructor(connection, targetId, sessionId) {
     // errors: what the page's JavaScript threw or logged as an error. response: the status and the address of the
-    // last document loaded in the tab (after redirects). failedRequests: what didn't load, the blocked dialog aside
+    // last document loaded in the tab (after redirects). failedRequests: what didn't load, the blocked hosts aside
     Object.assign(this, { connection, targetId, sessionId, errors: [], failedRequests: [], response: null });
     connection.listeners.add(message => {
       if (message.sessionId !== sessionId) return;
@@ -284,7 +291,7 @@ class Browser {
       mobile ? { width: 390, height: 844, deviceScaleFactor: 2, mobile: true }
         : { width, height, deviceScaleFactor: 1, mobile: false });
     if (mobile) await page.send('Emulation.setTouchEmulationEnabled', { enabled: true });
-    if (!keepConsentDialog) await page.send('Network.setBlockedURLs', { urls: CONSENT_DIALOG });
+    await page.send('Network.setBlockedURLs', { urls: blockedUrls({ keepConsentDialog }) });
 
     let userAgent = this.userAgent;
     if (state) {
