@@ -4,6 +4,7 @@ namespace App\Tests\Forum;
 use App\Command\ForumIntegrationBuilderCommand;
 use App\Entity\Bug;
 use App\Entity\PhpBB\Forum;
+use App\Entity\PhpBB\Post;
 use App\Service\Cms\Article;
 use App\Service\Issue;
 use App\Service\User;
@@ -16,6 +17,7 @@ use Symfony\Component\HttpClient\HttpClient;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
+use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
 
@@ -198,7 +200,7 @@ class IssueTest extends BaseT
             static::issueService()->createFromForumPostId($postId, $author, '127.0.0.1');
             $this->fail('A post outside the allowed forums should have been rejected');
         } catch(AccessDeniedHttpException $ex) {
-            $this->assertStringContainsString('Forum not allowed', $ex->getMessage());
+            $this->assertStringContainsString('di questo forum', $ex->getMessage());
             $this->assertNull(static::fetchLatestSystemTestBug(), 'No issue must be created for a non-allowed forum');
         } finally {
             static::clearSystemTestBugs();
@@ -214,7 +216,7 @@ class IssueTest extends BaseT
         $author = static::currentAuthor();
 
         $this->expectException(NotFoundHttpException::class);
-        $this->expectExceptionMessageIsOrContains('Post not found');
+        $this->expectExceptionMessageIsOrContains('Il post non esiste');
 
         try {
             static::issueService()->createFromForumPostId(999999999, $author, '127.0.0.1');
@@ -231,7 +233,7 @@ class IssueTest extends BaseT
         $author = static::currentAuthor();
 
         $this->expectException(BadRequestHttpException::class);
-        $this->expectExceptionMessageIsOrContains('Bad post ID');
+        $this->expectExceptionMessageIsOrContains("L'ID del post non è valido");
 
         try {
             static::issueService()->createFromForumPostId(0, $author, '127.0.0.1');
@@ -298,6 +300,42 @@ class IssueTest extends BaseT
             static::clearSystemGuideVisits();
         }
     }
+
+
+    /**
+     * When the post can't be updated, the issue is on GitHub already: the user must read it, or they would open another one.
+     * The special page really refuses the request here, because the issue has no URL.
+     */
+    public function testAPostUpdateRefusedByTheForumSaysThatTheIssueWasCreated() : void
+    {
+        static::loginAsSystem();
+
+        $ex = static::catchUpdatePostFailure( static::buildUnsavedBug()->setRemoteUrl('') );
+
+        $this->assertSame(Response::HTTP_BAD_REQUEST, $ex->getStatusCode());
+        $this->assertStringContainsString('issue è stata creata', $ex->getMessage());
+        $this->assertStringContainsString('Invalid parameter', $ex->getMessage(), "The forum's own answer is missing");
+    }
+
+
+    /** The same, when nobody answers at all: the request goes to a port of this box where nothing listens. */
+    public function testAPostUpdateWithoutAnAnswerSaysThatTheIssueWasCreated() : void
+    {
+        static::loginAsSystem();
+
+        $routerContext  = static::getService('router')->getContext();
+        $originalPort   = $routerContext->getHttpsPort();
+
+        try {
+            $routerContext->setHttpsPort(1);
+            $ex = static::catchUpdatePostFailure( static::buildUnsavedBug() );
+        } finally {
+            $routerContext->setHttpsPort($originalPort);
+        }
+
+        $this->assertSame(Response::HTTP_BAD_GATEWAY, $ex->getStatusCode());
+        $this->assertStringContainsString('issue è stata creata', $ex->getMessage());
+    }
     //</editor-fold>
 
 
@@ -306,6 +344,30 @@ class IssueTest extends BaseT
     protected static function issueService() : Issue { return static::getService(Issue::class); }
 
     protected static function currentAuthor() : User { return static::getFactory()->getCurrentUserAsAuthor(); }
+
+
+    /** Like the one createFromForumPostId() returns, but never written to the database. */
+    protected static function buildUnsavedBug() : Bug
+    {
+        return
+            new Bug()
+                ->setRemoteId('00-test')
+                ->setRemoteUrl('https://github.com/TurboLabIt/TurboLab.it/issues/00-test')
+                ->setPost( static::getEntityManager()->getRepository(Post::class)->getOneById( static::findWritableCommentPostId() ) )
+                ->setUser( static::currentAuthor()->getEntity() );
+    }
+
+
+    protected static function catchUpdatePostFailure(Bug $bug) : HttpException
+    {
+        try {
+            static::issueService()->updatePost($bug);
+        } catch(HttpException $ex) {
+            return $ex;
+        }
+
+        static::fail('The update of the post should have failed');
+    }
 
 
     protected function newIssueUrl() : string

@@ -9,15 +9,16 @@ use App\Repository\BugRepository;
 use App\Service\Cms\Article;
 use App\Service\PhpBB\Post;
 use Doctrine\ORM\EntityManagerInterface;
-use Exception;
 use Symfony\Component\DependencyInjection\ParameterBag\ParameterBagInterface;
 use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\AccessDeniedHttpException;
 use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 use Symfony\Component\HttpKernel\Exception\TooManyRequestsHttpException;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
 use Symfony\Contracts\HttpClient\HttpClientInterface;
 use TurboLabIt\BaseCommand\Traits\EnvTrait;
 
@@ -82,17 +83,17 @@ class Issue
     public function createFromForumPostId(int $postId, User $author, string $authorIpAddress) : Bug
     {
         if( empty($postId) || $postId < 1) {
-            throw new BadRequestHttpException("Bad post ID");
+            throw new BadRequestHttpException("L'ID del post non è valido");
         }
 
         $postEntity = $this->entityManager->getRepository(PostEntity::class)->getOneById($postId);
 
         if( !$postEntity instanceof PostEntity ) {
-            throw new NotFoundHttpException("Post not found");
+            throw new NotFoundHttpException("Il post non esiste");
         }
 
         if( !in_array($postEntity->getForumId(), [Forum::ID_TLI, Forum::ID_COMMENTS]) ) {
-            throw new AccessDeniedHttpException("Forum not allowed");
+            throw new AccessDeniedHttpException("Non è possibile aprire una issue da un post di questo forum");
         }
 
         $this->post->setEntity($postEntity);
@@ -140,46 +141,44 @@ class Issue
     public function updatePost(Bug $bug) : string
     {
         $endpointUrl = $this->urlGenerator->generate('app_home', [], UrlGeneratorInterface::ABSOLUTE_URL) . 'issue-add-to-post/';
-        $response =
-            $this->httpClient->request(Request::METHOD_POST, $endpointUrl, [
-                'verify_peer' => false,
-                'verify_host' => false,
-                'body' => [
-                    'issue-url'         => $bug->getRemoteUrl(),
-                    'issue-remote-id'   => $bug->getRemoteId(),
-                    'post-id'           => $bug->getPost()->getId(),
-                    'user-id'           => $bug->getUser()->getId()
-                ],
-            ]);
 
         try {
+            $response =
+                $this->httpClient->request(Request::METHOD_POST, $endpointUrl, [
+                    'verify_peer' => false,
+                    'verify_host' => false,
+                    'body' => [
+                        'issue-url'         => $bug->getRemoteUrl(),
+                        'issue-remote-id'   => $bug->getRemoteId(),
+                        'post-id'           => $bug->getPost()->getId(),
+                        'user-id'           => $bug->getUser()->getId()
+                    ],
+                ]);
 
-            return $response->getContent();
+            $statusCode     = $response->getStatusCode();
+            $responseText   = $response->getContent(false);
 
-        } catch(Exception $ex) {
-
-            $statusCode = $response->getStatusCode();
-
-            $htmlResponse   = $response->getContent(false);
-            $jsonResponse   = json_decode($htmlResponse, true);
-            $errorMessage   = empty($jsonResponse->message) ? $htmlResponse : $jsonResponse->message;
-
-            if( !empty($errorMessage) ) {
-                $errorMessage .= " 🦠 ";
+            if( $statusCode === Response::HTTP_OK ) {
+                return $responseText;
             }
 
-            $errorMessage .= $ex->getMessage();
+            $errorMessage = trim("$responseText 🦠 HTTP $statusCode");
 
-            $errorMessage = trim('
-                L\'issue è stata creata
-                <a href="https://github.com/TurboLabIt/TurboLab.it/issues" target="_blank">su GitHub</a> (grazie!),
-                ma si è verificato un errore durante l\'aggiornamento del post qui sul forum.<br><br>
-                Per favore, apri una nuova discussione per segnalare questo nuovo problema. Grazie (di nuovo)!<br><br>
-                Dettagli dell\'errore: ' . $errorMessage
-            );
+        } catch(TransportExceptionInterface $ex) {
 
-            throw new HttpException($statusCode, $errorMessage, $ex);
+            // no answer to read: connection refused, timeout...
+            $statusCode     = Response::HTTP_BAD_GATEWAY;
+            $errorMessage   = $ex->getMessage();
         }
+
+        // the issue is on GitHub already: whatever went wrong here, the user must know it, or they would open another one
+        throw new HttpException($statusCode, trim('
+            L\'issue è stata creata
+            <a href="https://github.com/TurboLabIt/TurboLab.it/issues" target="_blank">su GitHub</a> (grazie!),
+            ma si è verificato un errore durante l\'aggiornamento del post qui sul forum.<br><br>
+            Per favore, apri una nuova discussione per segnalare questo nuovo problema. Grazie (di nuovo)!<br><br>
+            Dettagli dell\'errore: ' . $errorMessage
+        ), $ex ?? null);
     }
 
 

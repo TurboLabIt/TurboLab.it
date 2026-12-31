@@ -82,7 +82,7 @@ post. `reply --quote-file` ignores that indentation when it looks for the words 
 | `visit-guide`: "visit not counted" | request from 127.0.0.1, or a crawler User-Agent | expected on a dev box (SKILL.md, step 4) |
 | "Stai aprendo troppe issue…" (429) | rate limit, by account or IP | wait until the time it gives |
 | "L'issue è stata creata su GitHub (grazie!), ma si è verificato un errore durante l'aggiornamento del post…" | the issue exists, only the post wasn't edited | don't click again (a second issue): find it with `gh issue list -R TurboLabIt/TurboLab.it --author TLI-Bug --limit 3`, tell the user; the link can be added by editing the post |
-| "Forum not allowed" (403) | the post isn't in forum 6 or 26 | post in forum 6 |
+| "Non è possibile aprire una issue da un post di questo forum" (403) | the post isn't in forum 6 or 26 | post in forum 6 |
 | `whoami`: anonymous | the session expired or was closed | `login` again |
 | `topic`/`reply`: no posting form, with phpBB's "not authorised" message | the account can't post there | the user posts it |
 | `topic`/`reply`: phpBB's flood message ("…dopo così poco tempo") | two posts too close together | wait 15 seconds |
