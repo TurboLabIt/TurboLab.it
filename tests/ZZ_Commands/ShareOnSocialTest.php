@@ -192,6 +192,33 @@ class ShareOnSocialTest extends BaseT
     }
 
 
+    public function testAVideoThatIsAReelOnFacebookIsNotSharedThereAsALink() : void
+    {
+        $reelId = ShareOnSocialCommand::VIDEOS_ON_FACEBOOK_AS_REELS[0];
+        $this->channel[$reelId] = new DateTimeImmutable('2041-06-12 12:05:00');
+
+        // a video like any other, out with it: it goes everywhere
+        $this->play([
+            ['2041-06-12 12:00', 'run'],
+            ['2041-06-12 12:06', 'publish'],
+            ['2041-06-12 12:15', 'run'],
+            ['2041-06-12 12:30', 'run'],
+        ]);
+
+        $arrServices = [];
+        foreach(["https://www.youtube.com/watch?v=$reelId", self::NEW_VIDEO_URL] as $url) {
+
+            $arrServices[$url] = array_column( array_filter($this->posted, fn(array $post) => str_contains($post['text'], $url)), 'service');
+            sort($arrServices[$url]);
+        }
+
+        $this->assertSame([
+            "https://www.youtube.com/watch?v=$reelId"   => ['linkedin', 'telegram', 'twitter'],
+            self::NEW_VIDEO_URL                         => ['facebook', 'linkedin', 'telegram', 'twitter']
+        ], $arrServices);
+    }
+
+
     public function testOnlyAPublicVideoIsShared() : void
     {
         // the channel's owner sees them in the uploads playlist; a search listed the public ones only

@@ -49,6 +49,12 @@ class ShareOnSocialCommand extends AbstractBaseCommand
     const string CLI_OPT_SERVICES   = 'service';
     const string STATE_ARTICLES_SHARED_UNTIL    = 'articlesSharedUntil';
     const string STATE_VIDEOS_SHARED_UNTIL      = 'videosSharedUntil';
+    // the YouTube Shorts that go on our Facebook page as Reels too, the file itself, out at the same time: their link
+    // isn't shared there, or they would be on the page twice. A trial, until the end of February 2027
+    // https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/social-network-sharing.md
+    const array VIDEOS_ON_FACEBOOK_AS_REELS     = [
+        '1gyLUMIHdt4', 'N0Jgnk3ALCU', '5uJLCGAah4w', 'Q8UopcG3AJA', 'PJxg2NmmSN0', 'lXVvnyKcJRw'
+    ];
 
     #[\Override]
     protected bool $allowDryRunOpt  = true;
@@ -172,7 +178,8 @@ class ShareOnSocialCommand extends AbstractBaseCommand
                 // LinkedIn shows it full width: maxres (1280x720), or high, a 480x360 with black bands above and below
                 "spotlight" => $video->largeThumbnailUrl,
                 "emoji"     => "📺",
-                "cta"       => "GUARDA IL VIDEO"
+                "cta"       => "GUARDA IL VIDEO",
+                "isFacebookReel" => in_array($video->id, static::VIDEOS_ON_FACEBOOK_AS_REELS, true)
             ], $arrServices);
         }
 
@@ -529,6 +536,12 @@ class ShareOnSocialCommand extends AbstractBaseCommand
     protected function shareOnFacebook(array $arrParams) : static
     {
         $this->io->write("✴ Facebook: ");
+
+        if( !empty($arrParams["isFacebookReel"]) ) {
+
+            $this->io->writeln("<info>skipped, the page has this video as a Reel</info>");
+            return $this;
+        }
 
         $title  = $arrParams["title"];
         // Facebook could ban the app (???) for posting unreachable URLs => forcing production URLs, even on dev/staging

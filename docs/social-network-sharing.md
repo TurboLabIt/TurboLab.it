@@ -110,6 +110,7 @@ Un run legge quindi una lista che può essere vecchia, e per i video non usa una
 - ogni video è registrato **prima** di essere condiviso: un run che si interrompe a metà non lo ricondivide (al più manca sui servizi che non ha raggiunto);
 - se il file non si può scrivere, il run si ferma prima di condividere: altrimenti ogni run successivo condividerebbe di nuovo lo stesso video;
 - senza `videosSharedUntil` (una macchina nuova, o il file cancellato) vale la stessa finestra degli articoli senza record, così ciò che i run precedenti hanno già condiviso non esce di nuovo;
+- gli Short elencati in `VIDEOS_ON_FACEBOOK_AS_REELS` non vanno su Facebook, ma solo sugli altri servizi: sulla pagina ci sono già come Reel, cioè con il video caricato lì, e uscirebbero due volte. È una prova, fino a fine febbraio 2027; i Reel li pubblica uno strumento esterno al sito, all'ora in cui lo Short esce su YouTube;
 - `--dry-run` e `--service` non lo aggiornano: il video resta al run successivo, che lo condivide su tutti i servizi (anche, di nuovo, su quelli scelti a mano);
 - se YouTube non risponde, e non c'è una risposta salvata, il run condivide comunque gli articoli: i video aspettano il run successivo;
 - il file sta in `var/`, che il deploy conserva; la cache, lista compresa, viene invece svuotata a ogni deploy.
