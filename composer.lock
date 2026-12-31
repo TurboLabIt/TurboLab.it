@@ -8783,15 +8783,16 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/TurboLabIt/php-symfony-paginator.git",
-                "reference": "28fd8821d8a7ee9619ca86b743a9b936885dddee"
+                "reference": "8b9673c24cd04190f6947829ff33027c49495278"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-paginator/zipball/28fd8821d8a7ee9619ca86b743a9b936885dddee",
-                "reference": "28fd8821d8a7ee9619ca86b743a9b936885dddee",
+                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-paginator/zipball/8b9673c24cd04190f6947829ff33027c49495278",
+                "reference": "8b9673c24cd04190f6947829ff33027c49495278",
                 "shasum": ""
             },
             "require": {
+                "php": "^8.2",
                 "symfony/translation": "@stable"
             },
             "require-dev": {
@@ -8817,12 +8818,13 @@
                     "email": "info@turbolab.it"
                 }
             ],
+            "description": "A simple Symfony bundle to render the \"classic\" pagination element",
             "support": {
                 "issues": "https://github.com/TurboLabIt/php-symfony-paginator/issues",
                 "source": "https://github.com/TurboLabIt/php-symfony-paginator/tree/main"
             },
-            "time": "2026-11-07T17:49:20+00:00",
-            "published-time": "2026-11-07T17:49:26+00:00"
+            "time": "2026-12-31T23:22:31+00:00",
+            "published-time": "2026-12-31T23:22:37+00:00"
         },
         {
             "name": "turbolabit/php-encryptor",
@@ -8830,12 +8832,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/TurboLabIt/php-encryptor.git",
-                "reference": "da75ed22b0c0c7280d76d08891ab74fcf1888bfe"
+                "reference": "656312dc8145d3dfc4bddd32d1e080c1892ede6d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TurboLabIt/php-encryptor/zipball/da75ed22b0c0c7280d76d08891ab74fcf1888bfe",
-                "reference": "da75ed22b0c0c7280d76d08891ab74fcf1888bfe",
+                "url": "https://api.github.com/repos/TurboLabIt/php-encryptor/zipball/656312dc8145d3dfc4bddd32d1e080c1892ede6d",
+                "reference": "656312dc8145d3dfc4bddd32d1e080c1892ede6d",
                 "shasum": ""
             },
             "require": {
@@ -8871,8 +8873,8 @@
                 "issues": "https://github.com/TurboLabIt/php-encryptor/issues",
                 "source": "https://github.com/TurboLabIt/php-encryptor/tree/main"
             },
-            "time": "2026-12-30T11:47:31+00:00",
-            "published-time": "2026-12-30T11:47:37+00:00"
+            "time": "2026-12-31T23:22:05+00:00",
+            "published-time": "2026-12-31T23:22:11+00:00"
         },
         {
             "name": "turbolabit/php-foreachable",
@@ -8880,12 +8882,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/TurboLabIt/php-foreachable.git",
-                "reference": "b052065b873989e814cef7172377bd544c97fe3a"
+                "reference": "379ce9055f29bd8542702d9d0761d7fe190676be"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TurboLabIt/php-foreachable/zipball/b052065b873989e814cef7172377bd544c97fe3a",
-                "reference": "b052065b873989e814cef7172377bd544c97fe3a",
+                "url": "https://api.github.com/repos/TurboLabIt/php-foreachable/zipball/379ce9055f29bd8542702d9d0761d7fe190676be",
+                "reference": "379ce9055f29bd8542702d9d0761d7fe190676be",
                 "shasum": ""
             },
             "require": {
@@ -8916,8 +8918,8 @@
                 "issues": "https://github.com/TurboLabIt/php-foreachable/issues",
                 "source": "https://github.com/TurboLabIt/php-foreachable/tree/main"
             },
-            "time": "2026-11-07T17:49:06+00:00",
-            "published-time": "2026-11-07T17:49:12+00:00"
+            "time": "2026-12-31T23:22:12+00:00",
+            "published-time": "2026-12-31T23:22:17+00:00"
         },
         {
             "name": "turbolabit/php-symfony-basecommand",
@@ -8925,12 +8927,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/TurboLabIt/php-symfony-basecommand.git",
-                "reference": "1fea65d851f273fbf5733e0cf30481bb5a5aba72"
+                "reference": "ffd813b181cfdd0e3ea954954aaa95def1bd654d"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-basecommand/zipball/1fea65d851f273fbf5733e0cf30481bb5a5aba72",
-                "reference": "1fea65d851f273fbf5733e0cf30481bb5a5aba72",
+                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-basecommand/zipball/ffd813b181cfdd0e3ea954954aaa95def1bd654d",
+                "reference": "ffd813b181cfdd0e3ea954954aaa95def1bd654d",
                 "shasum": ""
             },
             "require": {
@@ -8950,6 +8952,13 @@
                 "symfony/http-kernel": "@stable",
                 "symfony/yaml": "@stable"
             },
+            "suggest": {
+                "ext-calendar": "For DateMagician::isHoliday()",
+                "ext-intl": "For DateMagician::intlFormat()",
+                "phpoffice/phpspreadsheet": "For the spreadsheets built by SpreadsheetTrait",
+                "symfony/mailer": "For the Mailer service, with symfony/twig-bridge",
+                "symfony/twig-bridge": "For the Mailer service, with symfony/mailer"
+            },
             "default-branch": true,
             "type": "symfony-bundle",
             "autoload": {
@@ -8968,8 +8977,8 @@
                 "issues": "https://github.com/TurboLabIt/php-symfony-basecommand/issues",
                 "source": "https://github.com/TurboLabIt/php-symfony-basecommand/tree/main"
             },
-            "time": "2026-12-30T11:47:24+00:00",
-            "published-time": "2026-12-30T11:47:30+00:00"
+            "time": "2026-12-31T23:22:18+00:00",
+            "published-time": "2026-12-31T23:22:24+00:00"
         },
         {
             "name": "turbolabit/php-symfony-messenger",
@@ -8977,12 +8986,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/TurboLabIt/php-symfony-messenger.git",
-                "reference": "5c9813fe595baa38153f576791eac91fb1f40875"
+                "reference": "9b635c9735d10d2f04581d5157e85882a34a5d97"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-messenger/zipball/5c9813fe595baa38153f576791eac91fb1f40875",
-                "reference": "5c9813fe595baa38153f576791eac91fb1f40875",
+                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-messenger/zipball/9b635c9735d10d2f04581d5157e85882a34a5d97",
+                "reference": "9b635c9735d10d2f04581d5157e85882a34a5d97",
                 "shasum": ""
             },
             "require": {
@@ -9019,8 +9028,8 @@
                 "issues": "https://github.com/TurboLabIt/php-symfony-messenger/issues",
                 "source": "https://github.com/TurboLabIt/php-symfony-messenger/tree/main"
             },
-            "time": "2026-12-31T11:52:19+00:00",
-            "published-time": "2026-12-31T11:52:25+00:00"
+            "time": "2026-12-31T23:22:25+00:00",
+            "published-time": "2026-12-31T23:22:30+00:00"
         },
         {
             "name": "turbolabit/php-traits",
@@ -9028,12 +9037,12 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/TurboLabIt/php-traits.git",
-                "reference": "6980d1721f4e8c989b921235be586eb16a78a8c4"
+                "reference": "895ef06a2d7c46352aa632fbd08f14c6c94b8fca"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TurboLabIt/php-traits/zipball/6980d1721f4e8c989b921235be586eb16a78a8c4",
-                "reference": "6980d1721f4e8c989b921235be586eb16a78a8c4",
+                "url": "https://api.github.com/repos/TurboLabIt/php-traits/zipball/895ef06a2d7c46352aa632fbd08f14c6c94b8fca",
+                "reference": "895ef06a2d7c46352aa632fbd08f14c6c94b8fca",
                 "shasum": ""
             },
             "require": {
@@ -9064,8 +9073,8 @@
                 "issues": "https://github.com/TurboLabIt/php-traits/issues",
                 "source": "https://github.com/TurboLabIt/php-traits/tree/main"
             },
-            "time": "2026-11-07T17:49:29+00:00",
-            "published-time": "2026-11-07T17:49:34+00:00"
+            "time": "2026-12-31T23:22:44+00:00",
+            "published-time": "2026-12-31T23:22:50+00:00"
         },
         {
             "name": "turbolabit/service-entity-plus-bundle",
@@ -9073,15 +9082,16 @@
             "source": {
                 "type": "git",
                 "url": "https://github.com/TurboLabIt/php-symfony-service-entity-plus-bundle.git",
-                "reference": "e8e0db33e36bd8e4f0210f76d310be45005aada3"
+                "reference": "26138cb1e9c2a56514a48d30e79b879ecea4d140"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-service-entity-plus-bundle/zipball/e8e0db33e36bd8e4f0210f76d310be45005aada3",
-                "reference": "e8e0db33e36bd8e4f0210f76d310be45005aada3",
+                "url": "https://api.github.com/repos/TurboLabIt/php-symfony-service-entity-plus-bundle/zipball/26138cb1e9c2a56514a48d30e79b879ecea4d140",
+                "reference": "26138cb1e9c2a56514a48d30e79b879ecea4d140",
                 "shasum": ""
             },
             "require": {
+                "doctrine/doctrine-bundle": "@stable",
                 "doctrine/orm": ">=3.7",
                 "php": "^8.3",
                 "turbolabit/php-foreachable": "dev-main"
@@ -9091,6 +9101,9 @@
                 "symfony/dotenv": "@stable",
                 "symfony/framework-bundle": "@stable",
                 "symfony/yaml": "@stable"
+            },
+            "suggest": {
+                "doctrine/doctrine-migrations-bundle": "Only for the clean-slate migration, Version00000000000000"
             },
             "default-branch": true,
             "type": "symfony-bundle",
@@ -9109,12 +9122,13 @@
                     "email": "info@turbolab.it"
                 }
             ],
+            "description": "A Symfony bundle to create \"ServiceEntities\": services that wrap a Doctrine entity",
             "support": {
                 "issues": "https://github.com/TurboLabIt/php-symfony-service-entity-plus-bundle/issues",
                 "source": "https://github.com/TurboLabIt/php-symfony-service-entity-plus-bundle/tree/main"
             },
-            "time": "2026-11-29T10:15:13+00:00",
-            "published-time": "2026-11-29T10:15:18+00:00"
+            "time": "2026-12-31T23:22:38+00:00",
+            "published-time": "2026-12-31T23:22:44+00:00"
         },
         {
             "name": "twig/cssinliner-extra",
