@@ -25,8 +25,8 @@ class TopicRepository extends BasePhpBBRepository
         return
             parent::getQueryBuilder()
                 ->andWhere('t.forumId NOT IN (' . implode(',', Forum::ID_OFFLIMIT) . ')')
+                // not topic_delete_time = 0 too: phpBB writes it at every visibility change, a restored topic's included
                 ->andWhere('t.visibility = 1')
-                ->andWhere('t.deleteTime = 0')
                 ->orderBy('t.lastPostTime', SortDirection::Descending);
     }
 

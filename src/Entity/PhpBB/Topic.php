@@ -56,9 +56,6 @@ class Topic extends BaseEntity
     #[ORM\Column(name: "topic_visibility", options: ['unsigned' => true])]
     protected ?int $visibility = null;
 
-    #[ORM\Column(name: "topic_delete_time", options: ['unsigned' => true])]
-    protected ?int $deleteTime = null;
-
     #[ORM\Column(name: "topic_views", options: ['unsigned' => true])]
     protected int $views = 0;
 
@@ -165,15 +162,6 @@ class Topic extends BaseEntity
     public function setVisibility(int $visibility) : static
     {
         $this->visibility = $visibility;
-        return $this;
-    }
-
-
-    public function getDeleteTime() : ?int { return $this->deleteTime; }
-
-    public function setDeleteTime(int $deleteTime) : static
-    {
-        $this->deleteTime = $deleteTime;
         return $this;
     }
 

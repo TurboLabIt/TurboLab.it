@@ -32,9 +32,6 @@ class Post extends BaseEntity
     #[ORM\Column(name: "post_visibility", options: ['unsigned' => true])]
     protected ?int $visibility = null;
 
-    #[ORM\Column(name: "post_delete_time", options: ['unsigned' => true])]
-    protected ?int $deleteTime = null;
-
     #[ORM\Column(name: "post_time", options: ['unsigned' => true])]
     protected ?int $postTime = null;
 

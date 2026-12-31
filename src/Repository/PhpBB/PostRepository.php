@@ -22,8 +22,8 @@ class PostRepository extends BasePhpBBRepository
         return
             parent::getQueryBuilder()
                 ->andWhere('t.forumId NOT IN (' . implode(',', Forum::ID_OFFLIMIT) . ')')
+                // not post_delete_time = 0 too: phpBB writes it at every visibility change, the approval of a post included
                 ->andWhere('t.visibility = 1')
-                ->andWhere('t.deleteTime = 0')
                 ->orderBy('t.postTime', SortDirection::Descending);
     }
 
@@ -48,7 +48,7 @@ class PostRepository extends BasePhpBBRepository
 
 
     /**
-     * Returns ['YYYY-MM-DD' => int] — count of visible, non-deleted posts in non-off-limit forums per day.
+     * Returns ['YYYY-MM-DD' => int] — count of approved posts in non-off-limit forums per day.
      */
     public function getPostsByDay(\DateTimeInterface $start, \DateTimeInterface $end) : array
     {
@@ -65,7 +65,6 @@ class PostRepository extends BasePhpBBRepository
             WHERE
                 posts.post_time BETWEEN :startTs AND :endTs AND
                 posts.post_visibility = 1 AND
-                posts.post_delete_time = 0 AND
                 posts.forum_id NOT IN($offlimits)
             GROUP BY day
         ";
@@ -109,7 +108,6 @@ class PostRepository extends BasePhpBBRepository
             WHERE
                 posts.post_time BETWEEN :startTs AND :endTs AND
                 posts.post_visibility = 1 AND
-                posts.post_delete_time = 0 AND
                 posts.forum_id NOT IN($offlimits) AND
                 users.user_type IN(0, 3) AND
                 posts.poster_id != 1

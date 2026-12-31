@@ -27,7 +27,7 @@ class CommentsDateTest extends BaseT
                 WHERE
                     posts.forum_id = :forumId AND posts.post_id != topics.topic_first_post_id AND
                     posts.post_visibility = 1 AND posts.sfs_reported = 0 AND
-                    topics.topic_visibility = 1 AND topics.topic_delete_time = 0 AND
+                    topics.topic_visibility = 1 AND
                     posts.post_time < UNIX_TIMESTAMP() - 3 * 86400
                 ORDER BY posts.post_time DESC
                 LIMIT 1

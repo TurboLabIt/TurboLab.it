@@ -430,7 +430,7 @@ class IssueTest extends BaseT
             "SELECT p.post_id
              FROM `$forum`.phpbb_posts p
              JOIN `$forum`.phpbb_topics t ON t.topic_id = p.topic_id
-             WHERE p.topic_id = ? AND p.post_visibility = 1 AND p.post_delete_time = 0
+             WHERE p.topic_id = ? AND p.post_visibility = 1
                AND p.post_id <> t.topic_first_post_id
              ORDER BY p.post_id ASC LIMIT 1";
 
@@ -446,7 +446,7 @@ class IssueTest extends BaseT
         $sql =
             "SELECT post_id
              FROM `$forum`.phpbb_posts
-             WHERE forum_id NOT IN (?) AND post_visibility = 1 AND post_delete_time = 0
+             WHERE forum_id NOT IN (?) AND post_visibility = 1
              ORDER BY post_id ASC LIMIT 1";
 
         return (int)static::db()->fetchOne($sql, [$excluded], [ArrayParameterType::INTEGER]);
