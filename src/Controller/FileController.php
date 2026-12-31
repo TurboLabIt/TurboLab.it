@@ -53,7 +53,7 @@ class FileController extends BaseController
             ]);
 
             $response->headers->set('Content-Disposition', $contentDisposition);
-            $response->headers->set('x-tli-file', 'no-xsendfile');
+            $response->headers->set('X-Tli-File', 'no-xsendfile');
 
             return $response;
         }

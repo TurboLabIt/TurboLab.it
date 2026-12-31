@@ -334,7 +334,7 @@ class ArticleEditorController extends ArticleEditBaseController
 
                 return $response;
 
-            } catch(TopicHasRepliesException) {
+            } catch(TopicHasRepliesException $e) {
 
                 $commentsNum = $commentsTopic?->getPostNum() ?? 0;
                 // the very first message of the topic is still a post, so a topic without comments still have num=1
@@ -344,7 +344,8 @@ class ArticleEditorController extends ArticleEditBaseController
 
                 throw new TopicHasRepliesException(
                     "$articleDeletedMessage Tuttavia, il $commentsTopicHtmlLink contiene $commentsNumText, e quindi non è stato eliminato. " .
-                    "Devi valutare la qualità/rilevanza di tali risposte e, in caso, contattare un moderatore per richiedere la cancellazione manuale del topic"
+                    "Devi valutare la qualità/rilevanza di tali risposte e, in caso, contattare un moderatore per richiedere la cancellazione manuale del topic",
+                    previous: $e
                 );
             }
 

@@ -267,7 +267,7 @@ class Tag extends BaseCmsService
 
     public function getRanking() : ?int { return $this->entity->getRanking(); }
 
-    public function getReplacement() : ?Tag
+    public function getReplacement() : ?self
     {
         $entity = $this->entity->getReplacement();
         return empty($entity) ? null : $this->factory->createTag($entity);

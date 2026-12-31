@@ -43,9 +43,9 @@ class Tag extends BaseCmsEntity
     }
 
 
-    public function getReplacement() : ?Tag { return $this->replacement; }
+    public function getReplacement() : ?self { return $this->replacement; }
 
-    public function setReplacement(?Tag $replacement) : static
+    public function setReplacement(?self $replacement) : static
     {
         $this->replacement = $replacement;
         return $this;

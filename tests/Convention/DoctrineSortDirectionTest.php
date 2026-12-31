@@ -105,7 +105,7 @@ class DoctrineSortDirectionTest extends TestCase
         yield 'new Expr\OrderBy'    => ['new Expr\OrderBy("t.id", "DESC");', ['1: "DESC"']];
         yield 'attribute'           => ['class A { #[ORM\OrderBy(["ranking" => "ASC"])] public $a; }', ['1: "ASC"']];
         yield 'imported attribute'  => ['class A { #[OrderBy(["ranking" => "ASC"])] public $a; }', ['1: "ASC"']];
-        yield 'qualified attribute' => ['class A { #[\Doctrine\ORM\Mapping\OrderBy(["a" => "ASC"])] public $a; }', ['1: "ASC"']];
+        yield 'qualified attribute' => ['class A { #[\\' . \Doctrine\ORM\Mapping\OrderBy::class . '(["a" => "ASC"])] public $a; }', ['1: "ASC"']];
         yield 'attribute, 2 fields' => ['class A { #[ORM\OrderBy(["a" => SortDirection::Ascending, "b" => "DESC"])] public $a; }',
                                         ['1: "DESC"']];
         yield 'attribute, no array' => ['class A { #[ORM\OrderBy(self::ORDER)] public $a; }', ['1: self::ORDER']];

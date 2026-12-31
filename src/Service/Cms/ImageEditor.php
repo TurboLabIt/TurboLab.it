@@ -37,7 +37,7 @@ class ImageEditor extends Image
     }
 
 
-    public function createFromUploadedFile(UploadedFile $file) : ImageEditor
+    public function createFromUploadedFile(UploadedFile $file) : self
     {
         if( !str_starts_with($file->getMimeType(), 'image') ) {
             throw new NotSupportedException('The MIME is not image/*');

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use Rector\CodeQuality\Rector\Attribute\SortAttributeNamedArgsRector;
+use Rector\CodeQuality\Rector\Catch_\ThrowWithPreviousExceptionRector;
 use Rector\CodeQuality\Rector\Class_\ConvertStaticToSelfRector;
 use Rector\CodeQuality\Rector\Concat\DirnameDirConcatStringToDirectStringPathRector;
 use Rector\CodeQuality\Rector\Empty_\SimplifyEmptyCheckOnEmptyArrayRector;
@@ -96,6 +97,8 @@ return RectorConfig::configure()
         EventListenerToEventSubscriberRector::class,            // back to EventSubscriberInterface: #[AsEventListener] is the newer way
         // Symfony's UserInterface::getUsername() rename hits the entity's own getUsername() (phpBB's username)
         RenameMethodRector::class => [__DIR__ . '/src/Service/User.php'],
+        // HttpClient's exception holds the request's whole address, Google's API key included: chained, it would end up in the logs
+        ThrowWithPreviousExceptionRector::class => [__DIR__ . '/src/Service/GoogleProgrammableSearchEngine.php'],
     ])
     ->withCache(__DIR__ . '/var/cache/rector')
     ->withPhpSets()

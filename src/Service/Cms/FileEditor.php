@@ -39,7 +39,7 @@ class FileEditor extends File
     }
 
 
-    public function createFromUrl(string $url, string $title, string $format) : FileEditor
+    public function createFromUrl(string $url, string $title, string $format) : self
     {
         $this->enforceNotADownloadAddress($url);
 
@@ -54,7 +54,7 @@ class FileEditor extends File
     }
 
 
-    public function createFromUploadedFile(UploadedFile $file, ?string $title = null) : FileEditor
+    public function createFromUploadedFile(UploadedFile $file, ?string $title = null) : self
     {
         // general validation (from UploadableFileTrait)
         $this->validateUploadedFile($file);

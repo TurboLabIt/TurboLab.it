@@ -92,7 +92,7 @@ class ImageController extends BaseController
                 'Content-Type' => $image->getBuiltImageMimeType()
             ]);
 
-            $response->headers->set('x-tli-image', $originHeader . '-no-xsendfile');
+            $response->headers->set('X-Tli-Image', $originHeader . '-no-xsendfile');
 
             return $response;
         }
@@ -106,7 +106,7 @@ class ImageController extends BaseController
             ]);
 
         // this doesn't work (it doesn't survive the internal redirect of X-Sendfile)
-        $response->headers->set('x-tli-image', $originHeader);
+        $response->headers->set('X-Tli-Image', $originHeader);
 
         // https://stackoverflow.com/a/44323940/1204976
         $xSendPath = $image->getXSendPath($size);
