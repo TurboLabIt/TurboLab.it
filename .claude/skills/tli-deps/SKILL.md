@@ -89,10 +89,11 @@ Both take the newest release past the cooldown by themselves. Then:
   `composer recipes`.
 - **Taking a security release ahead of the cooldown is the maintainer's decision.** Then name only what is needed:
   `composer update "symfony/*" --no-cooldown`. Until its cooldown ends, a full resolve on dev fails: below.
-- **Everything ahead of the cooldown, through `scripts/cache-clear.sh`**, is the maintainer's decision too. The
-  variables below switch off the cooldown alone (advisories still block), but the script calls Composer and Yarn through
-  `sudo`, which drops them, and resets `PATH`: only an exported function gets them through. Without it Composer resolves
-  under the cooldown, Yarn refuses what npm-check-updates has just put in `package.json`, and the script still exits 0.
+- **Everything ahead of the cooldown, through `scripts/cache-clear.sh`**, is the maintainer's decision too; asking for
+  the `tli-chores` skill is that decision, for that run alone. The variables below switch off the cooldown alone
+  (advisories still block), but the script calls Composer and Yarn through `sudo`, which drops them, and resets `PATH`:
+  only an exported function gets them through. Without it Composer resolves under the cooldown, Yarn refuses what
+  npm-check-updates has just put in `package.json`, and the script still exits 0.
 
   ```bash
   (export COMPOSER_POLICY_COOLDOWN_BLOCK=0 YARN_NPM_MINIMAL_AGE_GATE=0 NPM_CHECK_UPDATES_COOLDOWN=0
