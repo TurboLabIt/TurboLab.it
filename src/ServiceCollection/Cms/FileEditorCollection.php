@@ -24,6 +24,8 @@ class FileEditorCollection extends FileCollection
         $arrData = [];
         foreach($arrUpload as $file) {
 
+            $this->createService()->enforceUploadSucceeded($file);
+
             $fileHash = hash_file('md5', $file->getPathname() );
 
             $arrData[$fileHash] = [

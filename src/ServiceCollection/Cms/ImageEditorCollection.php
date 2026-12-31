@@ -19,6 +19,8 @@ class ImageEditorCollection extends BaseImageCollection
         $arrData = [];
         foreach($arrUpload as $file) {
 
+            $this->createService()->enforceUploadSucceeded($file);
+
             if( !str_starts_with($file->getMimeType(), 'image') ) {
                 continue;
             }

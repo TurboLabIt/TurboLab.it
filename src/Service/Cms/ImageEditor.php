@@ -40,7 +40,7 @@ class ImageEditor extends Image
     public function createFromUploadedFile(UploadedFile $file) : self
     {
         if( !str_starts_with($file->getMimeType(), 'image') ) {
-            throw new NotSupportedException('The MIME is not image/*');
+            throw new NotSupportedException("Il file caricato non è un'immagine");
         }
 
         // general validation (from UploadableFileTrait)
@@ -98,14 +98,14 @@ class ImageEditor extends Image
         $imageSize = getimagesize($filePath);
 
         if( $imageSize === false ) {
-            throw new UnprocessableEntityHttpException("Could not read the image dimensions");
+            throw new UnprocessableEntityHttpException("Impossibile leggere le dimensioni dell'immagine");
         }
 
         [$width, $height] = $imageSize;
 
         if( $width > static::RESOLUTION_MAX || $height > static::RESOLUTION_MAX ) {
             throw new UnprocessableEntityHttpException(
-                "Image too large: {$width}x{$height}px exceeds the maximum of " .
+                "L'immagine è troppo grande: {$width}x{$height}px. Il massimo è " .
                 static::RESOLUTION_MAX . "x" . static::RESOLUTION_MAX . "px"
             );
         }

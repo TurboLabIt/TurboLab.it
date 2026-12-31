@@ -33,7 +33,7 @@ trait TitleableEntityTrait
         $title = trim($title);
 
         if( empty($title) ) {
-            throw new BadRequestException('The article title cannot be empty');
+            throw new BadRequestException('Il titolo non può essere vuoto');
         }
 
         $this->title = $title;

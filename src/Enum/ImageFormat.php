@@ -20,6 +20,10 @@ enum ImageFormat : string
     // setter always threw
     public static function fromInput(string $format) : self
     {
-        return self::tryFrom($format) ?? throw new InvalidEnumException("Invalid image format");
+        return
+            self::tryFrom($format) ??
+                throw new InvalidEnumException(
+                    "Formato dell'immagine non supportato. Sono ammessi: " . implode(', ', array_column(self::cases(), 'value'))
+                );
     }
 }

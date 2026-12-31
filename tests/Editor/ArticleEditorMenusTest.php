@@ -163,7 +163,7 @@ class ArticleEditorMenusTest extends BaseT
 
         static::$client->request('POST', $this->setAiBadgeUrl($articleId), ['aiBadge' => '1']);
 
-        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 You're not authorized to edit this article");
+        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 Non hai i permessi per modificare questo articolo");
         $this->assertSame([], $this->storedAiBadgeUserIds($articleId));
     }
 
@@ -247,7 +247,7 @@ class ArticleEditorMenusTest extends BaseT
 
         static::$client->request('POST', $this->setPublishingStatusUrl($articleId), ['status' => $status]);
 
-        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 You're not authorized to set this status on this article");
+        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 Non hai i permessi per impostare questo stato di pubblicazione");
         $this->assertSame(PublishingStatus::DRAFT->value, $this->storedValue($articleId, 'publishing_status'));
     }
 
@@ -426,7 +426,7 @@ class ArticleEditorMenusTest extends BaseT
 
         static::$client->request('POST', $this->setPublishedAtUrl($articleId), ['publishedAt' => '2005-06-07T08:09']);
 
-        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 You're not authorized to set the publishing date of this article");
+        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 Non hai i permessi per modificare la data di pubblicazione di questo articolo");
         $this->assertSame(self::PUBLISHED_AT, $this->storedPublishedAt($articleId));
     }
 
@@ -471,7 +471,7 @@ class ArticleEditorMenusTest extends BaseT
 
         static::$client->request('POST', $this->setPublishedAtUrl($articleId), ['publishedAt' => '2005-06-07T08:09']);
 
-        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 You're not authorized to set the publishing date of this article");
+        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 Non hai i permessi per modificare la data di pubblicazione di questo articolo");
         $this->assertNull($this->storedPublishedAt($articleId));
         $this->assertSame(PublishingStatus::DRAFT->value, $this->storedValue($articleId, 'publishing_status'));
     }
@@ -549,7 +549,7 @@ class ArticleEditorMenusTest extends BaseT
         $this->assertNull( $article->attr('data-revision-url') );
 
         static::$client->request('GET', $this->revisionUrl($articleId));
-        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 You're not authorized to edit this article");
+        $this->assertTextResponse(Response::HTTP_FORBIDDEN, "🚨 Non hai i permessi per modificare questo articolo");
 
         // logged out: the page stops asking until its author comes back to it
         static::$client->getCookieJar()->clear();

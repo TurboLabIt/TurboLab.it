@@ -100,7 +100,7 @@ class ImageUploadPixelCapTest extends BaseT
     public function testUploadRejectsImageWiderThanCap() : void
     {
         $this->expectException(UnprocessableEntityHttpException::class);
-        $this->expectExceptionMessageIsOrContains('Image too large');
+        $this->expectExceptionMessageIsOrContains("L'immagine è troppo grande");
         $this->upload(Image::RESOLUTION_MAX + 1, 1);
     }
 
@@ -108,7 +108,7 @@ class ImageUploadPixelCapTest extends BaseT
     public function testUploadRejectsImageTallerThanCap() : void
     {
         $this->expectException(UnprocessableEntityHttpException::class);
-        $this->expectExceptionMessageIsOrContains('Image too large');
+        $this->expectExceptionMessageIsOrContains("L'immagine è troppo grande");
         $this->upload(1, Image::RESOLUTION_MAX + 1);
     }
 
@@ -116,7 +116,7 @@ class ImageUploadPixelCapTest extends BaseT
     public function testUploadRejectsGifWiderThanCap() : void
     {
         $this->expectException(UnprocessableEntityHttpException::class);
-        $this->expectExceptionMessageIsOrContains('Image too large');
+        $this->expectExceptionMessageIsOrContains("L'immagine è troppo grande");
         $this->upload(Image::RESOLUTION_MAX + 1, 1, true);
     }
 

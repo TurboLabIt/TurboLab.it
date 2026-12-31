@@ -57,7 +57,7 @@ class FileSentinel extends BaseSentinel
     }
 
 
-    public function enforceCanView(?File $file = null, string $errorMessage = "You're not authorized to download this file") : static
+    public function enforceCanView(?File $file = null, string $errorMessage = "Non hai i permessi per scaricare questo file") : static
     {
         $file ??= $this->file;
 
@@ -69,7 +69,7 @@ class FileSentinel extends BaseSentinel
     }
 
 
-    public function enforceCanEdit(?File $file = null, string $errorMessage = "You're not authorized to edit this file") : static
+    public function enforceCanEdit(?File $file = null, string $errorMessage = "Non hai i permessi per modificare questo file") : static
     {
         $file ??= $this->file;
 
