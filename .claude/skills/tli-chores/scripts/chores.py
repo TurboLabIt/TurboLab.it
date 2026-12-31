@@ -316,7 +316,8 @@ WORDS_IN_A_ROW = 8
 
 
 def secrets() -> dict:
-    """value -> where it comes from, for everything on this box that must never be published."""
+    """value -> where it comes from, for every credential found where the site and the
+    command-line tools usually keep one."""
     found = {}
 
     def add(value, where):
@@ -356,8 +357,13 @@ def secrets() -> dict:
                 add(match.group(2), f"{os.path.basename(path)}, {match.group(1)}")
             elif os.path.basename(path).startswith('account-'):
                 add(line, os.path.basename(path))
+    config = os.path.expanduser('~/.config')
+    for line in read(os.path.join(config, 'gh', 'hosts.yml')).splitlines():
+        if match := re.match(r'\s*\w*token\s*:\s*(\S+)', line):
+            add(match.group(1), "gh's login")
     for path in glob.glob(os.path.join(PROJECT_DIR, 'var', '*credentials*.json')) + \
-            glob.glob(os.path.join(PROJECT_DIR, 'var', '*', '*token*.json')):
+            glob.glob(os.path.join(PROJECT_DIR, 'var', '*', '*token*.json')) + \
+            [file for file in (os.path.join(PROJECT_DIR, 'auth.json'), os.path.join(config, 'composer', 'auth.json')) if os.path.isfile(file)]:
         try:
             walk(json.loads(read(path)), os.path.relpath(path, PROJECT_DIR))
         except ValueError:

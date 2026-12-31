@@ -104,18 +104,17 @@ the article's format and dates are there, not in Analytics.
   most likely came from the old ShareThis bar.
 - **dev0 and staging send their visits to the same property** (`hostName` `dev0.turbolab.it`,
   `next.turbolab.it`, under 1% of the views): filter `hostName==turbolab.it` where a few events matter, as clicks.
-- **Analytics totals carry bots** that run JavaScript, which its own bot filter misses: from December 2025 they
-  were up to a quarter of a month's sessions (November 2026), mostly from US data centres. Read a trend on
-  `country==Italy` with `hostName==turbolab.it` (what `/statistiche` counts, by design), or on organic or engaged
-  sessions. On the worst days Google drops rows into "(other)", so 18-24 December 2025 can come out up to 25% too low
-  for Italy too, and the same query may answer with either figure. Leave these out of any total:
-  2025-12-04..2026-01-31 (about 1.5 million bot sessions in December), 2026-03-30..04-12 and
-  2026-05-10..05-31 (floods of "direct" sessions on forum pages, up to 50,000 a day), the wave that began on
-  2026-12-10 ("direct" again, mostly from the US, the UK and Germany, almost 20,000 a day), the `aocr.org` referrer (a
-  fake, from 2026-10-29), and the two outages, 2026-02-13 19:00..02-14 11:00 and 2026-05-12 10:00..16:00.
-- **Year on year is misleading before September 2026**: Google traffic slid about 70% from March to August 2025
-  (in Analytics, which has data since July 2023; Search Console keeps only 16 months). Compare January-August 2026
-  with 2024 or with the months before, and check the season on 2024 and 2025 alike.
+- **Analytics totals carry bots** that run JavaScript, which its own bot filter misses: many since December 2025,
+  mostly from US data centres. Read a trend on `country==Italy` with `hostName==turbolab.it` (what `/statistiche`
+  counts, by design), or on organic or engaged sessions. On the worst days Google drops rows into "(other)", so
+  18-24 December 2025 can come out up to 25% too low for Italy too, and the same query may answer with either
+  figure. Leave these out of any total: 2025-12-04..2026-01-31, 2026-03-30..04-12 and 2026-05-10..05-31 (floods of
+  "direct" sessions on forum pages), the wave that began on 2026-12-10 ("direct" again, mostly from the
+  US, the UK, Brazil and Germany: check whether it is over), the `aocr.org` referrer (a fake,
+  2026-10-27..11-13), and the two outages, 2026-02-13 19:00..02-14 11:00 and 2026-05-12 10:00..16:00.
+- **Year on year is misleading before September 2026**: Google traffic fell steeply from March to August 2025 (in
+  Analytics, which has data since July 2023; Search Console keeps only 16 months). Compare January-August 2026 with
+  2024 or with the months before, and check the season on 2024 and 2025 alike.
 - **Search Console before 2025-09-13** isn't comparable for impressions, CTR and position (clicks are): Google's end
   of `&num=100` removed rank trackers' impressions at positions 30-40. 13-30 September 2025 is the TLI2 launch dip.
 - **Engagement time per article view** changed at the TLI2 launch (2025-09-14) and halved when the Clickio ads
