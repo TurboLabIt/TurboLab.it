@@ -51,7 +51,7 @@ Il token per l'accesso a Facebook è particolamente delicato, in quanto tende a 
 
 Il token di LinkedIn sta in `var/messenger/linkedin_token_response.json`. A ogni deploy [scripts/cache-clear.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/cache-clear.sh) toglie l'accesso a quella cartella a tutti, tranne che ai due utenti che la usano: `webstackup`, con cui il cron condivide e rinnova il token, e `www-data`, con cui il sito salva una nuova autorizzazione. 🛑 Non chiuderla con `0600` a `www-data`, come le chiavi di `var/encryptor/`: il cron non leggerebbe più il token e la condivisione su LinkedIn si fermerebbe.
 
-La versione della Graph API di Facebook è la costante [FacebookPageMessenger::API_VERSION](https://github.com/TurboLabIt/php-symfony-messenger/blob/main/src/FacebookPageMessenger.php) del bundle. Quando una versione scade le chiamate non si fermano: Facebook le esegue con la più vecchia ancora disponibile (la `v20.0`, scaduta il 2026-09-24, girava come `v21.0`). L'e-mail "Upgrade Reminder" di Meta chiede quindi solo di controllare, nei [changelog](https://developers.facebook.com/documentation/development/graph-api/changelog) delle versioni successive, che non cambi nulla per `POST /{page-id}/feed`, l'unica chiamata che facciamo, e di aggiornare la costante. Con quale versione gira davvero una chiamata lo dicono gli header della risposta, anche senza token (`facebook-api-version`, e `x-ad-api-version-warning` se la versione è scaduta): `curl -sS -D - -o /dev/null https://graph.facebook.com/v27.0/me`. Ciò che il bundle invia a Facebook è verificato, senza pubblicare nulla, da [tests/ZZ_Commands/ShareOnFacebookTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/ShareOnFacebookTest.php).
+La versione della Graph API di Facebook è la costante [FacebookPageMessenger::API_VERSION](https://github.com/TurboLabIt/php-symfony-messenger/blob/main/src/FacebookPageMessenger.php) del bundle. Quando una versione scade le chiamate non si fermano: Facebook le esegue con la più vecchia ancora disponibile (la `v20.0`, scaduta il 2026-09-24, girava come `v21.0`). L'e-mail "Upgrade Reminder" di Meta chiede quindi solo di controllare, nei [changelog](https://developers.facebook.com/documentation/development/graph-api/changelog) delle versioni successive, che non cambi nulla per `POST /{page-id}/feed` e `POST /{page-id}/photos`, le uniche chiamate che facciamo, e di aggiornare la costante. Con quale versione gira davvero una chiamata lo dicono gli header della risposta, anche senza token (`facebook-api-version`, e `x-ad-api-version-warning` se la versione è scaduta): `curl -sS -D - -o /dev/null https://graph.facebook.com/v27.0/me`. Ciò che il bundle invia a Facebook è verificato, senza pubblicare nulla, da [tests/ZZ_Commands/ShareOnFacebookTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/ShareOnFacebookTest.php).
 
 
 ## Comando di invio
@@ -129,6 +129,17 @@ Per avere l'immagine a tutta larghezza, [ShareOnSocialCommand](https://github.co
 - fuori da prod il post va sulla stessa pagina LinkedIn (l'ID è solo in `.env`), ma è visibile solo agli utenti loggati (`LOGGED_IN`) e non entra in nessun feed (`feedDistribution: NONE`): per vederlo serve l'URL che il comando stampa.
 
 Ciò che il pacchetto invia a LinkedIn, per entrambi i tipi di post, è verificato senza pubblicare nulla da [tests/ZZ_Commands/ShareOnLinkedInTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/ShareOnLinkedInTest.php).
+
+
+## Facebook: un articolo su due come foto, per prova - ShareOnSocialCommand::buildFacebookPhoto()
+
+Su Facebook un articolo esce come link: la scheda con immagine e titolo, senza testo. I link raggiungono pochissime persone (mediana: 22, su 761 post da maggio 2025 a dicembre 2026), le foto pubblicate a mano molte di più (223, su 7). Dal 7 gennaio al 3 febbraio 2027 (`FACEBOOK_PHOTOS_FROM`, `FACEBOOK_PHOTOS_UNTIL`, giorno escluso) gli articoli con ID pari escono quindi come foto, gli altri come sempre: alla fine si confrontano i due gruppi. Prima della prova pari e dispari raggiungevano lo stesso numero di persone. Finito il periodo, tutti tornano da soli a uscire come link.
+
+- il post è lo spotlight con un testo: titolo, link breve, riga vuota, abstract. Il link sta subito sotto il titolo perché Facebook piega un testo lungo dopo le prime righe ("Altro...");
+- un clic sull'immagine apre il visualizzatore di Facebook, non l'articolo: all'articolo porta solo il link nel testo;
+- l'immagine è in dimensione `reg`, non `max`: è Facebook a scaricarla dal sito, rifiuta i file oltre 4 MB e avverte che un PNG oltre 1 MB [può risultare sgranato](https://developers.facebook.com/docs/graph-api/reference/page/photos/). Le `max` ci arrivano spesso, le `reg` no;
+- i video non c'entrano: restano link (o [Reel](#video-di-youtube-condivisi-dal-primo-run-che-li-vede---varshare-on-socialjson));
+- il testo è verificato da [tests/ZZ_Commands/ShareOnSocialTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/ShareOnSocialTest.php), la chiamata a Facebook da [tests/ZZ_Commands/ShareOnFacebookTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/ShareOnFacebookTest.php).
 
 
 ## IndexNow: gli articoli del run ai motori di ricerca - App\Service\IndexNow

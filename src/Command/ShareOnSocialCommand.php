@@ -55,6 +55,11 @@ class ShareOnSocialCommand extends AbstractBaseCommand
     const array VIDEOS_ON_FACEBOOK_AS_REELS     = [
         '1gyLUMIHdt4', 'N0Jgnk3ALCU', '5uJLCGAah4w', 'Q8UopcG3AJA', 'PJxg2NmmSN0', 'lXVvnyKcJRw'
     ];
+    // a trial, as long as these dates say: on Facebook, every other article (the even IDs) goes out as a photo with a
+    // text, the others as a link, as always. The photos reach many more people there, the links hardly anybody
+    // https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/social-network-sharing.md
+    const string FACEBOOK_PHOTOS_FROM           = '2027-01-07';
+    const string FACEBOOK_PHOTOS_UNTIL          = '2027-02-04';
 
     #[\Override]
     protected bool $allowDryRunOpt  = true;
@@ -160,7 +165,8 @@ class ShareOnSocialCommand extends AbstractBaseCommand
                 "prodUrl"   => $this->buildProductionUrl( $article->getUrl() ),
                 "spotlight" => $this->buildProductionUrl( $article->getSpotlightOrDefaultMetaUrl(ImageSize::MAX) ),
                 "emoji"     => "📰",
-                "cta"       => "LEGGI TUTTO"
+                "cta"       => "LEGGI TUTTO",
+                "facebookPhoto" => $this->buildFacebookPhoto($article)
             ], $arrServices);
         }
 
@@ -550,7 +556,13 @@ class ShareOnSocialCommand extends AbstractBaseCommand
         try {
             if( $this->isNotDryRun() ) {
 
-                $postId = $this->facebook->sendUrl($url);
+                $arrPhoto = $arrParams["facebookPhoto"] ?? null;
+
+                $postId =
+                    empty($arrPhoto)
+                        ? $this->facebook->sendUrl($url)
+                        : $this->facebook->sendImage($arrPhoto["image"], $arrPhoto["text"]);
+
                 $url = $this->facebook->buildMessageUrl($postId);
                 $this->io->writeln("<info>$url</info>");
             }
@@ -562,6 +574,33 @@ class ShareOnSocialCommand extends AbstractBaseCommand
         }
 
         return $this;
+    }
+
+
+    /**
+     * The photo post of an article on Facebook, or null when the article goes there as a link: the spotlight, and its
+     * title, link and abstract. The link right below the title: Facebook folds a long text after its first lines
+     */
+    protected function buildFacebookPhoto(Article $article) : ?array
+    {
+        if(
+            $article->getId() % 2 !== 0 ||
+            $this->oNow < new DateTimeImmutable(static::FACEBOOK_PHOTOS_FROM) ||
+            $this->oNow >= new DateTimeImmutable(static::FACEBOOK_PHOTOS_UNTIL)
+        ) {
+            return null;
+        }
+
+        $text =
+            HtmlProcessorBase::decode( $article->getTitle() ) . PHP_EOL .
+            $this->buildProductionUrl( $article->getShortUrl() ) . PHP_EOL . PHP_EOL .
+            $article->getAbstract();
+
+        return [
+            // not the largest size: it often is a PNG over 1 MB, which Facebook may show pixelated, and it refuses 4 MB
+            "image" => $this->buildProductionUrl( $article->getSpotlightOrDefaultMetaUrl(ImageSize::REG) ),
+            "text"  => trim($text)
+        ];
     }
 
 

@@ -219,6 +219,58 @@ class ShareOnSocialTest extends BaseT
     }
 
 
+    /** [the time of the run; whether the articles with an even ID go to Facebook as a photo] */
+    public static function facebookPhotoDatesProvider() : array
+    {
+        return [
+            'the day before the trial'  => ['2027-01-06 23:45', false],
+            'its first run'             => ['2027-01-07 08:00', true],
+            'its last run'              => ['2027-02-03 23:45', true],
+            'the day after it'          => ['2027-02-04 08:00', false],
+        ];
+    }
+
+
+    #[DataProvider('facebookPhotoDatesProvider')]
+    public function testEveryOtherArticleIsAPhotoOnFacebookDuringTheTrial(string $runAt, bool $isTrial) : void
+    {
+        $runTime = new DateTimeImmutable($runAt);
+        static::mockTime($runTime);
+
+        // two articles in a row aren't always an even ID and an odd one: as many as it takes to have both
+        $arrMarkers = [];
+        while( count($arrMarkers) < 2 ) {
+
+            $marker = $this->publishArticle( $runTime->modify('-5 minutes')->format('Y-m-d H:i:s') );
+            $arrMarkers[ $this->articleIds[$marker] % 2 === 0 ? 'even' : 'odd' ] = $marker;
+        }
+
+        static::getEntityManager()->getConnection()->update(
+            'article', ['abstract' => '<em>Muse</em> &egrave; l&#039;agente AI: R&amp;D'], ['id' => $this->articleIds[$arrMarkers['even']]]
+        );
+
+        $this->runShareOnSocial();
+
+        $arrEven = $this->facebookPosts($arrMarkers['even']);
+        $this->assertCount(1, $arrEven);
+        $this->assertSame($isTrial ? 'facebook-photo' : 'facebook', $arrEven[0]['service']);
+
+        if($isTrial) {
+
+            $evenId = $this->articleIds[$arrMarkers['even']];
+            $this->assertStringContainsString('/immagini/reg/', $arrEven[0]['image']);
+            $this->assertStringStartsWith('https://turbolab.it/', $arrEven[0]['image'], "Facebook downloads it: never dev's address");
+            $this->assertSame(
+                "ShareOnSocialTest " . $arrMarkers['even'] . "\nhttps://turbolab.it/$evenId\n\nMuse è l'agente AI: R&D", $arrEven[0]['text']
+            );
+        }
+
+        $arrOdd = $this->facebookPosts($arrMarkers['odd']);
+        $this->assertCount(1, $arrOdd);
+        $this->assertSame('facebook', $arrOdd[0]['service']);
+    }
+
+
     public function testOnlyAPublicVideoIsShared() : void
     {
         // the channel's owner sees them in the uploads playlist; a search listed the public ones only
@@ -792,6 +844,17 @@ class ShareOnSocialTest extends BaseT
     }
 
 
+    /** the posts on Facebook with an article's marker or ID in them: how each went there, and its text */
+    private function facebookPosts(string $marker) : array
+    {
+        return
+            array_values(array_filter($this->posted, fn(array $post) =>
+                str_starts_with($post['service'], 'facebook') &&
+                ( str_contains($post['text'], $marker) || str_ends_with($post['text'], '-' . $this->articleIds[$marker]) )
+            ));
+    }
+
+
     /** the addresses IndexNow got in its $n-th request (a run reads the property again: an assertion's narrowing can't) */
     private function getIndexNowUrls(int $n) : array
     {
@@ -870,6 +933,12 @@ class ShareOnSocialTest extends BaseT
         $facebook = $this->createStub(FacebookPageMessenger::class);
         $facebook->method('sendUrl')->willReturnCallback(function(string $url) use($fxPost) {
             $fxPost('facebook', $url);
+            return 'test-post';
+        });
+        $facebook->method('sendImage')->willReturnCallback(function(string $imageUrl, ?string $caption) {
+            $this->posted[] = [
+                'service' => 'facebook-photo', 'at' => now()->format('Y-m-d H:i'), 'text' => (string)$caption, 'image' => $imageUrl
+            ];
             return 'test-post';
         });
         $facebook->method('buildMessageUrl')->willReturn('https://www.facebook.com/test-post');
