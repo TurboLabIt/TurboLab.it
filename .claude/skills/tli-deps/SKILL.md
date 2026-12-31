@@ -93,7 +93,9 @@ Both take the newest release past the cooldown by themselves. Then:
   the `tli-chores` skill is that decision, for that run alone. The variables below switch off the cooldown alone
   (advisories still block), but the script calls Composer and Yarn through `sudo`, which drops them, and resets `PATH`:
   only an exported function gets them through. Without it Composer resolves under the cooldown, Yarn refuses what
-  npm-check-updates has just put in `package.json`, and the script still exits 0.
+  npm-check-updates has just put in `package.json`, and the script still exits 0. For the next 5 days a plain
+  `scripts/cache-clear.sh` would fail, or go back to older versions in a lock that can't be committed:
+  `resolve-check` tells.
 
   ```bash
   (export COMPOSER_POLICY_COOLDOWN_BLOCK=0 YARN_NPM_MINIMAL_AGE_GATE=0 NPM_CHECK_UPDATES_COOLDOWN=0
@@ -115,17 +117,18 @@ fails. `scripts/cache-clear.sh` has removed `vendor/` and the lock by then, and 
 
 **A resolve that passes, but isn't a bump.** A release reaches Packagist a few packages at a time, over minutes, so
 its cooldown also ends a few packages at a time. In between, the advisories already block what came before it, and
-the resolver takes whatever else fits: `minimum-stability` is `dev` (for our own `dev-main` packages), so only the
-root requirements are held to stable releases. A full resolve once passed
-with Symfony 7.4.24, `8.1.x-dev` and 8.2.0-BETA2. A second case: Flex applies `extra.symfony.require` to a fresh
-install through a second run, filtered, and when that run can't resolve it fails silently (Composer exits 0) and the
-first resolve stays, outside the constraint. A third: with `extra.symfony.require` at `@stable` nothing holds the
-Symfony components together, so in the minutes when a new minor (or major) clears the cooldown a resolve takes its
-`.0` for some components and keeps the previous minor for the rest. `resolve-check`, `status` and `lock-diff` mark
-⚠ a dev or pre-release version (ours aside), one older than before, a Symfony version outside
-`extra.symfony.require`, and a lock whose Symfony components (the `symfony/*` packages within one major of
-`framework-bundle`'s) sit on more than one minor; `resolve-check` then fails, and `status` says not to
-commit. Wait until `resolve-check` passes cleanly; a lock already changed goes back with `git checkout composer.lock && composer install`.
+the resolver takes whatever else fits, an older major or a beta included: `minimum-stability` is `dev` (for our own
+`dev-main` packages), so only the root requirements are held to stable releases. A second case: Flex applies
+`extra.symfony.require` to a fresh install through a second run, filtered, and when that run can't resolve it fails
+silently (Composer exits 0) and the first resolve stays, outside the constraint. A third: with
+`extra.symfony.require` at `@stable` nothing holds the Symfony components together, so in the minutes when a new minor
+(or major) clears the cooldown a resolve takes its `.0` for some components and keeps the previous minor for the rest.
+
+`resolve-check`, `status` and `lock-diff` mark ⚠ a dev or pre-release version (ours aside), one older than before, a
+Symfony version outside `extra.symfony.require`, and a lock whose Symfony components (the `symfony/*` packages within
+one major of `framework-bundle`'s) sit on more than one minor; `resolve-check` then fails, and `status` says not to
+commit. Wait until `resolve-check` passes cleanly; a lock already changed goes back with
+`git checkout composer.lock && composer install`.
 
 **Yarn** has no such lockout: it never drops a vulnerable version while resolving, so the fix simply arrives
 with the first dev build after its cooldown. A release that is too young fails only when no older version fits

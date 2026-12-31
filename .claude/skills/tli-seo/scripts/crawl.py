@@ -364,6 +364,8 @@ def main():
         if not og_image.startswith('https://'):
             found.append('no absolute og:image')
         kinds = []
+        published = (page.meta.get('article:published_time') or [''])[0]
+        scheduled = False
         for types, item, error in jsonld_types(page.jsonld):
             if error:
                 found.append(f'JSON-LD {error}')
@@ -371,15 +373,17 @@ def main():
             kinds.extend(types)
             if {'Article', 'NewsArticle', 'BlogPosting'} & set(types):
                 missing = [f for f in ('headline', 'image', 'datePublished', 'dateModified', 'author', 'publisher') if not item.get(f)]
+                # a scheduled article is live before its date and by design says it nowhere: both are missing, or it's a bug
+                if 'datePublished' in missing and not published:
+                    scheduled = True
+                    missing.remove('datePublished')
                 if missing:
                     found.append(f'{"/".join(types)} without {", ".join(missing)}')
                 article_pages.append((final, og_image))
         og_type = (page.meta.get('og:type') or [''])[0]
         if og_type == 'article' and not is_forum(final) and not {'Article', 'NewsArticle', 'BlogPosting'} & set(kinds):
-            published = (page.meta.get('article:published_time') or [''])[0]
             found.append('an article page without Article/NewsArticle JSON-LD'
-                         + (f' (article:published_time {clean(published, 40)})' if published
-                            else ' and without article:published_time: a scheduled article, live before its date?'))
+                         + (f' (article:published_time {clean(published, 40)})' if published else ''))
         if seconds > 2:
             found.append(f'{seconds:.1f}s to answer')
         if is_forum(final):
@@ -390,7 +394,8 @@ def main():
             for problem in found:
                 issue(f'{clean(final)}: {problem}')
         print(f'{clean(final, 110)}: {status}, {seconds:.1f}s, {len(body) // 1024} KB, '
-              f'JSON-LD {"/".join(kinds) if kinds else "none"}, title {len(title)} chars')
+              f'JSON-LD {"/".join(kinds) if kinds else "none"}, title {len(title)} chars'
+              + (', scheduled (no date yet)' if scheduled else ''))
         if final == norm(f'{base}/') or (article_pages and article_pages[-1][0] == final and len(article_pages) <= 3):
             for href in page.links:
                 link = urllib.parse.urljoin(final, href)

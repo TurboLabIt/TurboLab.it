@@ -273,6 +273,8 @@ def main() -> None:
         lock_diff(revision)
     elif command == 'resolve-check' and len(sys.argv) == 2:
         cmd_resolve_check()
+    elif command in ('-h', '--help'):
+        print(__doc__.strip())
     else:
         fail("usage: deps.py status | lock-diff [REV] | resolve-check", 2)
 

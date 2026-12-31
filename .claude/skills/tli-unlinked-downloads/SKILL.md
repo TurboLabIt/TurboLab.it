@@ -41,8 +41,8 @@ python3 -I $S logout <state>                        # always, even after a failu
 
 ## How an article is fixed
 
-Zane's rules, from his own fixes (576, 1094, 2708), the forum topic of issue #101
-(https://turbolab.it/forum/viewtopic.php?t=13724) and his answers of 2026-11-18:
+Zane's rules, from his own fixes (576, 1094, 2708) and the forum topic of issue #101
+(https://turbolab.it/forum/viewtopic.php?t=13724):
 
 1. **Link each Download where the text talks about it**, with a line of its own right after that paragraph:
    `<p><strong>» Download:</strong> <a href="…/scarica/N">Title</a></p>`, exactly what the editor's "Usa come riga
@@ -65,15 +65,15 @@ Zane's rules, from his own fixes (576, 1094, 2708), the forum topic of issue #10
    save-time text fixers correct the whole text ("internet" into "Internet", "un'attimo" into "un attimo").
    `apply` reports what they changed.
 
-Apply the plan on production directly: Zane asked for no confirmation article by article (2026-11-18). What gets
-saved is in the `--dry-run` output first.
+Apply the plan on production directly: Zane wants no confirmation article by article. What gets saved is in the
+`--dry-run` output first.
 
 ## The procedure
 
 1. `python3 -I $S login --account admin`.
 2. `python3 -I $D list <state>`: the articles under "File da controllare" and their Downloads, with the date the
-   list was generated. With none left the page has no such section, only the line `Zero "File da controllare"`
-   under "Altri controlli effettuati", and `list` says 0 articles.
+   list was generated. With none left the page has no such section, only the line `Zero "File da controllare"` at
+   its bottom, and `list` says 0 articles.
 3. For each article, `python3 -I $D show <state> --article N`: the text as the editor gets it, block by block,
    with the blocks that may mention a Download marked and the ones around them (`--all` for every block, `--full`
    for whole blocks), and the hidden-text check. Decide by the rules above.
@@ -133,8 +133,8 @@ knowingly, since that's the case where text can go.
 dev0 has the same articles, and its list is whatever its own last `FilesToArticles` run found: rebuild it with
 `php bin/console FilesToArticles`, which on a dev copy is harmless. Log in with `forum.py login --site dev0
 --account admin`, or open a session as any editor with the `tli-logged-in-check` skill, then `apply --dry-run`. A real
-`apply` there is for testing the script: it changes the copy that the production check reads, and those articles then come out stale until the copy is refreshed, or the
-articles' rows are put back from a dump in `backup/db-dumps/`.
+`apply` there is for testing the script: it changes the copy that the production check reads, and those articles then
+come out stale until the copy is refreshed, or the articles' rows are put back from a dump in `backup/db-dumps/`.
 
 ## Traps
 

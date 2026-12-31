@@ -205,12 +205,19 @@ def surroundings() -> None:
 
 
 def main() -> None:
+    options = sys.argv[1:]
+    if options in (['-h'], ['--help']):
+        print(__doc__.strip())
+        return
+    if options not in ([], ['--quick']):
+        print("usage: doctor.py [--quick]", file=sys.stderr)
+        sys.exit(2)
     if env_value('APP_ENV') not in ('', 'dev') and os.environ.get('APP_ENV', 'dev') != 'dev':
         print("this box doesn't look like a dev copy: the checks assume one", file=sys.stderr)
     memory()
     services()
     search_engine()
-    if '--quick' not in sys.argv[1:]:
+    if '--quick' not in options:
         site()
     surroundings()
     print(f"\n{problems} problem(s)" if problems else "\nnothing wrong that these checks can see")

@@ -24,7 +24,7 @@ Four things hide them:
   in `php-packages` included, it stays silent. The suite only checks the classes it loads: to check them all,
   load every class under `DebugClassLoader::enable()`, with a control class that extends a deprecated one.
 - **Doctrine reports each kind once per process.** A log names the first offender; fix it and the next one
-  appears. One reported mapping once turned out to be 9 mappings and 40 query-builder calls.
+  appears: one reported mapping can hide dozens of places.
 - **The dev log is never rotated.** It reaches back months, so a line found in it may have been fixed long ago.
 - **A tool only sees code that runs.** A line no test reaches triggers nothing.
 

@@ -11,7 +11,7 @@ description: >-
 
 # Shipping a change in one of our packages
 
-The project uses a few packages of its own, each a separate public repository, all required as `dev-main`. Two
+The project uses a few packages of its own, each a separate public repository, all required as `dev-main`. Three
 facts shape everything here:
 
 - **Production installs from `composer.lock`** at every deploy. A package you pushed changes nothing there until
@@ -20,10 +20,10 @@ facts shape everything here:
   `vendor/turbolabit/*` with links to the working copies in `../php-packages/`. So editing a file under
   `vendor/turbolabit/` edits the package's own repository, your change works at once on the dev box, and a
   forgotten lock bump never shows here. It shows on production, as the old behaviour.
-- **A link lasts until a `composer install` finds its package's locked commit changed.** The install in
-  webstackup's cache-clear step (run by `scripts/cache-clear.sh`, and seen after a full test run too) then puts a
-  plain copy of the locked commit in its place: from then on an edit in the working copy no longer reaches the
-  project. `scripts/cache-clear.sh` makes the links again at its end; anything else leaves the copies.
+- **A link lasts until a `composer install` finds its package's locked commit changed**, and puts a plain copy of
+  that commit in its place: from then on an edit in the working copy no longer reaches the project.
+  `scripts/test-runner.sh` starts with such an install and leaves the copies; `scripts/cache-clear.sh` runs one too,
+  but makes the links again at its end.
 
 `scripts/packages.py` tells where each package stands and does the mechanical parts.
 
@@ -32,7 +32,8 @@ facts shape everything here:
 Work in the working copy (`../php-packages/<folder>`, where `vendor/turbolabit/<name>` points). It is a repository
 of its own, with its own history, public on GitHub: commit and push it there, on `main`. The `tli-commit` helper
 works from inside it too, also where the working copies sit on a shared folder that shows every file as
-executable: it records a file's mode the way git is configured to there. Keep a package general: what only this site needs belongs in the project.
+executable: it records a file's mode the way git is configured to there. Keep a package general: what only this site
+needs belongs in the project.
 
 ## 2. Wait for Packagist
 

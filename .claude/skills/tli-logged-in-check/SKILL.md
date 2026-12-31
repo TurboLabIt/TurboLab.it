@@ -11,9 +11,10 @@ description: >-
 
 # Checking a page as a given user
 
-The test suite can't do this over HTTP: `loginAsSystem()` in `tests/BaseT.php` logs in at the service layer only,
-and a request through the test client ends up anonymous. So permission logic is tested by driving the service,
-and what a logged-in person actually gets on the page is checked by hand, on a dev copy, with this skill.
+This skill is for looking by hand, on a dev copy, at what a logged-in person actually gets. In a test,
+`loginAsSystem()` and `loginAs()` of `tests/BaseT.php` log in at the service layer only: a page opened after them is
+anonymous. A test that opens a page as somebody forges the phpBB cookies, like
+`tests/Editor/ArticleEditorMenusTest.php`.
 
 **Dev copies only.** Nothing here is for production: there, the only session is the user's own login, through
 the `tli-issue` skill's `forum.py`, and only for what the user asked.

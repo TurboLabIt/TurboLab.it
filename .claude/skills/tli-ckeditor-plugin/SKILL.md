@@ -25,11 +25,11 @@ parts. Start from the existing one closest to what you need:
 | Kind | Read | Parts |
 |---|---|---|
 | an inline format (`<ins>`, `<code>`) | `update.js`, `istruzioni.js` | Editing (schema + conversion + command), Command, UI |
-| a block with options | `codice.js` | builds on CKEditor's own feature, adds the button and a dropdown |
+| a block with options | `codice.js`, `terminal.js` | builds on CKEditor's own feature, adds the button and a dropdown |
 | inserts something chosen in a modal | `link-article.js`, `link-file.js` | UI + a modal template + a server endpoint |
 | a CKEditor feature that must read and write our markup | `youtube.js` | requires CKEditor's plugin (`MediaEmbed`), adds the two conversions, reuses its button with our icon |
 | an action, no markup | `save.js`, `advise.js`, `publishing-status.js`, `format.js`, `ai-badge.js`, `watermark.js` | UI, plus a server endpoint for what changes the article |
-| a behaviour without a button | `data-uri-upload.js`, `table-paste-guard.js` | listens to the editor's events |
+| a behaviour without a button | `data-uri-upload.js`, `table-paste-guard.js`, `code-block-exit.js` | listens to the editor's events |
 
 For markup, the Editing part does three things, and **all three are needed**:
 

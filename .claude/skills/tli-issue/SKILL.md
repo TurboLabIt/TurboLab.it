@@ -70,9 +70,8 @@ person should answer.
 A topic covers exactly one problem or idea ("1 argomento <=> 1 discussione", in the guide's words). Split anything
 that bundles two: two topics, two issues.
 
-Reproduce it before writing (a dev site is the place to break things), and only state what you reproduced. Reading
-the code isn't enough: on the first report written this way, a plausible "and the article page breaks too" turned
-out false when tried, and was left out. Collect:
+Reproduce it before writing (a dev site is the place to break things), and only state what you reproduced: a
+consequence that looks certain in the code can turn out false when tried. Collect:
 
 - what happens, and the exact error message;
 - how to reproduce it, step by step, from the user's side;
@@ -202,12 +201,8 @@ in the topic, posted at once. Never a comment on GitHub.
 
 ## The script
 
-`scripts/forum.py` is a single Python 3 file using only the standard library, so there's nothing to install. It has
-`setup`, `login`, `whoami`, `search`, `read`, `get`, `visit-guide`, `topic`, `reply`, `bug` and `logout`, and
-other skills use it too (`tli-issue-close`, `tli-logged-in-check`, `tli-browser-test`, and `tli-unlinked-downloads`,
-which imports its `Site` class for the session). It keeps the session
-cookies in a private state file and never uses "remember me", so no long-lived key is left behind. `login` also says
-when an earlier login never logged out: close that session too, unless something is still using it. The account and
-the session only go to turbolab.it and its subdomains. TLS is always verified: for dev0 it trusts the self-signed
-certificate named in `config/custom/dev/nginx-dev-shared.conf`. Its User-Agent is a browser's plus
+`scripts/forum.py` is a single Python 3 file using only the standard library, so there's nothing to install; `--help`
+lists its commands. Other skills use it too (`tli-issue-close`, `tli-logged-in-check`, `tli-browser-test`, and
+`tli-unlinked-downloads`, which imports its `Site` class for the session). `login` also says when an earlier login
+never logged out: close that session too, unless something is still using it. Its User-Agent is a browser's plus
 `tli-issue-skill/1.0`: the site counts the guide visit, and server logs tell the skill apart.

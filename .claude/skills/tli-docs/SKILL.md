@@ -6,7 +6,7 @@ description: >-
   skill whenever a file under docs/ is created or edited, whenever a change makes a doc stale ("update the docs",
   "document this", "aggiorna la documentazione"), and before committing a feature or a fix that changes how
   something works. It carries the house style, calibrated on the maintainer's own edits, and a checker for
-  titles and for links to files that no longer exist.
+  titles and for links to files and sections that no longer exist.
 ---
 
 # Writing the project's docs
@@ -98,9 +98,9 @@ python3 -I .claude/skills/tli-docs/scripts/check-docs.py              # every do
 python3 -I .claude/skills/tli-docs/scripts/check-docs.py docs/bug.md  # one
 ```
 
-It reports a title that doesn't link to its own document, and every link to a file or folder of the repository
-that isn't there any more: the usual fate of a doc after a rename. It reads the working tree and nothing else.
-Run it after renaming or deleting a file too: some doc probably links it.
+It reports a title that doesn't link to its own document, and every link to a file or folder of the repository, or
+to a section of a doc (`#…`), that isn't there any more: the usual fate of a doc after a rename. It reads the working
+tree and nothing else. Run it after renaming or deleting a file, or rewording a heading: some doc probably links it.
 
 It fetches nothing: a link to a page of the site, or to any other web page, is checked with a request
 (`curl -s -o /dev/null -w '%{http_code}\n' <url>`), and one that answers 404 is a broken link to fix.

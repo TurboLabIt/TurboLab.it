@@ -18,6 +18,8 @@
  * NAME=$text (ends with), NAME=~regex (matches). Put them in single quotes.
  * --order NAME sorts ascending, --order -NAME descending. Dates: YYYY-MM-DD, today, yesterday, NdaysAgo.
  *
+ *   php google.php --help                      this text
+ *
  * It reads the key in var/google-analytics-credentials.json and the property ID from the .env files, both local
  * to the box, and prints neither. The key's two scopes are read-only. It talks to Google's API hosts only.
  */
@@ -51,7 +53,7 @@ function options(array $arguments) : array
     while ($arguments) {
         $name = array_shift($arguments);
         if (!str_starts_with($name, '--') || !$arguments) {
-            fail("«{$name}»: options are --name value. See the top of this file", 2);
+            fail("«{$name}»: options are --name value. --help lists them", 2);
         }
         if ($name === '--filter') {
             $options['filter'][] = array_shift($arguments);
@@ -308,6 +310,10 @@ switch ($command) {
             echo "  rich results: ", shown(($rich['verdict'] ?? '-') . ($found ? ': ' . implode(', ', $found) : '')), "\n";
         }
         break;
+    case '--help':
+        preg_match('~/\*\*(.*?)\*/~s', file_get_contents(__FILE__), $match);
+        echo trim(preg_replace('/^ \* ?/m', '', $match[1])), "\n";
+        break;
     default:
-        fail("which report: ga4, realtime, gsc, article, sitemaps or inspect? The top of this file lists the options", 2);
+        fail("which report: ga4, realtime, gsc, article, sitemaps or inspect? --help lists the options", 2);
 }

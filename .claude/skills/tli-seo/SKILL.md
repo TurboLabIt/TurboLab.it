@@ -35,9 +35,9 @@ Workflow({ scriptPath: '/var/www/turbolab.it/.claude/skills/tli-seo/workflow.js'
 ```
 
 The script holds every agent's brief, the lessons they all get, and the shape of what they return. Seven lenses run
-first, two at a time (the harness's limit), then the two skeptics. It is expensive: the first run (2026-12-05, at max
-effort) took two hours, 924 tool calls and 2.9 million tokens. Say so before starting it unless the user asked for
-the run, start it in the background, and wait for the notification. The agents inherit the session's effort.
+first, in parallel, then the two skeptics. It is expensive: the first run (2026-12-05, at max effort, two agents at a
+time) took two hours, 924 tool calls and 2.9 million tokens. Say so before starting it unless the user asked for the
+run, start it in the background, and wait for the notification. The agents inherit the session's effort.
 
 | Lens | Looks at |
 |---|---|
