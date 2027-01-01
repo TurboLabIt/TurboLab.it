@@ -1,3 +1,9 @@
+/* room for the month, which the script draws after the first paint: without it the footer shows, then jumps down */
+#calendar {
+    min-height: 700px;
+}
+
+
 /* an icon, where FullCalendar puts a dot. All as wide, so the times line up */
 #calendar .fc-daygrid-event-dot {
     flex-shrink: 0;
