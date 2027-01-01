@@ -45,6 +45,13 @@ In produzione webpack non scrive nulla se il build ha errori, ma Encore di defau
 Dopo un aggiornamento di Encore conviene ricontrollarlo: con un errore di sintassi in `assets/app.js`, `yarn build` deve uscire con 1 e lasciare `manifest.json` identico.
 
 
+### La versione di Node.js del build
+
+[scripts/build.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/build.sh) legge `NODEJS_VER` da [webstackup.conf](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/webstackup.conf) e, prima di ogni build, webstackup esegue `n` con quel valore: `24` diventa l'ultima 24.x pubblicata, scaricata se manca. Su un server ci sono infatti due copie di Node.js: quella di apt in `/usr/bin`, che si aggiorna con il sistema, e quella di `n` in `/usr/local/bin`, che viene prima nel `PATH` e, senza questo passaggio, resta alla versione del giorno dell'installazione
+
+⚠️ È successo: con Node.js 24.15.0 il build di produzione falliva su ogni foglio di stile, da quando `webpack.config.js` minifica con cssnano, mentre su dev, con la 24.24.0, riusciva. L'errore non nomina la versione: `Error [ERR_INTERNAL_ASSERTION]: Imported CJS module […] failed to load module […]/postcss/package.json using require() due to missed cache`. Se un build riesce su una macchina e non su un'altra, la prima cosa da confrontare è `node --version`
+
+
 ### CSS minificato con cssnano, solo in produzione
 
 Da Encore 7 il CSS si minifica solo se si sceglie con che cosa: in [webpack.config.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/webpack.config.js) è cssnano, lo stesso che Encore usava prima. Senza, il build riesce e non avvisa, e `app.css` va online per esteso: 559 KB su 7.680 righe. Dopo un aggiornamento di Encore conviene ricontrollare: `wc -l public/build/app.*.css`, dopo un `yarn build`, deve contare poche righe.
