@@ -2,14 +2,23 @@
 namespace App\Tests\Forum;
 
 use App\Entity\PhpBB\Forum;
-use App\Entity\PhpBB\Post as PostEntity;
 use App\Entity\PhpBB\Topic as TopicEntity;
+use App\Service\Cms\Article;
+use App\Service\GoogleAnalytics;
 use App\Service\PhpBB\Topic;
 use App\Service\User;
 use App\Tests\BaseT;
 use DateTimeImmutable;
+use Symfony\Component\Clock\Test\ClockSensitiveTrait;
+use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpClient\HttpClient;
+use Symfony\Component\HttpClient\MockHttpClient;
+use Symfony\Component\HttpClient\Response\MockResponse;
+use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Contracts\HttpClient\Exception\TransportExceptionInterface;
+use Symfony\Contracts\HttpClient\HttpClientInterface;
+use Symfony\Contracts\HttpClient\ResponseInterface;
 
 use function Symfony\Component\Clock\now;
 
@@ -18,12 +27,15 @@ use function Symfony\Component\Clock\now;
  * phpBB writes post_delete_time and topic_delete_time at every visibility change, approval included: a post that came
  * out of the moderation queue, as a new user's first ones do, is approved and has that date. Our queries also asked
  * for a delete_time of 0, so the green bug answered "Il post non esiste", /statistiche didn't count the post, and a
- * topic deleted and then restored lost its comments. The visibility alone tells what is deleted.
+ * topic deleted and then restored lost its comments and its place on the homepage. The visibility alone tells what is
+ * deleted.
  *
- * The topic and its reply are made here, and deleted in tearDown().
+ * The topic and its reply are made here, and deleted in tearDown(). Google Analytics is a fake: nothing reaches it
  */
 class ModeratedPostVisibilityTest extends BaseT
 {
+    use ClockSensitiveTrait;
+
     // phpBB's item visibility (public/forum/includes/constants.php)
     private const int ITEM_DELETED = 2;
 
@@ -34,60 +46,99 @@ class ModeratedPostVisibilityTest extends BaseT
     private int $replyId    = 0;
 
 
-    public function testAnApprovedPostIsFoundAndCounted() : void
+    #[\Override]
+    protected function setUp() : void
     {
+        parent::setUp();
+
+        // the comments, the green bug's edit and the deletion of the topic go through nginx and phpBB
+        try {
+            $this->requestTheSite('robots.txt')->getStatusCode();
+        } catch(TransportExceptionInterface $ex) {
+            $this->markTestSkipped("The site doesn't answer: " . $ex->getMessage());
+        }
+
         $this->createTopicWithAReply();
+    }
+
+
+    public function testTheGreenBugWorksOnAnApprovedPost() : void
+    {
         $this->setReplyVisibility(TopicEntity::ITEM_APPROVED);
+        $response = $this->clickTheGreenBug();
 
-        $this->assertSame($this->replyId, $this->findReply()?->getId(), "An approved post must be found, whatever its delete_time");
-        $this->assertSame([self::REPLY_DAY => 1], $this->countPostsOfTheDay());
-        $this->assertSame([User::ID_TESTER], $this->findPostersOfTheDay());
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), (string)$response->getContent());
+        $this->assertStringContainsString('p=' . $this->replyId, (string)$response->getContent());
+
+        // GitHub's answer is made up off production; the link in the post is real
+        $this->assertStringContainsString('00-test', (string)$this->fetchReplyColumn('post_text'));
     }
 
 
-    public function testADeletedPostIsNeitherFoundNorCounted() : void
+    public function testTheGreenBugDoesNotFindADeletedPost() : void
     {
-        $this->createTopicWithAReply();
         $this->setReplyVisibility(self::ITEM_DELETED);
+        $response = $this->clickTheGreenBug();
 
-        $this->assertNull($this->findReply());
-        $this->assertSame([], $this->countPostsOfTheDay());
-        $this->assertSame([], $this->findPostersOfTheDay());
+        $this->assertSame(Response::HTTP_NOT_FOUND, $response->getStatusCode());
+        $this->assertStringContainsString('Il post non esiste', (string)$response->getContent());
+        $this->assertStringNotContainsString('00-test', (string)$this->fetchReplyColumn('post_text'));
     }
 
 
-    public function testARestoredTopicShowsItsComments() : void
+    public function testTheStatsCountTheApprovedPostsOnly() : void
     {
-        $this->createTopicWithAReply();
+        $this->setReplyVisibility(TopicEntity::ITEM_APPROVED);
+        $arrStats = $this->fetchStatsOfTheReplyWeek();
+        $this->assertSame(1, $arrStats['postsOfTheDay'], "An approved post must be counted, whatever its delete_time");
+        $this->assertSame([User::ID_TESTER], $arrStats['topPosters']);
+
+        $this->setReplyVisibility(self::ITEM_DELETED);
+        $arrStats = $this->fetchStatsOfTheReplyWeek();
+        $this->assertSame(0, $arrStats['postsOfTheDay']);
+        $this->assertSame([], $arrStats['topPosters']);
+    }
+
+
+    public function testARestoredTopicShowsItsCommentsAndIsOnTheHomepage() : void
+    {
         $this->setReplyVisibility(TopicEntity::ITEM_APPROVED);
         $this->setTopicVisibility(TopicEntity::ITEM_APPROVED);
 
-        $this->assertNotNull($this->findTopic(), "An approved topic must be found, whatever its delete_time");
+        $response = $this->requestTheSite( 'ajax/commenti/' . $this->topic->getId() );
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), $response->getContent(false));
+        $this->assertStringContainsString('mode=quote&p=' . $this->replyId . '"', $response->getContent());
 
-        $response = $this->fetchComments();
-        $this->assertSame(Response::HTTP_OK, $response['status'], $response['body']);
-        $this->assertStringContainsString('mode=quote&p=' . $this->replyId . '"', $response['body']);
+        $this->assertCount(1, $this->findOnTheHomepage(), "An approved topic must be listed, whatever its delete_time");
     }
 
 
     public function testADeletedTopicDoesNot() : void
     {
-        $this->createTopicWithAReply();
+        $this->setReplyVisibility(TopicEntity::ITEM_APPROVED);
         $this->setTopicVisibility(self::ITEM_DELETED);
 
-        $this->assertNull($this->findTopic());
+        $response = $this->requestTheSite( 'ajax/commenti/' . $this->topic->getId() );
+        $this->assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response->getStatusCode());
+        $this->assertStringContainsString('non trovato', $response->getContent(false));
 
-        $response = $this->fetchComments();
-        $this->assertSame(Response::HTTP_INTERNAL_SERVER_ERROR, $response['status']);
-        $this->assertStringContainsString('non trovato', $response['body']);
+        $this->assertCount(0, $this->findOnTheHomepage());
     }
 
 
     #[\Override]
     protected function tearDown() : void
     {
-        $this->topic?->delete();
-        $this->topic = null;
+        if( $this->topic !== null ) {
+
+            $connection = static::getEntityManager()->getConnection();
+            $connection->delete('bug', ['post_id' => $this->replyId]);
+            $connection->delete('visit', ['user_id' => User::ID_TESTER, 'article_id' => Article::ID_ISSUE_REPORT]);
+
+            $this->topic->delete();
+            $this->topic = null;
+        }
+
         parent::tearDown();
     }
 
@@ -110,7 +161,7 @@ class ModeratedPostVisibilityTest extends BaseT
                     'topicId'   => $this->topic->getId(),
                     'forumId'   => Forum::ID_COMMENTS,
                     'posterId'  => User::ID_TESTER,
-                    'postTime'  => $this->getReplyDate()->getTimestamp()
+                    'postTime'  => new DateTimeImmutable(self::REPLY_DAY . ' 12:00:00')->getTimestamp()
                 ]
         );
 
@@ -129,58 +180,88 @@ class ModeratedPostVisibilityTest extends BaseT
     }
 
 
-    // the same, by set_topic_visibility()
+    // the same, by set_topic_visibility(). The homepage lists a comments topic when it has a reply
     private function setTopicVisibility(int $visibility) : void
     {
         static::getEntityManager()->getConnection()->update($this->getForumTable('topics'), [
-            'topic_visibility'  => $visibility,
-            'topic_delete_time' => now()->getTimestamp(),
-            'topic_delete_user' => User::ID_DEFAULT_ADMIN
+            'topic_visibility'      => $visibility,
+            'topic_delete_time'     => now()->getTimestamp(),
+            'topic_delete_user'     => User::ID_DEFAULT_ADMIN,
+            'topic_posts_approved'  => 2
         ], ['topic_id' => $this->topic->getId()]);
     }
 
 
-    private function getForumTable(string $name) : string { return $_ENV['APP_FORUM_DB_NAME'] . ".phpbb_$name"; }
+    private function fetchReplyColumn(string $column) : mixed
+    {
+        return
+            static::getEntityManager()->getConnection()
+                ->fetchOne("SELECT $column FROM " . $this->getForumTable('posts') . " WHERE post_id = ?", [$this->replyId]);
+    }
 
-    private function getReplyDate() : DateTimeImmutable { return new DateTimeImmutable(self::REPLY_DAY . ' 12:00:00'); }
+
+    private function getForumTable(string $name) : string { return $_ENV['APP_FORUM_DB_NAME'] . ".phpbb_$name"; }
     //</editor-fold>
 
 
-    //<editor-fold defaultstate="collapsed" desc="*** 🔎 what the site sees ***">
-    // as Issue::createFromForumPostId() looks for it
-    private function findReply() : ?PostEntity
+    //<editor-fold defaultstate="collapsed" desc="*** 🔎 what the site answers ***">
+    // the tester, who has just read the guide, as the green bug wants
+    private function clickTheGreenBug() : Response
     {
-        return static::getEntityManager()->getRepository(PostEntity::class)->getOneById($this->replyId) ?: null;
+        $this->loginBrowserAs(User::ID_TESTER);
+
+        $connection = static::getEntityManager()->getConnection();
+        $connection->delete('visit', ['user_id' => User::ID_TESTER, 'article_id' => Article::ID_ISSUE_REPORT]);
+        $connection->executeStatement(
+            "INSERT INTO visit (article_id, user_id, ip_address, created_at, updated_at) VALUES (?, ?, '127.0.0.1', NOW(), NOW())",
+            [Article::ID_ISSUE_REPORT, User::ID_TESTER]
+        );
+
+        static::$client->request(Request::METHOD_POST, '/forum-integration/ajax/new-issue', ['postId' => $this->replyId]);
+        return static::$client->getResponse();
     }
 
 
-    private function findTopic() : ?TopicEntity
+    /** the statistics read on the day after the reply's */
+    private function fetchStatsOfTheReplyWeek() : array
     {
-        return static::getEntityManager()->getRepository(TopicEntity::class)->getOneById( $this->topic->getId() ) ?: null;
+        if( !static::getService(GoogleAnalytics::class)->isConfigured() ) {
+            $this->markTestSkipped('GoogleAnalytics not configured for the test environment.');
+        }
+
+        // a kernel of its own, whose Google answers that nobody visited the site
+        $this->loginBrowserAs(User::ID_TESTER);
+        static::getContainer()->set(HttpClientInterface::class, new MockHttpClient(
+            fn(string $method, string $url) => new MockResponse(
+                $url === GoogleAnalytics::OAUTH_TOKEN_URL ? '{"access_token": "the-access-token"}' : '{"rows": []}'
+            )
+        ));
+
+        static::mockTime( new DateTimeImmutable(self::REPLY_DAY . ' 09:00:00 +1 day') );
+        static::$client->request(Request::METHOD_GET, '/ajax/statistiche?days=7');
+        static::mockTime(false);
+
+        $this->assertResponseIsSuccessful();
+        $arrStats = json_decode((string)static::$client->getResponse()->getContent(), true, 512, JSON_THROW_ON_ERROR);
+
+        return [
+            'postsOfTheDay' => array_column($arrStats['forumPosts'], 'current', 'date')[self::REPLY_DAY],
+            'topPosters'    => array_column($arrStats['topPosters'], 'userId')
+        ];
     }
 
 
-    private function countPostsOfTheDay() : array
+    private function findOnTheHomepage() : Crawler
     {
-        $day = $this->getReplyDate()->setTime(0, 0);
-        return static::getEntityManager()->getRepository(PostEntity::class)->getPostsByDay($day, $day);
+        return $this->fetchDomNode( $this->generateUrl(), 'a[href*="viewtopic.php?t=' . $this->topic->getId() . '"]' );
     }
 
 
-    private function findPostersOfTheDay() : array
+    private function requestTheSite(string $path) : ResponseInterface
     {
-        $day = $this->getReplyDate()->setTime(0, 0);
-        return array_column( static::getEntityManager()->getRepository(PostEntity::class)->getTopPosters($day, $day), 'userId' );
-    }
-
-
-    private function fetchComments() : array
-    {
-        $response =
+        return
             HttpClient::create(['verify_peer' => false, 'verify_host' => false, 'timeout' => 10])
-                ->request('GET', $this->generateUrl() . 'ajax/commenti/' . $this->topic->getId());
-
-        return ['status' => $response->getStatusCode(), 'body' => $response->getContent(false)];
+                ->request('GET', $this->generateUrl() . $path);
     }
     //</editor-fold>
 }

@@ -25,7 +25,7 @@ use Symfony\Component\DomCrawler\Crawler;
  * each badge once, whether the article or its tags carry it; every author and tag of the article that the newsletter
  * and the Christmas generator find again and update.
  *
- * The fixtures live in a transaction rolled back after each test, so no other process ever sees them: CommandsTest's
+ * The fixtures live in a transaction rolled back after each test, so no other process ever sees them: NewsletterSendTest's
  * newsletter run would otherwise take the newsletter fixture for the week's article on the web
  */
 class ArticleLoadingTest extends BaseT

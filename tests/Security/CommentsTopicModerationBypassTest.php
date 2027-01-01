@@ -2,6 +2,7 @@
 namespace App\Tests\Security;
 
 use App\Entity\PhpBB\User as UserEntity;
+use App\Enum\ArticleFormat;
 use App\Enum\PublishingStatus;
 use App\Service\Cms\ArticleEditor;
 use App\Service\PhpBB\Topic;
@@ -18,7 +19,7 @@ use function Symfony\Component\Clock\now;
  * trusted (staff, or 2+ articles already published in the last 6 months); all the others when an editor
  * publishes them.
  *
- * The articles are never saved: the decision reads only their status and authors. The topics the test opens
+ * The articles under test are never saved: the decision reads only their status and authors. The topics the test opens
  * are deleted in tearDown(). The authors are picked by the SQL below, which restates the rule on its own.
  */
 class CommentsTopicModerationBypassTest extends BaseT
@@ -99,12 +100,21 @@ class CommentsTopicModerationBypassTest extends BaseT
 
     public function testOneArticleLessIsNotEnough() : void
     {
-        $userId =
-            $this->findAuthor(
-                false, User::TRUSTED_AUTHOR_MIN_ARTICLES - 1, User::TRUSTED_AUTHOR_MIN_ARTICLES - 1
-            );
+        // the forum's copy may have nobody one article short of trust: the articles are made here, for a user who has
+        // published nothing lately, in a transaction that tearDown() rolls back
+        $userId = $this->findAuthor(false, 0, 0);
+        static::getEntityManager()->getConnection()->beginTransaction();
 
+        for($i = 1; $i < User::TRUSTED_AUTHOR_MIN_ARTICLES; $i++) {
+            $this->insertArticlePublishedYesterday($userId);
+        }
+
+        $this->assertSame( User::TRUSTED_AUTHOR_MIN_ARTICLES - 1, (int)$this->getAuthorStanding($userId)['recent'] );
         $this->assertFalse( $this->loadUser($userId)->isTrustedAuthor(), "Author $userId must not be trusted" );
+
+        // the missing one, and the same author is trusted
+        $this->insertArticlePublishedYesterday($userId);
+        $this->assertTrue( $this->loadUser($userId)->isTrustedAuthor(), "Author $userId must be trusted" );
     }
 
 
@@ -131,6 +141,11 @@ class CommentsTopicModerationBypassTest extends BaseT
     #[\Override]
     protected function tearDown() : void
     {
+        $connection = static::getEntityManager()->getConnection();
+        while( $connection->isTransactionActive() ) {
+            $connection->rollBack();
+        }
+
         foreach($this->arrTopics as $topic) {
             $topic->delete();
         }
@@ -159,6 +174,23 @@ class CommentsTopicModerationBypassTest extends BaseT
         }
 
         return $article;
+    }
+
+
+    // in SQL: a save through the services would send it to the search index too, which no rollback empties
+    private function insertArticlePublishedYesterday(int $userId) : void
+    {
+        $connection = static::getEntityManager()->getConnection();
+
+        $connection->executeStatement("
+            INSERT INTO article (title, format, publishing_status, published_at, created_at, updated_at)
+            VALUES (?, ?, ?, NOW() - INTERVAL 1 DAY, NOW(), NOW())
+        ", [uniqid(self::FIXTURE_TITLE_PREFIX, true), ArticleFormat::ARTICLE->value, PublishingStatus::PUBLISHED->value]);
+
+        $connection->executeStatement(
+            "INSERT INTO article_author (article_id, user_id, created_at, updated_at) VALUES (?, ?, NOW(), NOW())",
+            [$connection->lastInsertId(), $userId]
+        );
     }
 
 
