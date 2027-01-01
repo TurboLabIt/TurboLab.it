@@ -73,9 +73,14 @@ know: what the upgrade moved and what its release notes deprecate, files that ar
 them (`others`). To run a lane again, rename its old report first. What `verify` finds you fix, or you undo what caused
 it. About fifteen agents, plus two readers at each gate: the report says what it took.
 
-**The whole suite runs twice at most**, once in `code-project` and once at the end (`scripts/test-runner.sh`), on a `yarn
-build`: `ShareOnSocial`'s test posts for real on the test channels. Before the last one, the doctor: under somebody else's
-heavy job tests fail at random, and a failed run can't be repeated. Wait for that job, never stop it.
+**One test posts for real** on the test channels: `ShareOnSocialTest::testShareOnSocialCommand`. It runs twice at most, once in
+`code-project` and once at the end. All the others run as often as needed, on a `yarn build`: with the first line, in less
+than two minutes even beside somebody else's heavy job (never stop that job; `-p` keeps the memory for it).
+
+```bash
+SYMFONY_DEPRECATIONS_HELPER=disabled XDEBUG_MODE=off php vendor/bin/paratest --bootstrap tests/bootstrap.php -p 5 --exclude-filter testShareOnSocialCommand
+php bin/phpunit --filter testShareOnSocialCommand tests/ZZ_Commands/ShareOnSocialTest.php
+```
 
 ## The upgrade
 
