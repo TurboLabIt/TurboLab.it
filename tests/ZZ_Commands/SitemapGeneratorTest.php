@@ -4,7 +4,9 @@ namespace App\Tests\ZZ_Commands;
 use App\Command\SitemapGeneratorCommand;
 use App\Enum\ArticleFormat;
 use App\Enum\PublishingStatus;
+use App\Service\Cms\Article;
 use App\Service\Cms\Tag;
+use App\Service\Newsletter;
 use App\Service\User;
 use App\Tests\BaseT;
 use DateTimeImmutable;
@@ -117,6 +119,22 @@ class SitemapGeneratorTest extends BaseT
     }
 
 
+    /** SeoNewsTest reads the noindex of a newsletter's page, and that the guide with the same tag doesn't have it */
+    public function testTheSitemapListsTheArticlesButNotTheNewsletters() : void
+    {
+        $arrNewsletterIds =
+            static::getEntityManager()->getConnection()
+                ->fetchFirstColumn('SELECT id FROM article WHERE title LIKE ?', [Newsletter::TITLE . '%']);
+        $this->assertNotEmpty($arrNewsletterIds, 'No newsletter on the site in this database');
+
+        $arrArticleIds = $this->getArticleIdsFromSitemap( $this->runSitemapGeneratorDry() );
+
+        $this->assertContains(Article::ID_QUALITY_TEST, $arrArticleIds);
+        $this->assertContains(Article::ID_NEWSLETTER, $arrArticleIds, "The guide to the newsletter isn't a newsletter");
+        $this->assertSame([], array_values( array_intersect($arrNewsletterIds, $arrArticleIds) ), "The sitemap must not list a newsletter");
+    }
+
+
     #[\Override]
     protected function tearDown() : void
     {
@@ -205,7 +223,13 @@ class SitemapGeneratorTest extends BaseT
     }
 
 
-    private function getTagIdsFromSitemap(string $dir) : array
+    // one segment ending with the ID: in an article's address it's followed by the article's own
+    private function getTagIdsFromSitemap(string $dir) : array { return $this->getIdsFromSitemap($dir, '#^/[^/]+-(\d+)$#'); }
+
+    private function getArticleIdsFromSitemap(string $dir) : array { return $this->getIdsFromSitemap($dir, '#^/[^/]+-\d+/[^/]+-(\d+)$#'); }
+
+
+    private function getIdsFromSitemap(string $dir, string $pathPattern) : array
     {
         $arrIds = [];
         foreach( glob($dir . 'site_*.xml.gz') ?: [] as $filePath ) {
@@ -215,8 +239,7 @@ class SitemapGeneratorTest extends BaseT
 
             foreach($doc->getElementsByTagName('loc') as $loc) {
 
-                // one segment ending with the ID: in an article's address it's followed by the article's own
-                if( preg_match('#^/[^/]+-(\d+)$#', (string)parse_url($loc->textContent, PHP_URL_PATH), $arrMatches) === 1 ) {
+                if( preg_match($pathPattern, (string)parse_url($loc->textContent, PHP_URL_PATH), $arrMatches) === 1 ) {
                     $arrIds[] = (int)$arrMatches[1];
                 }
             }

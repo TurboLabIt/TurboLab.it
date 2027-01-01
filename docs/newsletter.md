@@ -20,6 +20,17 @@ La guida per utenti finali è disponibile qui: [Ricevere "TurboLab.it" via email
 L'archivio completo di tutti gli invii è il [tag "newsletter turbolab.it"](https://turbolab.it/newsletter-turbolab.it-1349).
 
 
+## La copia web: fuori dai motori di ricerca - noindex,follow
+
+L'articolo che ripete sul sito ogni newsletter è fatto di titoli e primi paragrafi di altre nostre pagine: nei motori di ricerca sarebbe un doppione, e non lo cerca quasi nessuno. Per questo:
+
+- la sua pagina è `noindex,follow` ([Article::getMetaRobots()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Article.php)): resta online per i lettori, e i crawler possono seguirne i link
+- non è nella [Sitemap](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/sitemaps.md), né in quella di Google News
+- [ShareOnSocialCommand](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ShareOnSocialCommand.php) la condivide sui social, ma non la segnala a IndexNow
+
+⚠️ A riconoscerla è `isNewsletter()`, dal titolo (`Newsletter::TITLE`), non dal tag "newsletter turbolab.it": quello ce l'ha anche la guida all'iscrizione, che nei motori di ricerca deve restare. Cambiare `Newsletter::TITLE` riporterebbe nei motori di ricerca tutte le newsletter già uscite.
+
+
 ## Priorità
 
 Le priorità principali nella gestione della newsletter sono:

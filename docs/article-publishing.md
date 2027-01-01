@@ -24,7 +24,7 @@ Il codice di risposta HTTP e il "meta robots" variano a seconda dello stato di p
 |---|---|---|---|---|
 | **Bozza** (`DRAFT`, 0) | L'autore ci sta lavorando. Un articolo nuovo, da `/scrivi`, parte da qui | No: la pagina mostra titolo, autori e l'avviso `Articolo in lavorazione (bozza)`, senza il testo. Il titolo compare in [/viste/bozze](https://turbolab.it/viste/bozze) (`noindex,nofollow`) | 503, con `Retry-After: 86400` (un giorno) | `noindex,nofollow` |
 | **In revisione** (`READY_FOR_REVIEW`, 3) | L'autore l'ha segnato come `Pronto e finito` dal menu e aspetta che un amministratore lo pubblichi. Una news segnata come finita da un membro del team/staff, invece, passa subito a `Pubblicato`, con la data in coda alle altre news | Sì, a chi ha il link, testo compreso, con l'avviso `Articolo non ancora pubblicato`. Non compare in homepage né nelle pagine dei tag: lo elencano [/viste/finiti](https://turbolab.it/viste/finiti) e il feed [/feed/nuovi-finiti](https://turbolab.it/feed/nuovi-finiti) | 200 | `noindex,nofollow` |
-| **Pubblicato** (`PUBLISHED`, 5) | Approvato e online. La data di uscita è determinata da [ArticlePlanner](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ArticlePlanner.php), o da un amministratore a mano (vedi sotto) | Sì, subito, anche con la data nel futuro | 200 | `index,follow,max-image-preview:large` |
+| **Pubblicato** (`PUBLISHED`, 5) | Approvato e online. La data di uscita è determinata da [ArticlePlanner](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/ArticlePlanner.php), o da un amministratore a mano (vedi sotto) | Sì, subito, anche con la data nel futuro | 200 | `index,follow,max-image-preview:large` (`noindex,follow` per le [copie web della newsletter](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/newsletter.md#la-copia-web-fuori-dai-motori-di-ricerca---noindexfollow)) |
 | **Bloccato/rimosso** (`KO`, 7) | Tolto dal sito da un amministratore | No: titolo e indirizzo diventano `Articolo non disponibile`, senza il testo | 410, dopo un 301 dal vecchio indirizzo a `/pc-642/articolo-non-disponibile-{id}` | `noindex,nofollow` |
 
 
@@ -70,7 +70,7 @@ default: `publishedAt <= CURRENT_TIMESTAMP()`). Le eccezioni passano `false` esp
 | `datePublished` nei dati strutturati (JSON-LD) e `article:published_time` | assenti: il JSON-LD c'è da subito, senza la data ([Article::getStructuredData()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/Cms/Article.php), con `isUpcoming()`), e `dateModified` è l'ultima modifica; [templates/article/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/index.html.twig) stampa `article:published_time` solo dalla data |
 | Pagina dell'autore | presente (`findByAuthor()`), con la data dell'ultima modifica al posto di quella futura |
 | [Calendario](https://turbolab.it/calendario) | presente, con la sua data, per chiunque (`getByPublishedDateInterval()`) |
-| Sitemap notturna | presente (`findAllPublished()`), con `lastmod` uguale all'ultima modifica, mai una data futura |
+| Sitemap notturna | presente (`loadForSitemap()`), con `lastmod` uguale all'ultima modifica, mai una data futura |
 
 
 ## Quale data riceve: ArticlePlanner

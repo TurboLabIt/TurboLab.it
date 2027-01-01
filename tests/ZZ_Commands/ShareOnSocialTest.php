@@ -5,6 +5,7 @@ use App\Command\ShareOnSocialCommand;
 use App\Enum\ArticleFormat;
 use App\Enum\PublishingStatus;
 use App\Service\IndexNow;
+use App\Service\Newsletter;
 use App\Service\YouTubeChannelApi;
 use App\Service\YouTubeOAuth;
 use App\Tests\BaseT;
@@ -757,6 +758,24 @@ class ShareOnSocialTest extends BaseT
     }
 
 
+    /** its page says noindex (SeoNewsTest) */
+    public function testANewsletterGoesToTheSocialNetworksAndNotToIndexNow() : void
+    {
+        $newsletter = $this->publishArticle('2041-06-12 12:05', Newsletter::TITLE);
+        $article    = $this->publishArticle('2041-06-12 12:10');
+
+        $this->play([
+            ['2041-06-12 12:00', 'run'],
+            ['2041-06-12 12:15', 'run'],
+        ]);
+
+        $this->assertSame(['2041-06-12 12:15'], $this->sharedAt($newsletter));
+        $this->assertCount(1, $this->indexNowRequests);
+        $this->assertCount(1, $this->getIndexNowUrls(0), "The article, and not the newsletter");
+        $this->assertStringContainsString($article, $this->getIndexNowUrls(0)[0]);
+    }
+
+
     public function testIndexNowFollowsTheOptionsAndProductionOnly() : void
     {
         $article = $this->publishArticle('2041-06-12 12:05');
@@ -875,7 +894,7 @@ class ShareOnSocialTest extends BaseT
      * row in the transaction tearDown() rolls back, so no other connection ever sees it. Written straight to the table:
      * an ArticleEditor would also index it in Meilisearch, which the rollback doesn't reach
      */
-    private function publishArticle(string $publishedAt) : string
+    private function publishArticle(string $publishedAt, string $title = 'ShareOnSocialTest') : string
     {
         $connection = static::getEntityManager()->getConnection();
 
@@ -887,7 +906,7 @@ class ShareOnSocialTest extends BaseT
         $time   = new DateTimeImmutable($publishedAt)->format('Y-m-d H:i:s');
 
         $connection->insert('article', [
-            'title'             => "ShareOnSocialTest $marker",
+            'title'             => "$title $marker",
             'format'            => ArticleFormat::NEWS->value,
             'publishing_status' => PublishingStatus::PUBLISHED->value,
             'published_at'      => $time,

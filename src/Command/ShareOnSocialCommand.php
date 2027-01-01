@@ -157,7 +157,11 @@ class ShareOnSocialCommand extends AbstractBaseCommand
 
             // recorded before sharing, as the videos: a run that dies halfway must not share it again on the next one
             $this->recordArticleShared($article);
-            $arrIndexNowUrls[] = $article->getUrl();
+
+            // a newsletter's page says noindex: nothing to tell the search engines
+            if( !$article->isNewsletter() ) {
+                $arrIndexNowUrls[] = $article->getUrl();
+            }
 
             $this->shareOnAll([
                 "title"     => $article->getTitle(),
@@ -663,7 +667,8 @@ class ShareOnSocialCommand extends AbstractBaseCommand
      * The articles of the run go to IndexNow (App\Service\IndexNow) in one request, after the social networks: the
      * search engines that take part, Bing first (DuckDuckGo, Yahoo, Ecosia, Copilot's and ChatGPT's searches use its
      * index), hear of them at once instead of when their crawler comes back. Production only: elsewhere they're the
-     * addresses of a site the engines can't reach, with a key they can't read. Not the videos: YouTube's addresses
+     * addresses of a site the engines can't reach, with a key they can't read. Not the videos (YouTube's addresses), nor
+     * the newsletters (noindex)
      */
     protected function submitToIndexNow(array $arrUrls, array $arrServiceFilter) : static
     {

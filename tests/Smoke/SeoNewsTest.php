@@ -1,8 +1,10 @@
 <?php
 namespace App\Tests\Smoke;
 
+use App\Enum\PublishingStatus;
 use App\Service\Cms\Article;
 use App\Service\Cms\Tag;
+use App\Service\Newsletter;
 use App\Tests\BaseT;
 use DateTimeImmutable;
 use DOMDocument;
@@ -57,6 +59,32 @@ class SeoNewsTest extends BaseT
         $this->assertNotEmpty($arrData['image'][0]);
         $this->assertNotEmpty($arrData['author'][0]['name']);
         $this->assertSame('TurboLab.it', $arrData['publisher']['name']);
+    }
+
+
+    /** the newsletters are copies of other pages: out of the search engines, unlike the guide that carries the same tag */
+    public function testANewsletterIsNoindexAndTheGuideToItIsNot() : void
+    {
+        $arrNewsletterIds =
+            static::getEntityManager()->getConnection()->fetchFirstColumn(
+                'SELECT id FROM article WHERE title LIKE ? AND publishing_status = ? AND published_at < ? ORDER BY id DESC LIMIT 1',
+                [Newsletter::TITLE . '%', PublishingStatus::PUBLISHED->value, now('-7 days')->format('Y-m-d H:i:s')]
+            );
+        $this->assertNotEmpty($arrNewsletterIds, 'No newsletter on the site in this database');
+
+        $arrExpectedRobots = [
+            (int)$arrNewsletterIds[0]   => 'noindex,follow',
+            Article::ID_NEWSLETTER      => 'index,follow,max-image-preview:large'
+        ];
+
+        foreach($arrExpectedRobots as $articleId => $expectedRobots) {
+
+            $article = static::getArticle($articleId);
+            $this->assertArrayHasKey(Tag::ID_NEWSLETTER_TLI, $article->getTags(), "Article $articleId");
+
+            $page = $this->fetchDomNode( $article->getUrl() );
+            $this->assertSame($expectedRobots, $page->filter('meta[name="robots"]')->attr('content'), $article->getUrl());
+        }
     }
 
 

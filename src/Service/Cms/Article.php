@@ -345,7 +345,8 @@ class Article extends BaseCmsService
 
     public function isSponsored() : bool { return array_key_exists(Tag::ID_SPONSOR, $this->getTags()); }
 
-    public function isNewsletter() : bool { return array_key_exists(Tag::ID_NEWSLETTER_TLI, $this->getTags()); }
+    // by its title, not by the newsletter's tag: the guide to subscribing (ID_NEWSLETTER) carries that one too
+    public function isNewsletter() : bool { return $this->entity->isNewsletter(); }
     //</editor-fold>
 
     //<editor-fold defaultstate="collapsed" desc="*** 📂 Files ***">
@@ -678,7 +679,12 @@ class Article extends BaseCmsService
 
     public function getMetaRobots() : string
     {
-        return $this->isPublished() ? 'index,follow,max-image-preview:large' : 'noindex,nofollow';
+        if( !$this->isPublished() ) {
+            return 'noindex,nofollow';
+        }
+
+        // the week's titles and first paragraphs, all from pages of their own: nothing to find in it
+        return $this->isNewsletter() ? 'noindex,follow' : 'index,follow,max-image-preview:large';
     }
 
 

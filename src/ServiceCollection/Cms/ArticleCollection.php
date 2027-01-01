@@ -29,9 +29,14 @@ class ArticleCollection extends BaseArticleCollection
     }
 
 
-    public function loadAllPublished() : static
+    /** every published article but the newsletters: their pages say noindex (Article::getMetaRobots()) */
+    public function loadForSitemap() : static
     {
-        $arrArticles = $this->getRepository()->findAllPublished();
+        $arrArticles =
+            array_filter(
+                $this->getRepository()->findAllPublished(), fn(ArticleEntity $article) => !$article->isNewsletter()
+            );
+
         return $this->setEntities($arrArticles);
     }
 

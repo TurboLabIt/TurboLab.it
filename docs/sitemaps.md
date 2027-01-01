@@ -49,6 +49,11 @@ Dei tag, la Sitemap elenca solo quelli la cui pagina può comparire nei motori d
 Un tag nuovo entra quindi nella Sitemap alla prima [generazione](#comando-di-generazione) dopo l'uscita del suo primo articolo. Anti-regressione: [SitemapGeneratorTest](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/ZZ_Commands/SitemapGeneratorTest.php).
 
 
+## Gli articoli, tranne le newsletter
+
+Degli articoli, la Sitemap elenca tutti quelli pubblicati, tranne le copie web della newsletter: la loro pagina è `noindex` ([ArticleCollection::loadForSitemap()](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/ServiceCollection/Cms/ArticleCollection.php)). Il perché, e come si riconoscono, è in [Gestione newsletter](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/newsletter.md#la-copia-web-fuori-dai-motori-di-ricerca---noindexfollow).
+
+
 ## Topic del forum: solo l'indirizzo della pagina
 
 I link del sito ai topic del forum finiscono con un frammento (`#p104454`), che apre la pagina sul primo messaggio. Nella Sitemap non c'è ([ForumUrlGenerator::generateTopicCanonicalUrl](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Service/PhpBB/ForumUrlGenerator.php)): una Sitemap elenca pagine, e per i motori di ricerca la pagina è quella senza frammento, la stessa del `canonical` di phpBB.

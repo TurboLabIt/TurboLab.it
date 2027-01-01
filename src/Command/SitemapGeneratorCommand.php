@@ -228,7 +228,7 @@ class SitemapGeneratorCommand extends AbstractBaseCommand
     protected function addArticles() : static
     {
         $this->fxTitle("Adding Articles...");
-        $this->articleCollection->loadAllPublished();
+        $this->articleCollection->loadForSitemap();
         $countArticles =  $this->articleCollection->count();
         $this->fxOK( number_format($countArticles, 0, ',', '.') . " article(s) loaded");
 
