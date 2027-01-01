@@ -27,13 +27,15 @@ const SITE_HOST = /^(?:[a-z0-9-]+\.)*turbolab\.it$/;
 const CONSENT_DIALOG = ['*clickiocmp.com*', '*fundingchoicesmessages.google.com*'];
 // the ads, Clickio's on the site and AdSense's on the forum: never loaded here, each one would count as a fake view
 const ADS = ['*clickiocdn.com*', '*googlesyndication.com*'];
+// what Analytics sends home: dev0's pages carry production's own tag. The tag itself loads, as it does for a reader
+const ANALYTICS_HITS = ['*/g/collect*', '*/ads/ga-audiences*'];
 const sleep = ms => new Promise(done => setTimeout(done, ms));
 // a signal ends Node without its exit handlers: turned into an exit, the browser and its profile are still removed
 for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.once(signal, () => process.exit(1));
 
-/** What a browser of ours never asks for: the ads always, the consent dialogs unless they are to be seen. */
+/** What a browser of ours never asks for: ads and Analytics' hits always, the consent dialogs unless they are to be seen. */
 export function blockedUrls({ keepConsentDialog = false } = {}) {
-  return keepConsentDialog ? ADS : [...ADS, ...CONSENT_DIALOG];
+  return [...ADS, ...ANALYTICS_HITS, ...(keepConsentDialog ? [] : CONSENT_DIALOG)];
 }
 
 /** The Chrome for Testing binary: CHROME_PATH, or the newest one under ~/.cache/chrome-for-testing. */

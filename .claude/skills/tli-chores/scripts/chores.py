@@ -435,7 +435,9 @@ def command_review(args) -> None:
     if not message.strip():
         fail(f"{shown(args.message)} is missing or empty: the message is published too", 2)
 
-    number = len(glob.glob(os.path.join(run, 'review', '*.diff'))) + 1
+    # after the highest, not how many: with one deleted, a count would write over another
+    frozen = [os.path.basename(path) for path in glob.glob(os.path.join(run, 'review', '*.diff'))]
+    number = max((int(name.split('-')[0]) for name in frozen), default=0) + 1
     target = os.path.join(run, 'review', f'{number:02d}-{os.path.basename(repo)}.diff')
     with open(target, 'w', encoding='utf-8', errors='surrogateescape', newline='') as f:
         f.write(diff)

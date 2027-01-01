@@ -101,6 +101,7 @@ Each of these broke a hand-written driver at least once. They are in the library
 - **The ads never load**, on the site or on the forum: in a headless browser each one would count as a fake view
   (`docs/ads.md`). So a page that expects them shows, 7 seconds after the load, the bar for readers with an ad
   blocker.
+- **Nothing reaches Analytics**: dev0's pages carry production's own tag. It loads, but what it sends is blocked.
 - **Hover**: headless Chrome reports a pointer that can't hover, so `:hover` rules and hover media queries never
   apply. The mouse is declared at launch (and a coarse, hover-less pointer with `touch`).
 - **Smooth scrolling**: the site scrolls with an animation, so measuring and then clicking misses. `rect`,

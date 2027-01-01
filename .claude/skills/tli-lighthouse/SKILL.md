@@ -32,7 +32,8 @@ node $L <url> --runs 7 --desktop --block-consent --json <file> --keep <folder>
 - `--keep DIR`: Lighthouse's full report of every run.
 
 **The ads never load**, with any option: in a headless browser each one would count as a fake view (`docs/ads.md`).
-What they cost, and what they move when they arrive, shows only in the field data (below).
+What they cost, and what they move when they arrive, shows only in the field data (below). Analytics' tag does load, and
+weighs as it does for a reader, but what it sends is blocked.
 
 For each address it prints every run, then the median with the lowest and the highest value of each metric, and
 `ttfb`: how long the server took to answer in that run.

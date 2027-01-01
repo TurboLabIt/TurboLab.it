@@ -68,13 +68,14 @@ Workflow({ scriptPath: '/var/www/turbolab.it/.claude/skills/tli-chores/workflow.
 
 A round starts when the one before is in, you have read its reports and diffs, and `chores.py review` has frozen what it
 changed: from then on the next lanes may edit the same files. Lanes that share no file needn't wait (`only`): those on the
-other repositories start with round 1, the tests' while `code-frontend` still works. `context` is what the lanes can't know: what the upgrade moved
-and what its release notes deprecate, files that aren't theirs, what earlier reports left for them (`others`). To run a lane
-again, rename its old report first. What `verify` finds you fix, or you undo what caused it. About fifteen agents, plus two
-readers at each gate: the report says what it took.
+other repositories start with round 1, the tests' while `code-frontend` still works. `context` is what the lanes can't
+know: what the upgrade moved and what its release notes deprecate, files that aren't theirs, what earlier reports left for
+them (`others`). To run a lane again, rename its old report first. What `verify` finds you fix, or you undo what caused
+it. About fifteen agents, plus two readers at each gate: the report says what it took.
 
-**The whole suite runs twice at most**, once in `code-project` and once at the end (`scripts/test-runner.sh`): `ShareOnSocial`'s test posts for real on
-the test channels.
+**The whole suite runs twice at most**, once in `code-project` and once at the end (`scripts/test-runner.sh`), on a `yarn
+build`: `ShareOnSocial`'s test posts for real on the test channels. Before the last one, the doctor: under somebody else's
+heavy job tests fail at random, and a failed run can't be repeated. Wait for that job, never stop it.
 
 ## The upgrade
 
@@ -98,8 +99,8 @@ says so, with the day it ends (`deps.py resolve-check` tells).
 The repositories are public, a push can't be undone, and this run moves private notes towards public files: this is where it
 can do real damage. A bare lock bump has its own check, `deps.py status`.
 
-1. Write the commit message: what the thing does now and how it was tested, nothing else. Then `chores.py review [--repo <dir>] --message <file> <path>…` with the paths of that commit,
-   one subject at a time. It freezes the diff and the message in the run's folder, and compares them with this box's secrets
+1. Write the commit message, in `tli-commit`'s style. Then `chores.py review [--repo <dir>] --message <file> <path>…` with
+   the paths of that commit, one subject at a time. It freezes the diff and the message in the run's folder, and compares them with this box's secrets
    and private notes. A `SECRET` never goes in. A `READ` you judge one by one.
 2. `stage: 'private'` with `diffs: [<those files>]`: two readers who haven't written the text, one as an outsider, one knowing
    the private sources. One call takes the diffs of several commits.
@@ -119,8 +120,8 @@ rewriting history doesn't take it back.
   `tli-package-release` skill). The lock goes with the project code that needs it.
 - **The server tools** from their clones in the run's folder, with the helper's `--branch` (`chores.py tools` prints each
   branch). They reach production with the next deploy and run as root there: read every line of those diffs yourself, and name
-  each change in the report. What isn't proven stays out. After the push `git pull --ff-only` dev0's installed copies
-  (`/usr/local/turbolab.it/*`): the last run of the suite goes through them.
+  each change in the report. What isn't proven stays out. After the push, `sudo git -C <copy> pull --ff-only` on
+  each of dev0's installed copies (`/usr/local/turbolab.it/*`): the last run of the suite goes through them.
 - **The project**: one commit per subject, with the doc it makes stale.
 
 ## Closing

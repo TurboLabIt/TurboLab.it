@@ -249,7 +249,9 @@ docs/server-dev.md, "Test automatici", is binding: BaseT's typed helpers, how a 
 their own that disappear in tearDown(), no shared articles, never a title LIKE delete, the search index, real requests that
 skip themselves when the site is down. The suite runs in parallel on dev's own database. Every new test must be seen
 failing: plant the mistake it is there for, run it, put the code back at once, run it again. Then run it five times, and
-beside the other test files of its folder. A test that is slow or fails now and then is worse than none.
+beside the other test files of its folder, but never the same class in two processes at once: its tearDown() deletes by title
+prefix, the other run's rows too. A test that is slow or fails now and then is worse than none.
+Its comments and names say what its assertions check, and no more.
 
 A bug that a new test finds: fix it if the fix is small and sure (then say so in the report), otherwise report it and leave
 the test out. A security weakness never goes in a public file: report it, following the tli-security-finding skill.`

@@ -16,7 +16,7 @@ const FOCUS = args && args.focus
   : ''
 
 const PREAMBLE = `You are one lens of a traffic and SEO analysis of TurboLab.it: an Italian non-profit tech site (guides,
-articles and news in Italian, plus a phpBB forum under /forum/), where about 88% of the traffic comes from search
+articles and news in Italian, plus a phpBB forum under /forum/), where most of the traffic comes from search
 engines. Other lenses look at other angles at the same time, and afterwards two skeptics will try to refute what you
 report: report what the data shows, with its numbers, and say how sure you are.
 
