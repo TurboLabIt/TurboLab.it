@@ -42,6 +42,16 @@ Encore
         options.writeToFileEmit = !Encore.isProduction();
     })
 
+    // Since Encore 7 the CSS is minified, in production, only if a minimizer is chosen: cssnano, the one it used before.
+    // The browsers are the oldest ones that Bootstrap supports: with its own list, cssnano rewrites selectors with :is(),
+    // and a browser from before 2021 drops the whole rule
+    .configureCssMinimizerPlugin((options, MinimizerPlugin) => {
+        options.minify = MinimizerPlugin.cssnanoMinify;
+        options.minimizerOptions = {
+            browserslist: {query: ['Chrome >= 60', 'Firefox >= 60', 'iOS >= 12', 'Safari >= 12']},
+        };
+    })
+
     // minimal @babel/preset-env: no polyfills, target ES-module-capable browsers
     .configureBabelPresetEnv((config) => {
         config.useBuiltIns = false;

@@ -709,34 +709,6 @@ p {
           opacity: 0.5;
           filter: blur(25px);
           z-index: -2; }
-      .stellarnav.light a.dd-toggle .icon-plus::after
-      .header-area.header-style-2.header-style-3 .header-menubar .header-menu-style-2 .stellarnav > ul > li > a.active, .stellarnav.light a.dd-toggle .icon-plus::after
-      .header-area.header-style-2.header-style-3 .header-menubar .header-menu-style-2 .stellarnav > ul > li > a:hover {
-        background: #fff;
-        color: #F55; }
-      .stellarnav.light a.dd-toggle .icon-plus::after
-      .header-area.header-style-2.header-style-3 .header-menubar .header-menu-style-2 .stellarnav > ul > li > a::before {
-        height: 5px;
-        background: linear-gradient(#f55 0%, #ab50ef 100%); }
-      .stellarnav.light a.dd-toggle .icon-plus::after
-      .header-area.header-style-2.header-style-3 .header-menubar .header-menu-style-2 .stellarnav.light a.dd-toggle .icon-plus::before {
-        background: #000; }
-      .stellarnav.light a.dd-toggle .icon-plus::after
-      .header-area.header-style-2.header-style-3 .header-menubar .header-menu-style-2 .stellarnav.light a.dd-toggle .icon-plus::after {
-        background: #000; }
-      .stellarnav.light a.dd-toggle .icon-plus::after
-      .header-area.header-style-2.header-style-3 .header-menubar .header-menu-style-2 .stellarnav.light li a {
-        font-weight: 700; }
-      .stellarnav.light a.dd-toggle .icon-plus::after
-      .header-area.header-style-2.header-style-3 .header-menubar .header-menu-style-2 .stellarnav.desktop li.has-sub ul li a:hover {
-        background: #fff;
-        color: #F55; }
-      .stellarnav.light a.dd-toggle .icon-plus::after
-      .header-area.header-style-2.header-style-3 .header-menubar .header-menu-style-2 .stellarnav li li.has-sub > a::after {
-        position: absolute;
-        top: 50%;
-        right: 0;
-        transform: translateY(-50%); }
       .header-area.header-style-2.header-style-3 .header-menubar .header-menu-rightbar .header-search .input-box button {
         background: linear-gradient(#f55 0%, #ab50ef 100%);
         color: #fff;

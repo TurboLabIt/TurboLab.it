@@ -1885,6 +1885,20 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@colordx/core@npm:^7.6.1":
+  version: 7.6.1
+  resolution: "@colordx/core@npm:7.6.1"
+  checksum: 10c0/00657018df5192d875825bb41da0cbf131e73a749b11c5981ac38a4c2d56f73b907262c3250d6eaf25780cce6d8379281c9efd01da0b56aebab4d76d5a1e3942
+  languageName: node
+  linkType: hard
+
+"@csstools/css-tokenizer@npm:^4.0.3":
+  version: 4.0.3
+  resolution: "@csstools/css-tokenizer@npm:4.0.3"
+  checksum: 10c0/c9c6522aac182a306caae7974c602d7158e21594adc8521f6684f688e15021ff63c586c84ca465b97584ca4c88167f13a0733305a32f6ed5399d2c2fba04e9fc
+  languageName: node
+  linkType: hard
+
 "@discoveryjs/json-ext@npm:^1.1.0":
   version: 1.1.0
   resolution: "@discoveryjs/json-ext@npm:1.1.0"
@@ -2536,7 +2550,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"browserslist@npm:^4.24.0, browserslist@npm:^4.28.1":
+"browserslist@npm:^4.24.0, browserslist@npm:^4.28.1, browserslist@npm:^4.30.0":
   version: 4.30.0
   resolution: "browserslist@npm:4.30.0"
   dependencies:
@@ -2802,6 +2816,21 @@ __metadata:
   version: 6.2.2
   resolution: "css-what@npm:6.2.2"
   checksum: 10c0/91e24c26fb977b4ccef30d7007d2668c1c10ac0154cc3f42f7304410e9594fb772aea4f30c832d2993b132ca8d99338050866476210316345ec2e7d47b248a56
+  languageName: node
+  linkType: hard
+
+"cssnano@npm:^10.3.0":
+  version: 10.3.0
+  resolution: "cssnano@npm:10.3.0"
+  dependencies:
+    "@colordx/core": "npm:^7.6.1"
+    "@csstools/css-tokenizer": "npm:^4.0.3"
+    browserslist: "npm:^4.30.0"
+    caniuse-lite: "npm:^1.0.30001835"
+    postcss-calc: "npm:^11.3.2"
+  peerDependencies:
+    postcss: ^8.5.35
+  checksum: 10c0/315e15c849c2b9cf6a17a1195864e3f213be89f06beb27c5bc647cf756e2c5be3a84256cec6088fcdb5bc22f20f9547ca56be3e8471662233b16f1ec30db6d8c
   languageName: node
   linkType: hard
 
@@ -4151,6 +4180,17 @@ __metadata:
   languageName: node
   linkType: hard
 
+"postcss-calc@npm:^11.3.2":
+  version: 11.3.4
+  resolution: "postcss-calc@npm:11.3.4"
+  dependencies:
+    "@csstools/css-tokenizer": "npm:^4.0.3"
+  peerDependencies:
+    postcss: ^8.5.35
+  checksum: 10c0/6d5df97ab7adff631b5e06c4195c57e67dc2d02a9ea5f79a0569d93ff65fafb0fe384409182371d667c02ad04f3f7169cace338be3706b32bc31b185aa9d417a
+  languageName: node
+  linkType: hard
+
 "postcss-modules-extract-imports@npm:^3.1.0":
   version: 3.1.0
   resolution: "postcss-modules-extract-imports@npm:3.1.0"
@@ -4211,7 +4251,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss@npm:^8.2.14, postcss@npm:^8.4.40":
+"postcss@npm:^8.2.14, postcss@npm:^8.4.40, postcss@npm:^8.5.35":
   version: 8.5.35
   resolution: "postcss@npm:8.5.35"
   dependencies:
@@ -4454,12 +4494,14 @@ __metadata:
     bootstrap-icons: "npm:1.13.2"
     chart.js: "npm:>=4.6.4"
     ckeditor5: "npm:>=49.3.2"
+    cssnano: "npm:^10.3.0"
     file-loader: "npm:>=6.2.0"
     highlight.js: "npm:11.13.0"
     jquery-is-in-viewport: "npm:>=1.0.5"
     js-cookie: "npm:>=3.0.8"
     npm-check-updates: "npm:^23.1.1"
     odometer: "npm:>=0.4.8"
+    postcss: "npm:^8.5.35"
     raw-loader: "npm:>=4.0.2"
     simple-icons: "npm:16.42.0"
     slick-carousel: "npm:^2.0.0"

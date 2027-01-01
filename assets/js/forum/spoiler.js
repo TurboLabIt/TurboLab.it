@@ -15,32 +15,16 @@ const SpoilerButton = {
         hide: "Clicca per nascondere il contenuto"
     },
 
-    getCurrentState(element) {
-        return element.css("background-position");
-    },
-
     setState(element, state) {
         element.css("background-position", state);
     },
 
     onHoverEnter(element) {
-        const currentState = this.getCurrentState(element);
-
-        if (currentState === this.states.CLOSED) {
-            this.setState(element, this.states.CLOSED_HOVER);
-        } else if (currentState === this.states.OPENED) {
-            this.setState(element, this.states.OPENED_HOVER);
-        }
+        this.setState(element, element.hasClass("spoiler_opened") ? this.states.OPENED_HOVER : this.states.CLOSED_HOVER);
     },
 
     onHoverLeave(element) {
-        const currentState = this.getCurrentState(element);
-
-        if (currentState === this.states.CLOSED_HOVER) {
-            this.setState(element, this.states.CLOSED);
-        } else if (currentState === this.states.OPENED_HOVER) {
-            this.setState(element, this.states.OPENED);
-        }
+        this.setState(element, element.hasClass("spoiler_opened") ? this.states.OPENED : this.states.CLOSED);
     },
 
     onClick(element) {

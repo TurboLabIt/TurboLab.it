@@ -60,7 +60,7 @@
         <link rel="preload" href="{{ asset('build/fonts/fa-solid-900.woff2') }}" as="font" type="font/woff2" crossorigin>
 
 
-        {# Bootstrap is bundled (yarn) into app.css/app.js. Not inline: over 500 KB, in every page (docs/assets-frontend.md) #}
+        {# Bootstrap is bundled (yarn) into app.css/app.js. Not inline: almost 500 KB, in every page (docs/assets-frontend.md) #}
         <link rel="stylesheet" href="{{ asset('build/app.css') }}">
 
     {% endblock %}
@@ -109,7 +109,7 @@
                                         </a>
                                     </li>
                                     <li class="has-sub">
-                                        <a href="{{ path('app_home') }}forum">
+                                        <a href="{{ path('app_home') }}forum/">
                                             <i class="fa-solid fa-users"></i> Forum <i class="fa-solid fa-angle-down"></i>
                                         </a>
                                         <ul>

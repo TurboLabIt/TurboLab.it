@@ -45,9 +45,18 @@ In produzione webpack non scrive nulla se il build ha errori, ma Encore di defau
 Dopo un aggiornamento di Encore conviene ricontrollarlo: con un errore di sintassi in `assets/app.js`, `yarn build` deve uscire con 1 e lasciare `manifest.json` identico.
 
 
+### CSS minificato con cssnano, solo in produzione
+
+Da Encore 7 il CSS si minifica solo se si sceglie con che cosa: in [webpack.config.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/webpack.config.js) è cssnano, lo stesso che Encore usava prima. Senza, il build riesce e non avvisa, e `app.css` va online per esteso: 559 KB su 7.680 righe. Dopo un aggiornamento di Encore conviene ricontrollare: `wc -l public/build/app.*.css`, dopo un `yarn build`, deve contare poche righe.
+
+I browser scritti nella configurazione sono i più vecchi che Bootstrap supporta. ⚠️ Con il suo elenco predefinito cssnano accorpa i selettori con `:is()`, e un browser precedente al 2021 scarta l'intera regola.
+
+⚠️ cssnano riscrive anche i valori: `left top` diventa `0 0`, che il browser poi legge come `0px 0px`, non più `0% 0%`. Uno script non deve quindi confrontare uno stile letto dalla pagina con quello scritto nel foglio. Il pulsante degli spoiler ([spoiler.js](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/js/forum/spoiler.js)) lo faceva, e con il CSS minificato non reagiva più al passaggio del mouse.
+
+
 ### app.css: un file a parte, non nell'HTML
 
-`app.css` (Bootstrap, il tema, Font Awesome e i nostri stili: oltre 500 KB, un centinaio compressi) è collegato con un `<link>` in [templates/base.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/base.html.twig): il browser lo scarica una volta sola e lo tiene in cache per un anno (il nome contiene l'hash del contenuto). Il foglio di stile della singola pagina (`home.css`, `article.css`, ..., da 1 a 18 KB) resta inline subito dopo, con `inline_css()`: un altro file avrebbe ritardato il primo disegno di ogni visita, e l'ordine della cascata è lo stesso. Fanno eccezione le pagine di chi scrive: `article-edit.css` è un `<link>`, e `/scrivi` carica i suoi due file con un `preload`.
+`app.css` (Bootstrap, il tema, Font Awesome e i nostri stili: quasi 500 KB, meno di 80 compressi) è collegato con un `<link>` in [templates/base.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/base.html.twig): il browser lo scarica una volta sola e lo tiene in cache per un anno (il nome contiene l'hash del contenuto). Il foglio di stile della singola pagina (`home.css`, `article.css`, ..., da 1 a 14 KB) resta inline subito dopo, con `inline_css()`: un altro file avrebbe ritardato il primo disegno di ogni visita, e l'ordine della cascata è lo stesso. Fanno eccezione le pagine di chi scrive: `article-edit.css` è un `<link>`, e `/scrivi` carica i suoi due file con un `preload`.
 
 Da luglio a dicembre 2026 era inline anche `app.css`, per i Core Web Vitals: ogni articolo era un documento di circa 700 KB, 556 dei quali di CSS, che nessuna cache riusava. Bing segnala le pagine così pesanti ("HTML size is too long") e può non leggerne tutto il contenuto. ⚠️ Ciò che l'inline garantiva era il titolo nel primo fotogramma, e con lui l'LCP: con un file esterno il browser può disegnare la pagina prima di aver letto il titolo, e allora Lighthouse stima un LCP di 5 secondi invece di 1,5. Per questo negli articoli `<link rel="expect" href="#tli-article-title" blocking="render">` ([templates/article/index.html.twig](https://github.com/TurboLabIt/TurboLab.it/blob/main/templates/article/index.html.twig)) fa aspettare il primo disegno finché il browser non ha letto il titolo. Lo capisce Chrome, il browser su cui si misurano i Core Web Vitals; gli altri lo ignorano (📚 [MDN: rel="expect"](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Attributes/rel#expect)).
 
@@ -97,7 +106,7 @@ Diversi titoli contengono una parola più lunga della riga: un codice d'errore (
 
 Per questo [assets/styles/app.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/app.css) mette `overflow-wrap: break-word` su `body`: una parola si spezza solo quando da sola non sta nella riga, quindi il resto del testo non cambia. Non `anywhere`, che cambia anche la larghezza minima del contenuto: nelle tabelle spezza parole che ci starebbero (vedi sopra, `/scrivi`).
 
-`break-word` non basta a un elemento flex accanto a una miniatura: la sua larghezza minima resta quella della parola più lunga, e la riga esce lo stesso. Per questo `.gallery_item_content` (liste della homepage e del footer, in `app.css`) e il titolo dei video in homepage (`.tli-video-thumb > .flex-grow-1`, in [assets/styles/youtube-integration.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/youtube-integration.css)) hanno `min-width: 0`. Un nuovo layout flex con un titolo accanto a un'immagine ha bisogno della stessa regola.
+`break-word` non basta a un elemento flex accanto a una miniatura: la sua larghezza minima resta quella della parola più lunga, e la riga esce lo stesso. Per questo `.gallery_item_content` (liste della homepage e del footer, in `app.css`) e il titolo dei video in homepage (`.tli-video-thumb > .flex-grow-1`, in [assets/styles/youtube-integration.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/youtube-integration.css)) hanno `min-width: 0`, e così i commenti sotto agli articoli (`.post`, in [assets/styles/comments.css](https://github.com/TurboLabIt/TurboLab.it/blob/main/assets/styles/comments.css)): un solo indirizzo lungo in un commento allargava la pagina a 1511 px su un telefono, a più di 2800 su desktop, ma solo dopo il caricamento dei commenti, quindi scorrendo fino in fondo. Un nuovo layout flex con un titolo accanto a un'immagine ha bisogno della stessa regola.
 
 Resta un'eccezione, accettata per scelta: a 320 px la homepage e gli elenchi sono larghi 322, perché la barra dei numeri di pagina ha bisogno di 334 px. Da 334 px in su ogni pagina deve starci esattamente.
 
@@ -182,7 +191,7 @@ La cartella [public/assets/](https://github.com/TurboLabIt/TurboLab.it/tree/main
 
 ### main.js
 
-JS principale (custom) del tema Newspark.
+Ciò che resta del JS del tema Newspark: avvia il menu, con StellarNav.
 
 
 ### StellarNav

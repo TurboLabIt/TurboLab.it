@@ -18,12 +18,6 @@ body {
     }
 }
 
-.tli-readable-text {
-    font-size: 20px;
-    line-height: 1.5;
-    color: black;
-}
-
 .header-area .header-centerbar {
     padding-bottom: 0px;
 }
@@ -177,11 +171,6 @@ a.disabled-link {
 .tli-web-debug-toolbar-extension-item {
     font-size: 14px !important;
     padding: 4px !important;
-}
-
-#tli-nav-search {
-    padding: 15px;
-    width: 340px;
 }
 
 div.stellarnav.mobile.active ul {

@@ -41,7 +41,8 @@ class TabletWidthTest extends BaseT
             preg_match(self::TABLET . '\.tli-uniform-slider-image\s*\{([^}]*)\}/', $this->fetchStyles($url), $arrRule);
             $this->assertNotEmpty($arrRule, "Between 576 and 991 px the cards' pictures need a rule of their own on $url");
 
-            $declarations = preg_replace('/\s+/', '', $arrRule[1]);
+            // the production build writes 2/1 as 2
+            $declarations = preg_replace(['/\s+/', '/aspect-ratio:2(?=;|$)/'], ['', 'aspect-ratio:2/1'], $arrRule[1]);
             foreach(['height:auto!important', 'aspect-ratio:2/1', 'min-height:250px'] as $declaration) {
                 $this->assertStringContainsString($declaration, $declarations,
                     "A card as wide as a tablet would cut its picture's top and bottom on $url");

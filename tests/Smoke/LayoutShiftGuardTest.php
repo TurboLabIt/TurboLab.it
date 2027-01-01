@@ -82,7 +82,7 @@ class LayoutShiftGuardTest extends BaseT
 
         $hideUntilScript =
             '/@media\s*\(\s*max-width\s*:\s*991\.98px\s*\)\s*\{\s*' .
-            preg_quote('.stellarnav:not(.mobile):not(.desktop) > ul', '/') . '\s*\{\s*display\s*:\s*none\s*;?\s*\}/';
+            $this->getSelectorRegex('.stellarnav:not(.mobile):not(.desktop) > ul') . '\s*\{\s*display\s*:\s*none\s*;?\s*\}/';
 
         $this->assertMatchesRegularExpression($hideUntilScript, $css,
             "Below 992 px, where stellarnav's script (breakpoint 991 in main.js) turns the menu into its toggle, " .
@@ -100,7 +100,7 @@ class LayoutShiftGuardTest extends BaseT
     // the values every rule for exactly that selector gives the property, in source order, whatever its media query
     private function getDeclarations(string $css, string $selector, string $property) : array
     {
-        preg_match_all('/(?:^|[{}]|\*\/)\s*' . preg_quote($selector, '/') . '\s*\{([^}]*)\}/', $css, $arrRules);
+        preg_match_all('/(?:^|[{}]|\*\/)\s*' . $this->getSelectorRegex($selector) . '\s*\{([^}]*)\}/', $css, $arrRules);
         $this->assertNotEmpty($arrRules[1], "The stylesheet has no rule for $selector");
 
         $arrValues = [];
@@ -113,6 +113,13 @@ class LayoutShiftGuardTest extends BaseT
 
         $this->assertNotEmpty($arrValues, "No rule for $selector sets $property");
         return $arrValues;
+    }
+
+
+    // the selector as the source writes it, or as the production build leaves it: no spaces around the >
+    private function getSelectorRegex(string $selector) : string
+    {
+        return str_replace(' \> ', '\s*>\s*', preg_quote($selector, '/'));
     }
 
 
