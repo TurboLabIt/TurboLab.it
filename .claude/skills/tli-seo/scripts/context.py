@@ -45,6 +45,17 @@ def parse_xml(data):
     return ET.fromstring(data)
 
 
+def released_on(updates):
+    """The day it went live, '' if it hasn't. A core update is an incident from its announcement, weeks earlier: 'begin'
+    is that day, and the release, sometimes written down days later, is in the text ('Released the … on December 2, 2026')."""
+    for update in updates:
+        text = update.get('text') or ''
+        if text.startswith('Released'):
+            day = re.search(r'\bon ([A-Z][a-z]+ \d{1,2}, \d{4})', text)
+            return dt.datetime.strptime(day.group(1), '%B %d, %Y').date().isoformat() if day else (update.get('when') or '')[:10]
+    return ''
+
+
 def incidents(start):
     try:
         data = json.loads(get(INCIDENTS))
@@ -54,7 +65,9 @@ def incidents(start):
     for item in sorted(data, key=lambda i: i.get('begin', '')):
         begin = (item.get('begin') or '')[:10]
         if begin and begin >= start.isoformat():
-            texts = [u.get('text') or '' for u in item.get('updates') or []]
+            updates = item.get('updates') or []
+            texts = [u.get('text') or '' for u in updates]
+            released = released_on(updates)
             if item.get('end'):
                 state = 'complete'
             elif any(t.startswith('Released') for t in texts) or not any(t.startswith('Preannounced') for t in texts):
@@ -62,6 +75,8 @@ def incidents(start):
             else:
                 # a pre-announcement is listed as an incident from the day it is made: nothing has changed yet
                 state = 'pre-announced, not released'
+            if released > begin:
+                state, begin = f'{state}, announced {begin}', released
             lines.append(f"| {begin} | {(item.get('end') or '')[:10] or '-'} | {state} | {clean(item.get('service_name'))}"
                          f" | {clean(item.get('external_desc'))} |")
     if len(lines) == 2:

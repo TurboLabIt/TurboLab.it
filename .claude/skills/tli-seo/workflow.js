@@ -50,8 +50,10 @@ Lessons from past analyses of this site (each misled a reading once):
 - Month totals hide when a change happened and how: read the days and the weeks, and compare the same weekdays.
 - Impressions moving with clicks at a steady CTR is visibility (rankings, coverage); a CTR change with steady
   impressions is the snippet, the results page or the AI features. The CTR at the same position (compare.py) tells
-  them apart. Search Console's Generative AI report (AI Overviews, AI Mode) is in its interface only, not in the API;
-  the API does have the brandedClassification dimension.
+  them apart. What AI Overviews and AI Mode send is gsc --scope generativeAi, from 2026-05-18; the answers that don't
+  link us are measured nowhere. The API has the brandedClassification dimension too.
+- News can hide how the rest is doing: judge the site's health on guides + forum (compare.py prints them together),
+  the news apart. One topic or article in fashion can do the same: compare.py --without leaves it out.
 - A Google update the context lists as "pre-announced, not released" has changed nothing yet.
 - The known breaks in the data (Search Console before 2025-09-13, Google's 2025 slide that spoils year on year
   before September 2026, Analytics' bot floods and outages, engagement time across the ad launches) are listed under

@@ -46,6 +46,7 @@ For the site's traffic as a whole, or why it changed, the `tli-seo` skill runs t
 | `--filter 'NAME=@text'` | on a dimension; repeat it to require several | the same |
 | `--order -NAME`, `--limit N` | `-` is descending; default: biggest first (by `date`: oldest first), 25 rows | `--limit` only |
 | `--type` | | `web` (default), `discover`, `googleNews`, `news` (the News tab), `image`, `video`, `webMultimodal` |
+| `--scope generativeAi` | | only what comes from AI Overviews and AI Mode; without it, everything, those included |
 
 By `date`, give `--limit`: the default 28 days don't fit in 25 rows, and the ones left out are the latest.
 
@@ -71,11 +72,15 @@ php $G ga4 --dimensions pagePathPlusQueryString --filter 'pagePath==/forum/viewt
 php $G gsc --dimensions page --type discover --from 14daysAgo                               # what Discover showed
 php $G gsc --dimensions query --filter 'page=@/windows-10/'                                 # searches for a section
 php $G gsc --dimensions date --limit 100 --filter 'query==turbolab'                         # one query over time
+php $G gsc --dimensions page --scope generativeAi                   # the pages AI Overviews and AI Mode send clicks to
 php $G ga4 --dimensions linkDomain --metrics eventCount --filter 'eventName==click' --filter 'hostName==turbolab.it'
                                                     # clicks on links to other sites, by site ("Seguici" included)
 php $G ga4 --dimensions linkUrl,pagePath --metrics eventCount --filter 'eventName==click' \
     --filter 'linkUrl=~(sharer|intent/post|t\.me/share|shareActive|reddit\.com/submit|teams\.microsoft|web\.whatsapp)'
                                                     # the "Condividi su…" buttons, and on which page
+php $G ga4 --dimensions linkId,pagePath --metrics eventCount --filter 'eventName==click' \
+    --filter 'linkUrl=@google.com/preferences'      # "Aggiungici ai preferiti di Google": tli-google-favorites is the
+                                                    # button above an article's text, no linkId "Seguici" and the footer
 php $G ga4 --dimensions eventName --metrics eventCount --filter 'pagePath=~-5066/?$' --filter 'eventName=~^(page_view|scroll)$'
                                                     # how many of an article's views reached the bottom
 ```
@@ -102,6 +107,10 @@ the article's format and dates are there, not in Analytics.
   and the footer's icon can't be told from the same link in "Seguici". Before that date there are neither
   clicks nor scrolls: the share events up to August 2025 (`whatsapp`, `telegram`, `email`, `facebook`… as event names)
   most likely came from the old ShareThis bar.
+- **Discover's readers show as "Direct"**: the Google app on phones often doesn't say where a visit comes from. In
+  December 2026 about two thirds of Discover's clicks were direct sessions, and a third organic search. Count Discover
+  in Search Console only. Direct sessions on phones that jump on one article, for a day or two, are probably
+  Discover: neither bots nor loyal readers.
 - **dev0 and staging send their visits to the same property** (`hostName` `dev0.turbolab.it`,
   `next.turbolab.it`, under 1% of the views): filter `hostName==turbolab.it` where a few events matter, as clicks.
 - **Analytics totals carry bots** that run JavaScript, which its own bot filter misses: many since December 2025,
@@ -109,19 +118,24 @@ the article's format and dates are there, not in Analytics.
   counts, by design), or on organic or engaged sessions. On the worst days Google drops rows into "(other)", so
   18-24 December 2025 can come out up to 25% too low for Italy too, and the same query may answer with either
   figure. Leave these out of any total: 2025-12-04..2026-01-31, 2026-03-30..04-12 and 2026-05-10..05-31 (floods of
-  "direct" sessions on forum pages), the wave that began on 2026-12-10 ("direct" again, mostly from the
-  US, the UK, Brazil and Germany: check whether it is over), the `aocr.org` referrer (a fake,
+  "direct" sessions on forum pages), the wave that began on 2026-12-07 ("direct" again, mostly from the
+  US, the UK, Brazil and Germany, with a small part that shows as Italian; still on at the end of December: check
+  whether it is over), the `aocr.org` referrer (a fake,
   2026-10-27..11-13), and the two outages, 2026-02-13 19:00..02-14 11:00 and 2026-05-12 10:00..16:00.
 - **Year on year is misleading before September 2026**: Google traffic fell steeply from March to August 2025 (in
   Analytics, which has data since July 2023; Search Console keeps only 16 months). Compare January-August 2026 with
   2024 or with the months before, and check the season on 2024 and 2025 alike.
 - **Search Console before 2025-09-13** isn't comparable for impressions, CTR and position (clicks are): Google's end
   of `&num=100` removed rank trackers' impressions at positions 30-40. 13-30 September 2025 is the TLI2 launch dip.
+- **2026-12-16 is a break of the same kind**: Google began to ask whoever isn't signed in to do so to go past the
+  third page of results, and the rank trackers' impressions past position 30 went. The same days, two news about Gemini
+  (5100, 5103) took a great many impressions and almost no clicks. Across that day compare clicks, or the same query and page
+  within the first 30 positions: never the site's impressions, CTR or average position.
 - **Engagement time per article view** changed at the TLI2 launch (2025-09-14) and halved when the Clickio ads
   reached the articles (2026-05-03): don't compare it across those days.
-- **AI Overviews and AI Mode** aren't in the API: Search Console's Generative AI report (impressions, and clicks
-  and CTR since 2026-12-01) is in its interface only. What the API shows is their effect, the CTR at the same
-  position, which the tli-seo skill's `compare.py` measures.
+- **AI Overviews and AI Mode** are in the API since 2026-12-09 (`--scope generativeAi`), with data from 2026-05-18: the
+  clicks and impressions of our links inside them. The answers that don't link us are in no report: what shows their
+  effect is the CTR at the same position, which the tli-seo skill's `compare.py` measures.
 - **Links in the newsletter and on the social pages carry no campaign tags**, so that traffic shows as direct or
   as a referral, not as a campaign.
 - **Search Console's position** is an average over impressions: a page shown mostly for a brand query looks

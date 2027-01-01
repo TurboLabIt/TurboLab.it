@@ -5,9 +5,12 @@ the homepage, the rest. An article is counted once by its ID, whatever addresses
 
   python3 -I compare.py --before 2025-11-06:2025-12-03 --after 2026-11-05:2026-12-02
                         [--type web] [--min-impressions 300] [--top 15] [--filter 'query=@windows' ...]
+                        [--without t=14396 ...]
 
 It prints, for each period:
-  - clicks, impressions, CTR and average position by kind of page;
+  - clicks, impressions, CTR and average position by kind of page, and of guides and forum together: the news, which
+    come and go, can hide how those two are doing. --without leaves out a topic (t=14396) or an article (A5126) whose
+    moment of fashion would do the same;
   - the CTR at the same position: the pages with at least --min-impressions in both periods whose average position
     moved by 0.5 or less, by kind and by position band. With the position held, a CTR change is the results page
     (AI answers, other features) or the snippet, not the ranking: the measure of the AI erosion;
@@ -72,6 +75,8 @@ def pages(window, args, formats):
             continue
         url, clicks, impressions, _, position = cells[:5]
         kind, key = kind_of(url, formats)
+        if key.removeprefix('forum ') in args.without:
+            continue
         row = grouped[(kind, key)]
         row[0] += float(clicks)
         row[1] += float(impressions)
@@ -96,23 +101,26 @@ def main():
     parser.add_argument('--min-impressions', type=float, default=300)
     parser.add_argument('--top', type=int, default=15)
     parser.add_argument('--filter', action='append', default=[])
+    parser.add_argument('--without', action='append', default=[], help='t=<topic> or A<article>, to leave it out')
     args = parser.parse_args()
     formats = article_formats()
     before, after = pages(args.before, args, formats), pages(args.after, args, formats)
     print(f'Search Console {args.type}, by page: {args.before} against {args.after}'
-          + (f', filters: {", ".join(args.filter)}' if args.filter else ''))
+          + (f', filters: {", ".join(args.filter)}' if args.filter else '')
+          + (f', without: {", ".join(args.without)}' if args.without else ''))
 
     print('\n== By kind of page (position: average weighted by impressions)')
-    print(f'{"kind":<9} {"clicks before":>13} {"after":>9} {"change":>7}   {"impressions before":>18} {"after":>10}'
+    print(f'{"kind":<11} {"clicks before":>13} {"after":>9} {"change":>7}   {"impressions before":>18} {"after":>10}'
           f' {"change":>7}   {"CTR":>13}   {"position":>11}')
-    for kind in ('guide', 'news', 'forum', 'tag', 'home', 'article?', 'other', 'all'):
-        rows_b = [v for (k, _), v in before.items() if kind in (k, 'all')]
-        rows_a = [v for (k, _), v in after.items() if kind in (k, 'all')]
+    together = {'guide+forum': ('guide', 'forum')}
+    for kind in ('guide', 'news', 'forum', 'guide+forum', 'tag', 'home', 'article?', 'other', 'all'):
+        rows_b = [v for (k, _), v in before.items() if kind == 'all' or k in together.get(kind, (kind,))]
+        rows_a = [v for (k, _), v in after.items() if kind == 'all' or k in together.get(kind, (kind,))]
         cb, ib, pb = (sum(r[i] for r in rows_b) for i in range(3))
         ca, ia, pa = (sum(r[i] for r in rows_a) for i in range(3))
         if not (ib or ia):
             continue
-        print(f'{kind:<9} {cb:>13,.0f} {ca:>9,.0f} {change(ca, cb):>7}   {ib:>18,.0f} {ia:>10,.0f} {change(ia, ib):>7}'
+        print(f'{kind:<11} {cb:>13,.0f} {ca:>9,.0f} {change(ca, cb):>7}   {ib:>18,.0f} {ia:>10,.0f} {change(ia, ib):>7}'
               f'   {ctr(cb, ib):5.2f}%>{ctr(ca, ia):5.2f}%   {pb / ib if ib else 0:4.1f} > {pa / ia if ia else 0:4.1f}')
 
     print(f'\n== CTR at the same position (pages with {args.min_impressions:g}+ impressions in both, position moved'

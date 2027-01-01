@@ -95,7 +95,7 @@ quando lo stato cambia dal menu dell'editor:
 - ⚠️ **L'articolo di Natale** torna al 23 dicembre ogni notte, dal 7 al 31 dicembre, qualunque data gli sia stata data a
   mano: la reimposta [ChristmasArticleGeneratorCommand](https://github.com/TurboLabIt/TurboLab.it/blob/main/src/Command/ChristmasArticleGeneratorCommand.php)
 
-Quindi un articolo resta online con la data nel futuro da qualche ora (news) a qualche giorno (guide, quando la coda è
+Quindi un articolo resta online con la data nel futuro da qualche ora (news) a qualche settimana (guide, quando la coda è
 lunga).
 
 

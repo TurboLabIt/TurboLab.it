@@ -43,13 +43,15 @@ def google(*args):
 def load(args):
     """{date: (value, impressions or None)}, every day of the range present (0 when Google has no row)."""
     filters = [x for f in args.filter for x in ('--filter', f)]
+    # a row a day, the oldest first: a limit below the range's days would drop the latest ones, and say nothing
+    limit = str((args.end - args.start).days + 1)
     if args.source == 'gsc':
         _, rows = google('gsc', '--dimensions', 'date', '--type', args.type, '--from', args.start.isoformat(),
-                         '--to', args.end.isoformat(), '--limit', '1000', *filters)
+                         '--to', args.end.isoformat(), '--limit', limit, *filters)
         found = {dt.date.fromisoformat(r[0]): (float(r[1]), float(r[2])) for r in rows}
     else:
         _, rows = google('ga4', '--dimensions', 'date', '--metrics', args.metric, '--from', args.start.isoformat(),
-                         '--to', args.end.isoformat(), '--limit', '1000', *filters)
+                         '--to', args.end.isoformat(), '--limit', limit, *filters)
         found = {dt.datetime.strptime(r[0], '%Y%m%d').date(): (float(r[1]), None) for r in rows}
     if not found:
         sys.exit('no data for that range and those filters')

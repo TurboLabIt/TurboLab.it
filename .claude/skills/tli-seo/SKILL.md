@@ -92,7 +92,8 @@ They answer in a few seconds, so they serve follow-up questions too, without a n
   28 days against the 28 before and the year before. Its docstring explains the method and its limits.
 - `scripts/compare.py` sets Search Console's pages over two periods side by side, by kind (guide, news, forum topic,
   tag page; each article once by its ID, whatever addresses its title gave it): clicks, impressions, CTR and
-  position by kind, the CTR at the same position (pages whose position moved by 0.5 or less, by position band: the
+  position by kind, and of guides and forum together (the site's health, which the news can hide); the CTR at the
+  same position (pages whose position moved by 0.5 or less, by position band: the
   measure of AI answers taking the click) and the pages that lost and gained most.
 - `scripts/crawl.py` checks the live site over HTTPS: the canonical redirects (http, www, a short URL, a wrong slug,
   a missing page), robots.txt, every sitemap, a sample of pages (canonical, robots meta, title, description,

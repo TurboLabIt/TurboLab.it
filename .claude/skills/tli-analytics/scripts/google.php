@@ -8,7 +8,7 @@
  *                      [--dimensions pagePath] [--filter 'pagePath=@windows'] [--order -screenPageViews] [--limit 25]
  *   php google.php realtime [--metrics activeUsers] [--dimensions unifiedScreenName] [--limit 25]
  *   php google.php gsc [--from 30daysAgo] [--to 3daysAgo] [--dimensions query] [--type web|discover|googleNews]
- *                      [--filter 'page=@/windows-10/'] [--limit 25]
+ *                      [--scope generativeAi] [--filter 'page=@/windows-10/'] [--limit 25]
  *   php google.php article ID [--days 28]      one article: its views by day, and what Google Search sends to it
  *   php google.php sitemaps                    the sitemaps Search Console has: when read, errors, warnings, URLs
  *   php google.php inspect URL [URL ...]       what Google knows of a page: indexed or not and why, last crawl,
@@ -218,6 +218,10 @@ function gsc(array $options, array $defaults) : void
     if ($dimensions) {
         $body['dimensions'] = $dimensions;
     }
+    // generativeAi: only what comes from AI Overviews and AI Mode. Without it, everything, those included
+    if (isset($options['scope'])) {
+        $body['scope'] = $options['scope'];
+    }
     $operators = ['==' => 'equals', '=@' => 'contains', '=~' => 'includingRegex'];
     foreach (filters($options['filter']) as [$name, $operator, $value]) {
         // Search Console has no "starts with" or "ends with": said as a regular expression
@@ -235,7 +239,7 @@ function gsc(array $options, array $defaults) : void
         isset($row['position']) ? round($row['position'], 1) : '-',
     ]), $data['rows'] ?? []);
     printTable(array_merge($dimensions, ['clicks', 'impressions', 'ctr', 'position']), $rows,
-        " from {$body['startDate']} to {$body['endDate']}, {$body['type']} results");
+        " from {$body['startDate']} to {$body['endDate']}, {$body['type']} results" . (isset($body['scope']) ? ", scope {$body['scope']}" : ''));
 }
 
 $arguments = array_slice($argv, 1);
