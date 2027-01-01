@@ -3,10 +3,17 @@
    The <svg> is the LED border, invisible until assets/js/google-favorites.js plays it, once #}
 {% set GoogleFavorites = FrontendHelper.FollowUsLinks.google %}
 
-<div class="mb-20 text-center" data-nosnippet>
+<div class="tli-favorites-box mb-20" data-nosnippet>
+
+    <div>
+        <p class="tli-favorites-title">{{ GoogleFavorites.name }}</p>
+        <p>Quando fai una ricerca, vedrai più spesso i nostri articoli tra le notizie principali e nelle risposte AI.</p>
+    </div>
+
+    {# the words Google asks for: https://developers.google.com/search/docs/appearance/favorites #}
     <a id="tli-google-favorites" href="{{ GoogleFavorites.url }}" target="_blank" rel="noopener nofollow">
         <img src="{{ asset(GoogleFavorites.icon) }}" alt="" width="24" height="24">
-        {{ GoogleFavorites.name }}
+        Aggiungi ai preferiti
         <svg aria-hidden="true" focusable="false">
             <defs>
                 <linearGradient id="tli-led-colors" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100%" y2="0">
