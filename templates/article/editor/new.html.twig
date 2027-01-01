@@ -48,7 +48,7 @@
                             {% embed 'parts/alert-scream.html.twig' %}
                                 {% block alertTitle %}ATTENZIONE! Questa NON è la pagina per "fare domande"{% endblock %}
                                 {% block alertBody %}
-                                    <a href="/forum">
+                                    <a href="/forum/">
                                         Se vuoi fare una domanda o interagire con la community,
                                         <i class="fa-solid fa-hand-point-right fa-shake" style="color: #ff1100;"></i>
                                         visita il forum
@@ -94,7 +94,7 @@
                                 <h2 class="show-new-article-form">Inizia un nuovo articolo</h2>
                                 <p>
                                     Per favore: prima di inserire un articolo, <strong>cerca!</strong>
-                                    Devi assicurati che l'argomento non sia già stato trattato.
+                                    Devi assicurarti che l'argomento non sia già stato trattato.
                                     Se pubblicherai un articolo duplicato, verrà eliminato immediatamente.
                                 </p>
 
@@ -211,26 +211,28 @@
                                         Questi articoli sono stati pubblicati in home page e sul sito. Ottimo lavoro!
                                     </p>
 
-                                    <table class="table table-hover table-sm">
-                                        <thead class="table-primary">
-                                        <tr>
-                                            <th scope="col">Titolo</th>
-                                            <th scope="col"></th>
-                                            <th scope="col">Data di uscita</th>
-                                            <th scope="col">Visualiz.</th>
-                                        </tr>
-                                        </thead>
-                                        <tbody>
-                                        {% for Article in CurrentUserPublishedArticles %}
+                                    <div class="table-responsive">
+                                        <table class="table table-hover table-sm">
+                                            <thead class="table-primary">
                                             <tr>
-                                                <td><a href="{{ Article.url }}">{{ Article.title }}</a></td>
-                                                <td><small>{{ Article.publishedAtRecencyLabel }}</small></td>
-                                                <td>{{ Article.PublishedAt|date('d/m/Y H:i') }}</td>
-                                                <td>{{ Article.views }}</td>
+                                                <th scope="col">Titolo</th>
+                                                <th scope="col"></th>
+                                                <th scope="col">Data di uscita</th>
+                                                <th scope="col">Visualiz.</th>
                                             </tr>
-                                        {% endfor %}
-                                        </tbody>
-                                    </table>
+                                            </thead>
+                                            <tbody>
+                                            {% for Article in CurrentUserPublishedArticles %}
+                                                <tr>
+                                                    <td><a href="{{ Article.url }}">{{ Article.title }}</a></td>
+                                                    <td><small>{{ Article.publishedAtRecencyLabel }}</small></td>
+                                                    <td>{{ Article.PublishedAt|date('d/m/Y H:i') }}</td>
+                                                    <td>{{ Article.views }}</td>
+                                                </tr>
+                                            {% endfor %}
+                                            </tbody>
+                                        </table>
+                                    </div>
 
                                     <p>
                                         <a href="{{ currentUserUrl }}">

@@ -1,18 +1,20 @@
-<table class="table table-hover table-sm">
-    <thead class="table-primary">
-        <tr>
-            <th scope="col">Titolo</th>
-            <th scope="col">Visualiz.</th>
-            <th scope="col">Modificato</th>
-        </tr>
-    </thead>
-    <tbody>
-        {% for Article in Articles %}
+<div class="table-responsive">
+    <table class="table table-hover table-sm">
+        <thead class="table-primary">
             <tr>
-                <td><a href="{{ Article.url }}">{{ Article.title }}</a></td>
-                <td>{{ Article.views }}</td>
-                <td>{{ Article.UpdatedAt|date('d/m/Y') }}</td>
+                <th scope="col">Titolo</th>
+                <th scope="col">Visualiz.</th>
+                <th scope="col">Modificato</th>
             </tr>
-        {% endfor %}
-    </tbody>
-</table>
+        </thead>
+        <tbody>
+            {% for Article in Articles %}
+                <tr>
+                    <td><a href="{{ Article.url }}">{{ Article.title }}</a></td>
+                    <td>{{ Article.views }}</td>
+                    <td>{{ Article.UpdatedAt|date('d/m/Y') }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
