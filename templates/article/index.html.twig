@@ -132,6 +132,10 @@
 
                         {% if Article.isReadable %}
 
+                            {% if Article.isPublished %}
+                                {% include 'article/google-favorites.html.twig' %}
+                            {% endif %}
+
                             {% include 'article/editor/toolbar-icons.html.twig' %}
 
                             <div id="tli-article-body"

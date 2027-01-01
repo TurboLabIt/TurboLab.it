@@ -1,0 +1,10 @@
+{# the same link as "Seguici"'s: the id is how Analytics tells the clicks on this one (linkId). Not the article's text,
+   though right above it: data-nosnippet keeps it out of the search results' snippets #}
+{% set GoogleFavorites = FrontendHelper.FollowUsLinks.google %}
+
+<div class="mb-20" data-nosnippet>
+    <a id="tli-google-favorites" href="{{ GoogleFavorites.url }}" target="_blank" rel="noopener nofollow">
+        <img src="{{ asset(GoogleFavorites.icon) }}" alt="" width="24" height="24">
+        {{ GoogleFavorites.name }}
+    </a>
+</div>

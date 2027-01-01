@@ -13,6 +13,26 @@
     width: 48px !important;
 }
 
+#tli-google-favorites {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 16px 5px 6px;
+    border: 1px solid #d3d3d3;
+    border-radius: 50rem;
+    color: #212529;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-decoration: none;
+    transition: background-color 0.2s;
+}
+
+#tli-google-favorites:hover,
+#tli-google-favorites:focus-visible {
+    background-color: #f8f9fa;
+}
+
 .tli-article-main-content {
     padding-top: 15px !important;
     padding-bottom: 15px !important;

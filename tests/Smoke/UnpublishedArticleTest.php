@@ -86,6 +86,8 @@ class UnpublishedArticleTest extends BaseT
 
         $this->assertSame($readsIt && $reader !== 'visitor', str_contains($html, 'data-revision='), "The editor, for $reader");
 
+        $this->assertStringNotContainsString('id="tli-google-favorites"', $html, "Google's favorites button, for $reader");
+
         if( $status === PublishingStatus::KO && !$readsIt ) {
             $this->assertStringNotContainsString(self::FIXTURE_TITLE_PREFIX, $html, "The title of a blocked article, for $reader");
         }
