@@ -9,8 +9,9 @@ class Views
 {
     const array VIEWS = [
         "bozze"         => [
-            "title" => "Articoli in lavorazione (bozze)",
-            "fx"    => 'loadDrafts'
+            "title"         => "Articoli in lavorazione (bozze)",
+            "fx"            => 'loadDrafts',
+            "metaRobots"    => 'noindex,nofollow'
         ],
         "finiti"        => [
             "title" => "Articoli finiti, in attesa di pubblicazione",

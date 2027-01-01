@@ -5,6 +5,7 @@ use App\Entity\Cms\ArticleBadge;
 use App\Entity\Cms\ArticleFile;
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\Badge;
+use App\Service\User;
 use App\Tests\BaseT;
 use PHPUnit\Framework\Attributes\DataProvider;
 
@@ -183,7 +184,9 @@ class ArticleEditorTest extends BaseT
         $editor =
             static::buildEditor()
                 ->setTitle($arrTestData['input-title'])
-                ->setBody($arrTestData['input-body']);
+                ->setBody($arrTestData['input-body'])
+                // a new article is a draft: only who can edit it gets its abstract
+                ->addAuthor( static::getUser(User::ID_SYSTEM) );
 
         $entityAbstract = $editor->getEntity()->getAbstract();
         $this->assertNoLegacyEntities($entityAbstract);

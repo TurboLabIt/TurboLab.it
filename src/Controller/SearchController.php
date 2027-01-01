@@ -75,6 +75,8 @@ class SearchController extends BaseController
         $this->ajaxOnly();
 
         try {
+            // only the editor's "Aggiungi un Download" window asks for the Downloads, here and in linkFileLatest()
+            $this->loginRequired();
 
             $authorId   = $this->request->query->getBoolean('only-mine') && $this->getUser() ? $this->getUser()->getId() : null;
             $sort       = $this->request->query->get('sort') === 'date' ? 'date' : null;
@@ -120,6 +122,7 @@ class SearchController extends BaseController
         $this->ajaxOnly();
 
         try {
+            $this->loginRequired();
 
             $authorId = $this->request->query->getBoolean('only-mine') && $this->getUser() ? $this->getUser()->getId() : null;
 

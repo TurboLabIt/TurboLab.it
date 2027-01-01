@@ -1,6 +1,7 @@
 <?php
 namespace App\Tests\Smoke;
 
+use App\Service\User;
 use App\Tests\BaseT;
 use Generator;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -53,7 +54,7 @@ class DotSegmentRedirectTest extends BaseT
     #[DataProvider('dotSegmentTermProvider')]
     public function testATermWithADotSegmentMovesToTheQueryString(string $endpoint, string $term) : void
     {
-        $this->browse( $this->asIs("$endpoint/" . rawurlencode($term) . '?format=2&sort=date') );
+        $this->browseEndpoint( $this->asIs("$endpoint/" . rawurlencode($term) . '?format=2&sort=date') );
         $this->assertResponseStatusCodeSame(Response::HTTP_FOUND);
 
         $location = (string)static::$client->getResponse()->headers->get('Location');
@@ -63,7 +64,7 @@ class DotSegmentRedirectTest extends BaseT
         $this->assertSame(['query' => $term, 'format' => '2', 'sort' => 'date'], $arrQueryString);
 
         // an answer, not another redirect
-        $this->browse($location);
+        $this->browseEndpoint($location);
         $this->assertResponseStatusCodeSame(Response::HTTP_OK);
     }
 
@@ -86,9 +87,16 @@ class DotSegmentRedirectTest extends BaseT
     #[TestWith(['/cerca/ajax/link-file', 'rufus', 'Rufus'])]
     public function testATermWithADotSegmentFindsWhatItFindsWithoutIt(string $endpoint, string $term, string $mustContain) : void
     {
-        $results = $this->fetchHtml("$endpoint?query=" . rawurlencode("./$term"), Request::METHOD_GET, false);
-        $this->assertStringContainsString($mustContain, $results);
-        $this->assertSame( $this->fetchHtml("$endpoint/$term", Request::METHOD_GET, false), $results );
+        $arrResults = [];
+        foreach(["$endpoint?query=" . rawurlencode("./$term"), "$endpoint/$term"] as $url) {
+
+            $this->browseEndpoint($url);
+            $this->assertResponseIsSuccessful("Failing URL: $url");
+            $arrResults[] = (string)static::$client->getResponse()->getContent();
+        }
+
+        $this->assertStringContainsString($mustContain, $arrResults[0]);
+        $this->assertSame($arrResults[1], $arrResults[0]);
     }
 
 
@@ -107,6 +115,20 @@ class DotSegmentRedirectTest extends BaseT
      * relative one, as a browser does, and the site would never see them. Other clients (curl --path-as-is, bots) send them
      */
     protected function asIs(string $path) : string { return 'https://' . $_ENV["APP_SITE_DOMAIN"] . $path; }
+
+
+    /** as a visitor, but for the Downloads: only who is logged in gets an answer there */
+    protected function browseEndpoint(string $url) : void
+    {
+        if( !str_contains($url, '/cerca/ajax/link-file') ) {
+
+            $this->browse($url);
+            return;
+        }
+
+        $this->loginBrowserAs(User::ID_TESTER);
+        static::$client->request(Request::METHOD_GET, $url);
+    }
 
 
     protected function legacySearchRedirectLocation(string $term) : string

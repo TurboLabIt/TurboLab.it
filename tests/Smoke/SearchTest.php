@@ -74,14 +74,14 @@ class SearchTest extends BaseT
 
         foreach($arrEndpoints as $endpoint) {
             foreach($arrTerms as $term) {
-                yield [$endpoint . rawurlencode($term)];
+                yield [$endpoint . rawurlencode($term), $endpoint === '/cerca/ajax/link-file/'];
             }
         }
     }
 
 
     #[DataProvider('fileLookingTermProvider')]
-    public function testFileLookingTermReachesSymfony(string $urlToFetch) : void
+    public function testFileLookingTermReachesSymfony(string $urlToFetch, bool $wantsLogin) : void
     {
         $url = $this->generateUrl() . ltrim($urlToFetch, '/');
 
@@ -92,7 +92,17 @@ class SearchTest extends BaseT
                 'verify_host'   => false
             ]);
 
-        $this->assertSame(Response::HTTP_OK, $httpClient->request('GET', $url)->getStatusCode(), "Failing URL: $url");
+        $response = $httpClient->request('GET', $url);
+
+        // nginx would refuse the term with a 403 too: the message tells that the answer is ours
+        if($wantsLogin) {
+
+            $this->assertSame(Response::HTTP_FORBIDDEN, $response->getStatusCode(), "Failing URL: $url");
+            $this->assertStringContainsString('devi eseguire login', $response->getContent(false), "Failing URL: $url");
+            return;
+        }
+
+        $this->assertSame(Response::HTTP_OK, $response->getStatusCode(), "Failing URL: $url");
     }
 
 

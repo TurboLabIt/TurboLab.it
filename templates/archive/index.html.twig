@@ -13,7 +13,7 @@
 
 {% block metaRobots %}
     {% if Articles.count == 0 %}
-        noindex,follow
+        {{ metaRobots ?? 'noindex,follow' }}
     {% else %}
         {{ parent() }}
     {% endif %}
@@ -135,9 +135,13 @@
                                                 {% endif %}
                                             </div>
 
-                                            <div class="trending-news-content">
-                                                <p class="text"><a href="{{ Article.url }}">{{ Article.abstract }}</a></p>
-                                            </div>
+                                            {# no text of a draft, not even for who may read it: the cached copy of /viste/bozze
+                                               is everyone's. The author's page, as the staff sees it, isn't cached #}
+                                            {% if not Article.isDraft or (currentUserIsEditor ?? false) %}
+                                                <div class="trending-news-content">
+                                                    <p class="text"><a href="{{ Article.url }}">{{ Article.abstract }}</a></p>
+                                                </div>
+                                            {% endif %}
 
                                         </div>
                                     </div>

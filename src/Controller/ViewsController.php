@@ -81,6 +81,7 @@ class ViewsController extends BaseController
             'metaTitle'         => $arrViewRequested["title"] . ( $page < 2 ? '' : " - Pagina $page"),
             'breadcrumbText'    => $arrViewRequested["title"],
             'metaCanonicalUrl'  => $baseUrl . ( empty($page) || $page <= 1 ? '' : "/$page" ),
+            'metaRobots'        => $arrViewRequested["metaRobots"] ?? null,
             'activeMenu'        => null,
             'FrontendHelper'    => $this->frontendHelper,
             'Articles'          => $articles,

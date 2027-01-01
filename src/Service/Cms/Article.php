@@ -513,9 +513,10 @@ class Article extends BaseCmsService
     }
 
 
+    // the first paragraph: who can't read the text doesn't get its beginning either
     public function getAbstract() : ?string
     {
-        if( !$this->isListable() ) {
+        if( !$this->isReadable() ) {
             return null;
         }
 
