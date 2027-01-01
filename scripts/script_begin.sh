@@ -4,7 +4,7 @@
 APP_NAME="turbolab.it"
 PROJECT_FRAMEWORK=symfony
 LETS_ENCRYPT_SKIP_RENEW=1
-NODEJS_VER=24
+NODEJS_VER=26
 
 ## https://github.com/TurboLabIt/webstackup/blob/master/script/filesystem/script_begin_start.sh
 source "/usr/local/turbolab.it/webstackup/script/filesystem/script_begin_start.sh"
