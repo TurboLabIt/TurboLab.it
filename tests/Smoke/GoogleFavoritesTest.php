@@ -7,7 +7,7 @@ use App\Tests\BaseT;
 
 
 /**
- * "Aggiungici ai preferiti di Google", right above the text of a published article (docs/social-network-sharing.md):
+ * "Aggiungi TurboLab.it ai preferiti di Google", right above the text of a published article (docs/social-network-sharing.md):
  * UnpublishedArticleTest checks that the others don't have it. The id must stay: nothing else tells Analytics the clicks
  * on this one from those on the same link in "Seguici" and in the footer
  */

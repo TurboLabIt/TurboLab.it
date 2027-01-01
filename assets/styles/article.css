@@ -14,23 +14,104 @@
 }
 
 #tli-google-favorites {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 8px;
     padding: 5px 16px 5px 6px;
     border: 1px solid #d3d3d3;
-    border-radius: 50rem;
+    border-radius: 18px;
     color: #212529;
     font-size: 15px;
     font-weight: 600;
     line-height: 1.3;
     text-decoration: none;
+    text-wrap: balance;
     transition: background-color 0.2s;
 }
 
 #tli-google-favorites:hover,
 #tli-google-favorites:focus-visible {
     background-color: #f8f9fa;
+}
+
+@media (max-width: 575.98px) {
+
+    #tli-google-favorites {
+        gap: 6px;
+        padding-right: 12px;
+        font-size: 14px;
+    }
+}
+
+#tli-google-favorites svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    fill: none;
+    stroke-width: 2px;
+    stroke-linecap: round;
+    pointer-events: none;
+}
+
+.tli-led-strip,
+.tli-led-head,
+.tli-led-spark {
+    opacity: 0;
+}
+
+.tli-led-strip {
+    stroke-dasharray: 100;
+    filter: drop-shadow(0 0 3px rgba(66, 133, 244, 0.6));
+}
+
+.tli-led-head {
+    stroke: #ffb300;
+    stroke-width: 4px;
+    stroke-dasharray: 1.5 98.5;
+    filter: drop-shadow(0 0 2px #ff6d00) drop-shadow(0 0 6px #ff9100);
+}
+
+.tli-led-spark {
+    stroke: #ff9100;
+    stroke-width: 2.5px;
+    filter: drop-shadow(0 0 4px #ffb300);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+
+    .tli-led-on .tli-led-strip {
+        animation: tli-led-strip 2.6s linear;
+    }
+
+    .tli-led-on .tli-led-head {
+        animation: tli-led-head 1.56s linear;
+    }
+
+    .tli-led-on .tli-led-spark {
+        animation: tli-led-spark 0.7s 1.5s ease-out;
+    }
+}
+
+/* the lap takes the first 60%: as long as the head's whole animation */
+@keyframes tli-led-strip {
+    0%      { stroke-dashoffset: 100; opacity: 1; }
+    60%     { stroke-dashoffset: 0; opacity: 1; }
+    75%     { stroke-dashoffset: 0; opacity: 1; }
+    100%    { stroke-dashoffset: 0; opacity: 0; }
+}
+
+@keyframes tli-led-head {
+    0%      { stroke-dashoffset: 1; opacity: 1; }
+    100%    { stroke-dashoffset: -99; opacity: 1; }
+}
+
+@keyframes tli-led-spark {
+    0%      { transform: scale(0.2); opacity: 1; }
+    60%     { opacity: 1; }
+    100%    { transform: scale(1.2); opacity: 0; }
 }
 
 .tli-article-main-content {

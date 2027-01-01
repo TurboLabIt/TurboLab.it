@@ -56,7 +56,7 @@ class FrontendHelper
                 ),
                 'youtube'   => $this->buildLink("YouTube", YouTubeChannelApi::CHANNEL_URL),
                 'google'    => $this->buildLink(
-                    "Aggiungici ai preferiti di Google", 'https://www.google.com/preferences/favorites?q=turbolab.it', true,
+                    "Aggiungi TurboLab.it ai preferiti di Google", 'https://www.google.com/preferences/favorites?q=turbolab.it', true,
                     'build/images/social-icons/google.svg', 'fab fa-google'
                 ),
                 'telegram'  => $this->buildLink("Telegram", 'https://t.me/turbolab'),

@@ -1,10 +1,27 @@
 {# the same link as "Seguici"'s: the id is how Analytics tells the clicks on this one (linkId). Not the article's text,
-   though right above it: data-nosnippet keeps it out of the search results' snippets #}
+   though right above it: data-nosnippet keeps it out of the search results' snippets.
+   The <svg> is the LED border, invisible until assets/js/google-favorites.js plays it, once #}
 {% set GoogleFavorites = FrontendHelper.FollowUsLinks.google %}
 
-<div class="mb-20" data-nosnippet>
+<div class="mb-20 text-center" data-nosnippet>
     <a id="tli-google-favorites" href="{{ GoogleFavorites.url }}" target="_blank" rel="noopener nofollow">
         <img src="{{ asset(GoogleFavorites.icon) }}" alt="" width="24" height="24">
         {{ GoogleFavorites.name }}
+        <svg aria-hidden="true" focusable="false">
+            <defs>
+                <linearGradient id="tli-led-colors" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="100%" y2="0">
+                    <stop offset="0" stop-color="#4285f4"/>
+                    <stop offset="0.35" stop-color="#ea4335"/>
+                    <stop offset="0.65" stop-color="#fbbc05"/>
+                    <stop offset="1" stop-color="#34a853"/>
+                </linearGradient>
+            </defs>
+            <rect class="tli-led-strip" width="100%" height="100%" rx="17" pathLength="100" stroke="url(#tli-led-colors)"/>
+            <rect class="tli-led-head" width="100%" height="100%" rx="17" pathLength="100"/>
+            {# the lap starts and ends here, above the icon: where the top side meets the left corner #}
+            <g transform="translate(17)">
+                <path class="tli-led-spark" d="M0-7V-22M5-5 12-12M7 0H22M5 5 12 12M0 7V22M-5 5-12 12M-7 0H-22M-5-5-12-12"/>
+            </g>
+        </svg>
     </a>
 </div>

@@ -79,7 +79,7 @@ php $G ga4 --dimensions linkUrl,pagePath --metrics eventCount --filter 'eventNam
     --filter 'linkUrl=~(sharer|intent/post|t\.me/share|shareActive|reddit\.com/submit|teams\.microsoft|web\.whatsapp)'
                                                     # the "Condividi su…" buttons, and on which page
 php $G ga4 --dimensions linkId,pagePath --metrics eventCount --filter 'eventName==click' \
-    --filter 'linkUrl=@google.com/preferences'      # "Aggiungici ai preferiti di Google": tli-google-favorites is the
+    --filter 'linkUrl=@google.com/preferences'      # "Aggiungi TurboLab.it ai preferiti…": tli-google-favorites is the
                                                     # button above an article's text, no linkId "Seguici" and the footer
 php $G ga4 --dimensions eventName --metrics eventCount --filter 'pagePath=~-5066/?$' --filter 'eventName=~^(page_view|scroll)$'
                                                     # how many of an article's views reached the bottom
