@@ -32,14 +32,19 @@ $(document).on('click', '.tli-open-link-article-modal',  function(event) {
 });
 
 
-$(document).on('keypress', '#tli-search-input',  function(event) {
+$(document).on('keydown', '#tli-search-input',  function(event) {
 
     if (event.key === 'Enter') {
 
         event.preventDefault();
         performSearch();
+    }
+});
 
-    } else if( SEARCH_INPUT.val().trim().length >= (TERM_MIN_LENGTH-1) ) {
+
+$(document).on('input', '#tli-search-input',  function() {
+
+    if( SEARCH_INPUT.val().trim().length >= TERM_MIN_LENGTH ) {
 
         TOO_SHORT_ERROR
             .addClass('ml-5')

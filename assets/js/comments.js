@@ -26,8 +26,8 @@ $('.post-comments-list').isInViewport(function (status) {
         type: 'GET',
         dataType: 'html',
         success: function(data) {
-            // data is trusted phpBB-rendered HTML from the comments endpoint
-            // (same-origin, validated above); phpBB handles its own escaping.
+            // data is trusted HTML from the comments endpoint (same-origin, validated above): phpBB renders the
+            // posts, public/special-pages/comments.php escapes the usernames.
             that.html(data);
             $(".spoiler_button").css("display", "block");
         },

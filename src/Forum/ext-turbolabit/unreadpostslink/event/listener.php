@@ -31,7 +31,8 @@ class listener implements EventSubscriberInterface
 		$this->root_path	= $root_path;
 	}
 	
-	static public function getSubscribedEvents() : array
+	#[\Override]
+	public static function getSubscribedEvents() : array
 	{
 		return array(
 			'core.page_header_after'			=> 'assign_mark_forums_read',

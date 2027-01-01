@@ -23,8 +23,7 @@ class listener implements EventSubscriberInterface
 	protected array $https_image_hoster	= array(
 					'imgur.com',
 					'imageshack.com',
-					'imageshack.us',
-					'tapatalk.imageshack.com'
+					'imageshack.us'
 	);
 
 	public function __construct(\phpbb\config\config $config, \phpbb\template\twig\twig $template, \phpbb\user $user, string $root_path)
@@ -35,7 +34,8 @@ class listener implements EventSubscriberInterface
 		$this->root_path	= $root_path;
 	}
 	
-	static public function getSubscribedEvents() : array
+	#[\Override]
+	public static function getSubscribedEvents() : array
 	{
 		return array('core.modify_text_for_display_after'	=> 'replace_img_with_https');
 	}
@@ -60,27 +60,14 @@ class listener implements EventSubscriberInterface
 			
 			if ( $src != '' && !str_contains($src, 'https://') )
 			{
-				$host		= parse_url($src, PHP_URL_HOST);
+				// imgur.com, whatever comes before it: i.imgur.com
+				$host	= array_slice( explode('.', (string)parse_url($src, PHP_URL_HOST)), -2);
+				$host	= mb_strtolower( implode('.', $host) );
 				
-				if(is_string($host) && trim($host) != '')
+				if(in_array($host, $this->https_image_hoster))
 				{
-					$hostParts	= explode('.', $host);
-					$hostParts	= array_reverse($hostParts);
-					$host		= $hostParts[1] . '.' . $hostParts[0];
-				
-					//special case: something.co.uk
-					if($hostParts[1]=='co' && $hostParts[2]=='uk')
-					{
-						$host	= $hostParts[2] . '.' . $host;
-					}
-					
-					$host	= mb_strtolower($host);
-					
-					if(in_array($host, $this->https_image_hoster))
-					{
-						$src	= str_ireplace('http://', 'https://', $src);
-						$element->setAttribute('src', $src);
-					}
+					$src	= str_ireplace('http://', 'https://', $src);
+					$element->setAttribute('src', $src);
 				}
 			}
 		}

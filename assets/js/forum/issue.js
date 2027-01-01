@@ -71,7 +71,7 @@ $(document).on('click', '.tli-create-issue',  function(event) {
             if (currentBase === targetBase) {
                 // Same page (with or without hash) - force reload
                 window.location.replace(response);
-                window.location.reload(true);
+                window.location.reload();
             } else {
                 // Different page - normal navigation
                 window.location.href = response;

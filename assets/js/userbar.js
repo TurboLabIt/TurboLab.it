@@ -38,14 +38,14 @@ jQuery(document).on('submit', 'form.tli-user-login', function(event) {
                 .html(response || 'OK!')
                 .show();
 
-            location.reload(true);
+            location.reload();
         })
 
         .fail( function(response) {
 
             let fallbackMessage =
                 '🛑 Si è verificato un errore critico. Per favore, ' +
-                '<a href="/forum">esegui login tramite il forum</a>';
+                '<a href="/forum/">esegui login tramite il forum</a>';
 
             responseTarget
                 .removeClass('collapse')

@@ -10,7 +10,7 @@
                     <i class="fa-solid fa-download"></i>
                     Aggiungi un Download
                 </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Chiudi"></button>
             </div>
             <div class="modal-body tli-link-file-dropzone">
 
@@ -54,8 +54,8 @@
                 <form class="tli-link-file-create-form d-none mb-3 p-3 border rounded bg-body-tertiary">
                     <h6><i class="fa-solid fa-plus"></i> Nuovo Download</h6>
                     <div class="mb-2">
-                        <label class="form-label small mb-1 tli-link-file-create-title-label"></label>
-                        <input type="text" class="form-control form-control-sm tli-link-file-create-title"
+                        <label class="form-label small mb-1 tli-link-file-create-title-label" for="tli-link-file-create-title"></label>
+                        <input type="text" id="tli-link-file-create-title" class="form-control form-control-sm tli-link-file-create-title"
                                maxlength="{{ constant('App\\Entity\\Cms\\Article::TITLE_MAX_LENGTH') }}" required>
                         <div class="form-text">
                             💡 Meglio senza numero di versione: quando uscirà la prossima, sostituirai il Download
@@ -63,8 +63,8 @@
                         </div>
                     </div>
                     <div class="mb-2 tli-link-file-create-format-box">
-                        <label class="form-label small mb-1">Formato</label>
-                        <select class="form-select form-select-sm tli-link-file-create-format">
+                        <label class="form-label small mb-1" for="tli-link-file-create-format">Formato</label>
+                        <select id="tli-link-file-create-format" class="form-select form-select-sm tli-link-file-create-format">
                             <option value="">-- scegli --</option>
                             {% for value, Item in Formats %}
                                 <option value="{{ value }}">{% if Item.top %}📌 {% endif %}{{ Item.label }}</option>

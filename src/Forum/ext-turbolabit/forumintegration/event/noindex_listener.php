@@ -42,7 +42,8 @@ class noindex_listener implements EventSubscriberInterface
 		$this->request = $request;
 	}
 
-	static public function getSubscribedEvents() : array
+	#[\Override]
+	public static function getSubscribedEvents() : array
 	{
 		// every page of phpBB, the routes of app.php included, before any output
 		return array('core.common' => 'send_noindex');

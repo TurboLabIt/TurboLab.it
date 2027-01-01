@@ -3,7 +3,7 @@
  * the panel (article-edit-ckeditor.css), and the panel opens on the side of its button where it fits on the screen.
  * CKEditor picks that side by measuring the window, which on a phone grows with anything that runs past the screen,
  * the panel being placed included (it is measured where it last opened): an overflowing side then seemed to fit.
- * The limiter is the screen as the page is laid out on it, which nothing widens (docs/assets-frontend.md)
+ * The limiter is the screen as the page is laid out on it, which nothing widens (docs/article-editor.md)
  */
 export function fitLongChoices(dropdownView) {
 

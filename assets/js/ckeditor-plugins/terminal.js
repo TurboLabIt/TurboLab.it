@@ -186,7 +186,7 @@ class TliTerminalEditing extends Plugin {
 
     /**
      * A session copied from a terminal: on an empty line it becomes a terminal, if its first line has a prompt that can't
-     * be anything else (Ctrl+Z brings the text back). In a terminal, it's text like any other
+     * be anything else (Ctrl+Z removes it: the text doesn't come back). In a terminal, it's text like any other
      */
     paste(evt, data) {
         if( data.method !== 'paste' ) {

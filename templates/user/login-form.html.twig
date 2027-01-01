@@ -14,8 +14,11 @@
 
     <div class="text-center mb-3">
         <div class="form-check form-switch d-inline-block">
-            <input class="form-check-input" type="checkbox" name="remember-me" checked>
-            <label class="form-check-label">Ricordami</label>
+            {# the field is inside its label: this form can be twice in a page, and an id can't #}
+            <label class="form-check-label">
+                <input class="form-check-input" type="checkbox" name="remember-me" checked>
+                Ricordami
+            </label>
         </div>
     </div>
 

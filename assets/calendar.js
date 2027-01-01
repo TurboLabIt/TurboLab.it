@@ -8,7 +8,10 @@ document.addEventListener('DOMContentLoaded', function() {
     let setPublishedAtUrl = jQuery('#calendar').data('set-published-at-url');
 
     var calendar = new FullCalendar.Calendar(calendarEl, {
+        // the months' and the days' names. The buttons' labels are in FullCalendar's file for the language, not loaded
         locale: 'it',
+        buttonText: {today: 'Oggi'},
+        buttonHints: {prev: 'Mese precedente', next: 'Mese successivo', today: 'Mese corrente'},
         firstDay: 1,
         initialView: 'dayGridMonth',
         // as tall as its events: by default it keeps its proportions, and scrolls inside
