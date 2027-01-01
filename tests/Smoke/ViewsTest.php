@@ -104,6 +104,10 @@ class ViewsTest extends BaseT
         $url = $this->generateUrl('app_views_multi', ['slug' => $slug]);
         $view = static::getService(Views::class)->get($slug);
         $this->assertSame($url, $view['url']);
-        $this->fetchHtml($url);
+
+        // absolute, og:url too, which takes it from here
+        $page = $this->fetchDomNode($url);
+        $this->assertSame($url, $page->filter('link[rel="canonical"]')->attr('href'));
+        $this->assertSame($url, $page->filter('meta[property="og:url"]')->attr('content'));
     }
 }
