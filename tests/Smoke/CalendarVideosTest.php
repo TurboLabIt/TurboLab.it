@@ -1,19 +1,16 @@
 <?php
 namespace App\Tests\Smoke;
 
-use App\Security\phpBBCookiesAuthenticator;
 use App\Service\User;
 use App\Service\YouTubeChannelApi;
 use App\Service\YouTubeOAuth;
 use App\Tests\BaseT;
 use Closure;
 use DateTimeImmutable;
-use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\AbstractLogger;
 use stdClass;
 use Stringable;
-use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\TagAwareAdapter;
 use Symfony\Component\DependencyInjection\Container;
@@ -32,8 +29,7 @@ use TurboLabIt\BaseCommand\Service\ProjectDir;
  * owner of the channel can (YouTubeOAuth), once an administrator has authorized the site from /setup/youtube/auth/.
  *
  * Google and YouTube are a MockHttpClient with the shapes of their APIs: nothing reaches them, and what the code sends is
- * checked. The refresh token goes in a folder of each test's own, never in the project's var/. Logged in through forged
- * phpBB cookies, as in UpcomingArticleTest: a KernelBrowser login doesn't reach the stateless firewall
+ * checked. The refresh token goes in a folder of each test's own, never in the project's var/
  */
 class CalendarVideosTest extends BaseT
 {
@@ -43,7 +39,6 @@ class CalendarVideosTest extends BaseT
     private const string REFRESH_TOKEN              = 'the-refresh-token';
     private const string ACCESS_TOKEN               = 'the-access-token';
     private const string CALLBACK_PATH              = '/setup/youtube/auth/code-return-to/';
-    private const string FAKE_PHPBB_RAW_KEY_PREFIX  = 'tli-test-calendar-videos-';
 
     // more than a page of playlistItems.list, which gives 50 at most
     private const int PUBLIC_VIDEOS = 60;
@@ -77,7 +72,6 @@ class CalendarVideosTest extends BaseT
     private bool $scheduledIsAShort = false;
     private array $arrRequests      = [];
     private array $arrLoggedErrors  = [];
-    private array $arrForgedUserIds = [];
 
     private bool $isConfigured      = true;
     private array $arrCookies       = [];
@@ -259,7 +253,7 @@ class CalendarVideosTest extends BaseT
     public function testAnAdministratorEditsTheVideosInYouTubeStudio() : void
     {
         $this->authorize();
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginWithYouTubeAs(User::ID_DEFAULT_ADMIN);
         $arrEvents = $this->fetchVideoEvents();
 
         $this->assertCount(self::PUBLIC_VIDEOS + 1, $arrEvents);
@@ -293,7 +287,7 @@ class CalendarVideosTest extends BaseT
     public function testWhoIsNoAdministratorWatchesThemOnYouTube(?string $who) : void
     {
         $this->authorize();
-        $who === null ? $this->bootWithYouTube() : $this->loginWithForgedPhpBBCookies( $who === 'editor' ? $this->findEditorWhoIsNoAdministrator() : User::ID_TESTER );
+        $who === null ? $this->bootWithYouTube() : $this->loginWithYouTubeAs( $who === 'editor' ? $this->findEditorId() : User::ID_TESTER );
         $arrEvents = $this->fetchVideoEvents();
 
         $this->assertSame(
@@ -327,17 +321,17 @@ class CalendarVideosTest extends BaseT
         $this->bootWithYouTube();
         $this->assertCount(0, $this->findTheRequestToAuthorize(), "A visitor is asked to authorize the site on YouTube");
 
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginWithYouTubeAs(User::ID_TESTER);
         $this->assertCount(0, $this->findTheRequestToAuthorize(), "A registered user is asked to authorize the site on YouTube");
 
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginWithYouTubeAs(User::ID_DEFAULT_ADMIN);
         $this->assertCount(1, $this->findTheRequestToAuthorize());
 
         $this->authorize();
         $this->assertCount(0, $this->findTheRequestToAuthorize());
 
         new Filesystem()->remove($this->workDir . '/var/' . YouTubeOAuth::TOKEN_FILE);
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN, false);
+        $this->loginWithYouTubeAs(User::ID_DEFAULT_ADMIN, false);
         $this->assertCount(0, $this->findTheRequestToAuthorize(), "There is no OAuth client to authorize");
     }
     //</editor-fold>
@@ -346,7 +340,7 @@ class CalendarVideosTest extends BaseT
     //<editor-fold defaultstate="collapsed" desc="*** 🔑 The authorization ***">
     public function testTheAdministratorAuthorizesTheSite() : void
     {
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginWithYouTubeAs(User::ID_DEFAULT_ADMIN);
 
         // the list without the scheduled videos is in cache
         $this->get('/calendario/video');
@@ -413,7 +407,7 @@ class CalendarVideosTest extends BaseT
     #[DataProvider('wrongAnswerProvider')]
     public function testAnAnswerWithoutItsStateOrCodeIsRefused(array $arrAnswer, bool $withItsState = false) : void
     {
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginWithYouTubeAs(User::ID_DEFAULT_ADMIN);
         $arrParams = $this->startTheAuthorization();
 
         $this->get(self::CALLBACK_PATH, $arrAnswer + ( $withItsState ? ['state' => $arrParams['state']] : [] ));
@@ -424,7 +418,7 @@ class CalendarVideosTest extends BaseT
 
     public function testAnAnswerNobodyAskedForIsRefused() : void
     {
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginWithYouTubeAs(User::ID_DEFAULT_ADMIN);
 
         foreach([[], ['state' => '']] as $arrState) {
             $this->get(self::CALLBACK_PATH, ['code' => self::CODE] + $arrState);
@@ -436,7 +430,7 @@ class CalendarVideosTest extends BaseT
     public function testAnotherChannelIsRefused() : void
     {
         $this->arrChannelIds = ['UCsomeoneElse'];
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginWithYouTubeAs(User::ID_DEFAULT_ADMIN);
         $arrParams = $this->startTheAuthorization();
 
         $this->get(self::CALLBACK_PATH, ['code' => self::CODE, 'state' => $arrParams['state']]);
@@ -462,7 +456,7 @@ class CalendarVideosTest extends BaseT
         $this->bootWithYouTube();
 
         if( $userId !== null ) {
-            $this->loginWithForgedPhpBBCookies($userId);
+            $this->loginWithYouTubeAs($userId);
         }
 
         foreach(['/setup/youtube/auth/', self::CALLBACK_PATH . '?code=' . self::CODE . '&state=abc'] as $url) {
@@ -477,7 +471,7 @@ class CalendarVideosTest extends BaseT
 
     public function testWithoutAnOAuthClientThereIsNothingToAuthorize() : void
     {
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN, false);
+        $this->loginWithYouTubeAs(User::ID_DEFAULT_ADMIN, false);
 
         $this->get('/setup/youtube/auth/');
         $this->assertSame(Response::HTTP_BAD_REQUEST, static::$client->getResponse()->getStatusCode());
@@ -760,90 +754,18 @@ class CalendarVideosTest extends BaseT
     //</editor-fold>
 
 
-    //<editor-fold defaultstate="collapsed" desc="*** 👷 The forged phpBB login ***">
-    private function loginWithForgedPhpBBCookies(int $userId, bool $isYouTubeConfigured = true) : void
+    // the cookies go on the client of bootWithYouTube(): loginBrowserAs() would make another one
+    private function loginWithYouTubeAs(int $userId, bool $isYouTubeConfigured = true) : void
     {
         $this->bootWithYouTube($isYouTubeConfigured);
-
-        $this->getConnection()->executeStatement(
-            "REPLACE INTO " . $this->forumTable('sessions') . "
-                (session_id, session_user_id, session_last_visit, session_start, session_time,
-                 session_ip, session_browser, session_forwarded_for, session_page, session_autologin)
-            VALUES (?, ?, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), '127.0.0.1', 'phpunit', '', 'index.php', 1)",
-            [$this->fakeSessionId($userId), $userId]
-        );
-
-        $this->getConnection()->executeStatement(
-            "REPLACE INTO " . $this->forumTable('sessions_keys') . " (key_id, user_id, last_ip, last_login)
-            VALUES (MD5(?), ?, '127.0.0.1', UNIX_TIMESTAMP())",
-            [self::FAKE_PHPBB_RAW_KEY_PREFIX . $userId, $userId]
-        );
-
-        $this->arrForgedUserIds[] = $userId;
-
-        $cookieBasename = phpBBCookiesAuthenticator::COOKIE_BASENAME_PHPBB;
-        $cookieJar      = static::$client->getCookieJar();
-        $cookieJar->set( new Cookie($cookieBasename . 'u',   (string)$userId) );
-        $cookieJar->set( new Cookie($cookieBasename . 'sid', $this->fakeSessionId($userId)) );
-        $cookieJar->set( new Cookie($cookieBasename . 'k',   self::FAKE_PHPBB_RAW_KEY_PREFIX . $userId) );
+        $this->setLoginCookies($userId);
     }
-
-
-    // user_type 0: a normal user, no founder (3), who is an administrator whatever the groups
-    private function findEditorWhoIsNoAdministrator() : int
-    {
-        $memberOf = fn(string $groupNames) => "
-            SELECT 1 FROM " . $this->forumTable('user_group') . " AS user_group
-            INNER JOIN " . $this->forumTable('groups') . " AS `groups` ON `groups`.group_id = user_group.group_id
-            WHERE user_group.user_id = users.user_id AND user_group.user_pending = 0 AND `groups`.group_name IN($groupNames)
-        ";
-
-        $userId =
-            $this->getConnection()->fetchOne("
-                SELECT users.user_id FROM " . $this->forumTable('users') . " AS users
-                WHERE
-                    users.user_type = 0 AND
-                    EXISTS(" . $memberOf("'TLI-Staff', 'GLOBAL_MODERATORS'") . ") AND
-                    NOT EXISTS(" . $memberOf("'ADMINISTRATORS'") . ")
-                ORDER BY users.user_id LIMIT 1
-            ");
-
-        if( $userId === false ) {
-            $this->markTestSkipped("The forum has no member of the staff who is no administrator");
-        }
-
-        return (int)$userId;
-    }
-
-
-    // any 32-char id works: the Symfony-side lookup only joins sessions + sessions_keys by exact value
-    private function fakeSessionId(int $userId) : string { return md5(self::class . $userId); }
-
-
-    private function getConnection() : Connection { return static::getEntityManager()->getConnection(); }
-
-
-    private function forumTable(string $tableName) : string { return $_ENV["APP_FORUM_DB_NAME"] . ".phpbb_" . $tableName; }
 
 
     #[\Override]
     protected function tearDown() : void
     {
-        foreach($this->arrForgedUserIds as $userId) {
-
-            $this->getConnection()->executeStatement(
-                "DELETE FROM " . $this->forumTable('sessions') . " WHERE session_id = ? AND session_user_id = ?",
-                [$this->fakeSessionId($userId), $userId]
-            );
-
-            $this->getConnection()->executeStatement(
-                "DELETE FROM " . $this->forumTable('sessions_keys') . " WHERE key_id = MD5(?) AND user_id = ?",
-                [self::FAKE_PHPBB_RAW_KEY_PREFIX . $userId, $userId]
-            );
-        }
-
         new Filesystem()->remove($this->workDir);
         parent::tearDown();
     }
-    //</editor-fold>
 }

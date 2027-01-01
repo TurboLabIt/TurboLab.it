@@ -3,7 +3,6 @@ namespace App\Tests\Editor;
 
 use App\Enum\ArticleFormat;
 use App\Enum\PublishingStatus;
-use App\Security\phpBBCookiesAuthenticator;
 use App\Service\Cms\Article;
 use App\Service\Cms\Badge;
 use App\Service\User;
@@ -11,7 +10,6 @@ use App\Tests\BaseT;
 use DateTimeImmutable;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\DataProvider;
-use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
@@ -24,18 +22,16 @@ use Symfony\Component\Routing\Generator\UrlGeneratorInterface;
  * choices the status menu gets with the article page, who gets the picker and who may move the calendar's articles, what
  * a change answers (StatusBar shows the message, ArticleMeta.update() reads the rest of the JSON), and the refusals: 403
  * for what the user may not do, 400 for a request the menus never send, 412 for a save that would wipe out an edit made
- * elsewhere, which the open page also looks for (article-edit-freshness.js). The planner and the Sentinel behind them have their own tests (ArticlePlannerTest,
- * CommentsTopicModerationBypassTest...).
+ * elsewhere, which the open page also looks for (article-edit-freshness.js). The planner and the Sentinel behind them
+ * have their own tests (ArticlePlannerTest, CommentsTopicModerationBypassTest...).
  *
  * The article is a draft of the tester, a plain registered user, created for each test and deleted after it; the
  * picker's is published, saved so without the planner, in 2006: no list of the latest articles shows it. Nothing here
- * publishes: no e-mail goes out, no comments topic is opened. Logged in through forged phpBB cookies, as in
- * StaffNoAdsTest: a KernelBrowser login doesn't reach the stateless firewall
+ * publishes: no e-mail goes out, no comments topic is opened
  */
 class ArticleEditorMenusTest extends BaseT
 {
-    private const string FIXTURE_TITLE_PREFIX       = 'tli-test-editor-menus-';
-    private const string FAKE_PHPBB_RAW_KEY_PREFIX  = 'tli-test-editor-menus-';
+    private const string FIXTURE_TITLE_PREFIX = 'tli-test-editor-menus-';
 
     // what ArticleMeta.update() reads, besides the "message" of the status bar
     private const array JSON_KEYS = ['message', 'path', 'title', 'strip', 'views', 'commentsNum', 'files', 'tags', 'bios', 'badges'];
@@ -43,8 +39,7 @@ class ArticleEditorMenusTest extends BaseT
     // the published article's date: its seconds are kept by a save that doesn't change the minute
     private const string PUBLISHED_AT = '2006-05-04 03:02:01';
 
-    private array $arrArticleIds    = [];
-    private array $arrForgedUserIds = [];
+    private array $arrArticleIds = [];
 
 
     public static function statusMenuProvider() : array
@@ -62,7 +57,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testTheStatusMenuOffersWhatTheSentinelAllows(int $userId, array $arrExpectedStatuses) : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies($userId);
+        $this->loginBrowserAs($userId);
 
         $url = static::getFactory()->createArticle()->load($articleId)->getUrl();
         static::$client->request('GET', $url);
@@ -84,7 +79,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testTheAuthorChangesTheFormat() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
 
         $json = $this->postOk( $this->changeFormatUrl($articleId, ArticleFormat::NEWS->value) );
         $this->assertStringStartsWith("✅ OK! Formato editoriale modificato correttamente.", $json['message']);
@@ -104,7 +99,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testANumberThatIsNoFormatIsTheClientsMistake(int $format) : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
 
         static::$client->request('POST', $this->changeFormatUrl($articleId, $format));
 
@@ -116,7 +111,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testTheAuthorSetsAndRemovesTheAiBadge() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
 
         $this->assertTheAiMenuAndTheBadgeOnThePage($articleId, false);
 
@@ -149,7 +144,7 @@ class ArticleEditorMenusTest extends BaseT
     {
         $articleId  = $this->createDraftOfTheTester();
         $editorId   = $this->findUserWhoIsNoAdministrator('editor');
-        $this->loginWithForgedPhpBBCookies($editorId);
+        $this->loginBrowserAs($editorId);
 
         $this->postOk( $this->setAiBadgeUrl($articleId), ['aiBadge' => '1'] );
         $this->assertSame([$editorId], $this->storedAiBadgeUserIds($articleId));
@@ -159,7 +154,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testWhoMayNotEditTheArticleGetsNoAiMenu() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies( $this->findRegisteredUserWhoIsNoAuthor() );
+        $this->loginBrowserAs( $this->findRegisteredUserId() );
 
         static::$client->request('POST', $this->setAiBadgeUrl($articleId), ['aiBadge' => '1']);
 
@@ -184,7 +179,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testAValueTheAiMenuNeverSendsIsTheClientsMistake(array $arrParameters) : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
 
         static::$client->request('POST', $this->setAiBadgeUrl($articleId), $arrParameters);
 
@@ -196,7 +191,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testAListWhereOneAiChoiceIsDueIsTheClientsMistake() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
 
         static::$client->request('POST', $this->setAiBadgeUrl($articleId), ['aiBadge' => ['1']]);
 
@@ -220,7 +215,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testTheMenuSetsAStatus(int $userId, int $status) : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies($userId);
+        $this->loginBrowserAs($userId);
 
         $json = $this->postOk( $this->setPublishingStatusUrl($articleId), ['status' => $status] );
         $this->assertStringStartsWith("✅ OK! Stato di pubblicazione modificato correttamente", $json['message']);
@@ -243,7 +238,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testAStatusTheMenuDoesNotOfferIsForbidden(int $userId, int $status) : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies($userId);
+        $this->loginBrowserAs($userId);
 
         static::$client->request('POST', $this->setPublishingStatusUrl($articleId), ['status' => $status]);
 
@@ -266,7 +261,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testAStatusThatIsNoNumberIsTheClientsMistake(array $arrParameters) : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginBrowserAs(User::ID_DEFAULT_ADMIN);
 
         static::$client->request('POST', $this->setPublishingStatusUrl($articleId), $arrParameters);
 
@@ -279,7 +274,7 @@ class ArticleEditorMenusTest extends BaseT
     {
         // status[]=3: Symfony refuses to read a list as one value (a BadRequestException, a RequestExceptionInterface)
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginBrowserAs(User::ID_DEFAULT_ADMIN);
 
         static::$client->request('POST', $this->setPublishingStatusUrl($articleId), ['status' => [PublishingStatus::READY_FOR_REVIEW->value]]);
 
@@ -322,7 +317,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testTheAdministratorGetsTheDateThatOpensThePicker() : void
     {
         $articleId = $this->createPublishedArticleOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginBrowserAs(User::ID_DEFAULT_ADMIN);
 
         $crawler = static::$client->request('GET', static::getFactory()->createArticle()->load($articleId)->getUrl());
         $this->assertSame(Response::HTTP_OK, static::$client->getResponse()->getStatusCode());
@@ -373,7 +368,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testWhoIsNoAdministratorGetsTheDateAsText(string $who) : void
     {
         $articleId = $this->createPublishedArticleOfTheTester();
-        $this->loginWithForgedPhpBBCookies( $this->findUserWhoIsNoAdministrator($who) );
+        $this->loginBrowserAs( $this->findUserWhoIsNoAdministrator($who) );
 
         $crawler = static::$client->request('GET', static::getFactory()->createArticle()->load($articleId)->getUrl());
         $this->assertSame(Response::HTTP_OK, static::$client->getResponse()->getStatusCode());
@@ -391,7 +386,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testTheAdministratorSetsTheDate() : void
     {
         $articleId = $this->createPublishedArticleOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginBrowserAs(User::ID_DEFAULT_ADMIN);
 
         $json = $this->postOk( $this->setPublishedAtUrl($articleId), ['publishedAt' => '2005-06-07T08:09'] );
         $this->assertStringStartsWith("✅ OK! Data di pubblicazione modificata: 07/06/2005 08:09", $json['message']);
@@ -407,7 +402,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testTheSameMinuteKeepsTheStoredSeconds() : void
     {
         $articleId = $this->createPublishedArticleOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginBrowserAs(User::ID_DEFAULT_ADMIN);
 
         $json = $this->postOk( $this->setPublishedAtUrl($articleId), ['publishedAt' => '2006-05-04T03:02'] );
         $this->assertStringStartsWith(
@@ -422,7 +417,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testWhoIsNoAdministratorMayNotSetTheDate(string $who) : void
     {
         $articleId = $this->createPublishedArticleOfTheTester();
-        $this->loginWithForgedPhpBBCookies( $this->findUserWhoIsNoAdministrator($who) );
+        $this->loginBrowserAs( $this->findUserWhoIsNoAdministrator($who) );
 
         static::$client->request('POST', $this->setPublishedAtUrl($articleId), ['publishedAt' => '2005-06-07T08:09']);
 
@@ -434,7 +429,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testTheAdministratorMovesAnArticleOnTheCalendar() : void
     {
         $articleId = $this->createPublishedArticleOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginBrowserAs(User::ID_DEFAULT_ADMIN);
 
         $calendar = static::$client->request('GET', $this->generateUrl('app_calendar'))->filter('#calendar');
         $this->assertSame(Response::HTTP_OK, static::$client->getResponse()->getStatusCode());
@@ -456,7 +451,7 @@ class ArticleEditorMenusTest extends BaseT
     #[DataProvider('noAdministratorProvider')]
     public function testWhoIsNoAdministratorOnlyReadsTheCalendar(string $who) : void
     {
-        $this->loginWithForgedPhpBBCookies( $this->findUserWhoIsNoAdministrator($who) );
+        $this->loginBrowserAs( $this->findUserWhoIsNoAdministrator($who) );
         $this->assertTheCalendarIsReadOnly();
     }
 
@@ -467,7 +462,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testADraftHasNoDateToSet() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginBrowserAs(User::ID_DEFAULT_ADMIN);
 
         static::$client->request('POST', $this->setPublishedAtUrl($articleId), ['publishedAt' => '2005-06-07T08:09']);
 
@@ -496,7 +491,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testAValueThatIsNoDateIsTheClientsMistake(array $arrParameters) : void
     {
         $articleId = $this->createPublishedArticleOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginBrowserAs(User::ID_DEFAULT_ADMIN);
 
         static::$client->request('POST', $this->setPublishedAtUrl($articleId), $arrParameters);
 
@@ -508,7 +503,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testAListWhereOneDateIsDueIsTheClientsMistake() : void
     {
         $articleId = $this->createPublishedArticleOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_DEFAULT_ADMIN);
+        $this->loginBrowserAs(User::ID_DEFAULT_ADMIN);
 
         static::$client->request('POST', $this->setPublishedAtUrl($articleId), ['publishedAt' => ['2005-06-07T08:09']]);
 
@@ -521,7 +516,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testTheEditorsPageCarriesTheRevisionTheServerAnswers() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
 
         $page       = $this->requestTheArticlePage($articleId);
         $article    = $page->filter('article');
@@ -542,7 +537,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testWhoMayNotEditTheArticleGetsNoRevision() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies( $this->findRegisteredUserWhoIsNoAuthor() );
+        $this->loginBrowserAs( $this->findRegisteredUserId() );
 
         $article = $this->requestTheArticlePage($articleId)->filter('article');
         $this->assertNull( $article->attr('data-revision') );
@@ -561,7 +556,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testADeletedArticleHasNoRevision() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
         static::deleteTestArticles(self::FIXTURE_TITLE_PREFIX, [$articleId]);
         // the first request shares this process's entity manager, which still has the article
         static::getEntityManager()->clear();
@@ -591,7 +586,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testTheRevisionFollowsTheStoredTextOnly(string $sqlSet, bool $expectedChange) : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
         $this->saveOk($articleId, '<p>Testo di prova</p>');
 
         $before = $this->askRevision($articleId);
@@ -619,7 +614,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testASaveFromAStalePageIsRefusedAndStoresNothing() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
 
         $pageRevision = $this->saveOk($articleId, '<p>Testo di partenza</p>')['revision'];
         $this->editInTheDatabase($articleId, "body = '<p>Modificato altrove</p>', updated_at = '2020-01-02 03:04:05'");
@@ -648,7 +643,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testEachSaveAnswersTheRevisionForTheNextOne() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
 
         $revision = $this->requestTheArticlePage($articleId)->filter('article')->attr('data-revision');
 
@@ -670,7 +665,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testASaveWithoutRevisionOverwritesAnEditMadeElsewhere() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
 
         $this->saveOk($articleId, '<p>Testo di partenza</p>');
         $this->editInTheDatabase($articleId, "body = '<p>Modificato altrove</p>'");
@@ -685,7 +680,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testASecondTryOfTheSameSaveIsNoEditMadeElsewhere() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
 
         $revision   = $this->askRevision($articleId);
         $first      = $this->saveOk($articleId, '<p>Testo -> salvato</p>', ['revision' => $revision]);
@@ -710,7 +705,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testAValueThatIsNoRevisionSavesNothing(string|array $revision, int $expectedStatusCode) : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
         $storedBefore = $this->storedArticle($articleId);
 
         $this->requestSave($articleId, '<p>Testo</p>', ['revision' => $revision]);
@@ -724,7 +719,7 @@ class ArticleEditorMenusTest extends BaseT
     public function testOnlyASaveAnswersARevision() : void
     {
         $articleId = $this->createDraftOfTheTester();
-        $this->loginWithForgedPhpBBCookies(User::ID_TESTER);
+        $this->loginBrowserAs(User::ID_TESTER);
 
         $arrAnswers = [
             $this->postOk( $this->setAiBadgeUrl($articleId), ['aiBadge' => '1'] ),
@@ -928,7 +923,7 @@ class ArticleEditorMenusTest extends BaseT
     //</editor-fold>
 
 
-    //<editor-fold defaultstate="collapsed" desc="*** 👷 Fixtures: the article, the forged phpBB login ***">
+    //<editor-fold defaultstate="collapsed" desc="*** 👷 Fixtures: the article, the users ***">
     private function createDraftOfTheTester() : int
     {
         $factory = static::getFactory();
@@ -961,135 +956,21 @@ class ArticleEditorMenusTest extends BaseT
     }
 
 
-    // the tester, author of the articles here, or a member of the staff who isn't an administrator, from the copy of the
-    // forum: the groups of App\Entity\PhpBB\User::getRoles(), read as the login reads them
     private function findUserWhoIsNoAdministrator(string $who) : int
     {
-        if( $who === 'author' ) {
-            return User::ID_TESTER;
-        }
-
-        $memberOf = fn(string $groupNames) => "
-            SELECT 1 FROM " . $this->forumTable('user_group') . " AS user_group
-            INNER JOIN " . $this->forumTable('groups') . " AS `groups` ON `groups`.group_id = user_group.group_id
-            WHERE user_group.user_id = users.user_id AND user_group.user_pending = 0 AND `groups`.group_name IN($groupNames)
-        ";
-
-        // user_type 0: a normal user, no founder (3), whom the login takes
-        $userId =
-            $this->getConnection()->fetchOne("
-                SELECT users.user_id FROM " . $this->forumTable('users') . " AS users
-                WHERE
-                    users.user_type = 0 AND
-                    EXISTS(" . $memberOf("'TLI-Staff', 'GLOBAL_MODERATORS'") . ") AND
-                    NOT EXISTS(" . $memberOf("'ADMINISTRATORS'") . ")
-                ORDER BY users.user_id LIMIT 1
-            ");
-
-        if( $userId === false ) {
-            $this->markTestSkipped("The forum has no member of the staff who isn't an administrator");
-        }
-
-        return (int)$userId;
+        return $who === 'author' ? User::ID_TESTER : $this->findEditorId();
     }
-
-
-    // a plain registered user other than the tester: no author of the articles here, no staff
-    private function findRegisteredUserWhoIsNoAuthor() : int
-    {
-        $userId =
-            $this->getConnection()->fetchOne("
-                SELECT users.user_id FROM " . $this->forumTable('users') . " AS users
-                WHERE
-                    users.user_type = 0 AND users.user_id <> ? AND
-                    NOT EXISTS(
-                        SELECT 1 FROM " . $this->forumTable('user_group') . " AS user_group
-                        INNER JOIN " . $this->forumTable('groups') . " AS `groups` ON `groups`.group_id = user_group.group_id
-                        WHERE
-                            user_group.user_id = users.user_id AND
-                            `groups`.group_name IN('ADMINISTRATORS', 'TLI-Staff', 'GLOBAL_MODERATORS')
-                    )
-                ORDER BY users.user_id LIMIT 1
-            ", [User::ID_TESTER]);
-
-        $this->assertNotFalse($userId, "The forum has no registered user other than the tester");
-        return (int)$userId;
-    }
-
-
-    /**
-     * A fresh browser authenticated as $userId. Symfony-side cookie auth (UserRepository::findOneByUserIdAndAutologinKey)
-     * only needs the phpbb_sessions_keys row (key_id = md5 of the raw "k" cookie); the phpbb_sessions row is for
-     * phpBB's own pages
-     */
-    private function loginWithForgedPhpBBCookies(int $userId) : void
-    {
-        static::ensureKernelShutdown();
-        static::$client = static::createClient();
-        static::$client->setServerParameter('HTTP_HOST', $_ENV["APP_SITE_DOMAIN"]);
-        static::$client->setServerParameter('HTTPS', 'https');
-
-        $conn = $this->getConnection();
-
-        $conn->executeStatement(
-            "REPLACE INTO " . $this->forumTable('sessions') . "
-                (session_id, session_user_id, session_last_visit, session_start, session_time,
-                 session_ip, session_browser, session_forwarded_for, session_page, session_autologin)
-            VALUES (?, ?, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), '127.0.0.1', 'phpunit', '', 'index.php', 1)",
-            [$this->fakeSessionId($userId), $userId]
-        );
-
-        $conn->executeStatement(
-            "REPLACE INTO " . $this->forumTable('sessions_keys') . " (key_id, user_id, last_ip, last_login)
-            VALUES (MD5(?), ?, '127.0.0.1', UNIX_TIMESTAMP())",
-            [self::FAKE_PHPBB_RAW_KEY_PREFIX . $userId, $userId]
-        );
-
-        $this->arrForgedUserIds[] = $userId;
-
-        $cookieBasename = phpBBCookiesAuthenticator::COOKIE_BASENAME_PHPBB;
-        $cookieJar      = static::$client->getCookieJar();
-        $cookieJar->set( new Cookie($cookieBasename . 'u',   (string)$userId) );
-        $cookieJar->set( new Cookie($cookieBasename . 'sid', $this->fakeSessionId($userId)) );
-        $cookieJar->set( new Cookie($cookieBasename . 'k',   self::FAKE_PHPBB_RAW_KEY_PREFIX . $userId) );
-    }
-
-
-    // any 32-char id works: the Symfony-side lookup only joins sessions + sessions_keys by exact value
-    private function fakeSessionId(int $userId) : string { return md5(self::class . $userId); }
 
 
     #[\Override]
     protected function tearDown() : void
     {
-        $conn = $this->getConnection();
-
         // with their junctions and search documents; a run stopped half-way is swept by title
         static::deleteTestArticles(self::FIXTURE_TITLE_PREFIX, $this->arrArticleIds);
-
-        foreach($this->arrForgedUserIds as $userId) {
-
-            $conn->executeStatement(
-                "DELETE FROM " . $this->forumTable('sessions') . " WHERE session_id = ? AND session_user_id = ?",
-                [$this->fakeSessionId($userId), $userId]
-            );
-
-            $conn->executeStatement(
-                "DELETE FROM " . $this->forumTable('sessions_keys') . " WHERE key_id = MD5(?) AND user_id = ?",
-                [self::FAKE_PHPBB_RAW_KEY_PREFIX . $userId, $userId]
-            );
-        }
-
         parent::tearDown();
     }
 
 
     private function getConnection() : Connection { return static::getEntityManager()->getConnection(); }
-
-
-    private function forumTable(string $tableName) : string
-    {
-        return $_ENV["APP_FORUM_DB_NAME"] . ".phpbb_" . $tableName;
-    }
     //</editor-fold>
 }

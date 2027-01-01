@@ -6,6 +6,7 @@ use Error;
 use Exception;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\Exception\BadRequestHttpException;
 use Symfony\Component\Routing\Attribute\Route;
 
 
@@ -59,6 +60,11 @@ class ArticleEditAuthors extends ArticleEditBaseController
             $arrPreviousAuthors = $this->articleEditor->getAuthors();
             $arrAuthorIds       = $this->request->request->all('authors');
             $authors            = $this->factory->createUserCollection()->load($arrAuthorIds);
+
+            // as the window does: without authors, only the staff could still edit the article
+            if( $authors->count() === 0 ) {
+                throw new BadRequestHttpException("L'articolo deve avere almeno 1 autore");
+            }
 
             $currentUserAsAuthor = $this->sentinel->getCurrentUserAsAuthor();
 

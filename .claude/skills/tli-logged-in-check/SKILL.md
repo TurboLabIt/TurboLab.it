@@ -11,10 +11,9 @@ description: >-
 
 # Checking a page as a given user
 
-This skill is for looking by hand, on a dev copy, at what a logged-in person actually gets. In a test,
-`loginAsSystem()` and `loginAs()` of `tests/BaseT.php` log in at the service layer only: a page opened after them is
-anonymous. A test that opens a page as somebody forges the phpBB cookies, like
-`tests/Editor/ArticleEditorMenusTest.php`.
+This skill is for looking by hand, on a dev copy, at what a logged-in person actually gets. A test opens a page as
+somebody with `loginBrowserAs($userId)` of `tests/BaseT.php`; its `loginAsSystem()` and `loginAs()` log in at the
+service layer only: a page opened after them is anonymous.
 
 **Dev copies only.** Nothing here is for production: there, the only session is the user's own login, through
 the `tli-issue` skill's `forum.py`, and only for what the user asked.
@@ -54,7 +53,9 @@ are in `scripts/dev-copy.php`, which every dev-copy helper requires (`stored-bod
 `tli-unlinked-downloads` skill too): a new one starts from there, not from a copy of it.
 
 If the check is about the login itself (the form, a wrong password, the cookies), use the real thing instead:
-`forum.py login --site dev0`, in the `tli-issue` skill.
+`forum.py login --site dev0`, in the `tli-issue` skill. When the account's password isn't known, `docs/server-dev.md`
+("Prove sui dati") tells how to give it a temporary one: the original hash waits in a private file, deleted only after
+checking that it is back in place.
 
 ## 3. Look
 

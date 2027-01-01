@@ -4,26 +4,21 @@ namespace App\Tests\Security;
 use App\Controller\BaseController;
 use App\Controller\Editor\ArticleNewController;
 use App\Enum\ArticleFormat;
-use App\Security\phpBBCookiesAuthenticator;
 use App\Service\Cms\Article;
 use App\Service\Cms\Tag;
 use App\Service\User;
 use App\Tests\BaseT;
 use Doctrine\DBAL\Connection;
 use PHPUnit\Framework\Attributes\TestWith;
-use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\HttpFoundation\Response;
 
 
 class ArticleNewSponsorFormatTest extends BaseT
 {
-    private const string TITLE_PREFIX       = 'Test anti-regressione formato sponsor numero 42';
-    private const string FAKE_PHPBB_SID     = '42a1c0de00000000000000000000cafe';
-    private const string FAKE_PHPBB_RAW_KEY = 'sponsor-42-regression-autologin!';
+    private const string TITLE_PREFIX = 'Test anti-regressione formato sponsor numero 42';
 
     private array $arrCreatedArticleIds = [];
-    private array $arrForgedUserIds     = [];
 
 
     public function testNonEditorCannotUseTheSponsorPseudoFormat() : void
@@ -153,51 +148,18 @@ class ArticleNewSponsorFormatTest extends BaseT
     }
 
 
-    //<editor-fold defaultstate="collapsed" desc="*** 👷 Fixtures: forged phpBB login + form submit ***">
-    /**
-     * Boots a browser authenticated as $userId via forged phpBB cookies and returns the /scrivi crawler.
-     * Symfony-side cookie auth (UserRepository::findOneByUserIdAndAutologinKey) only needs the phpbb_sessions_keys
-     * row (key_id = md5 of the raw "k" cookie; the phpbb_sessions row is for phpBB's own pages), so no real phpBB
-     * login is involved.
-     */
+    //<editor-fold defaultstate="collapsed" desc="*** 👷 Fixtures: login + form submit ***">
     private function loginAndOpenTheNewArticlePage(int $userId) : Crawler
     {
-        static::ensureKernelShutdown();
-        static::$client = static::createClient();
-        static::$client->setServerParameter('HTTP_HOST', $_ENV["APP_SITE_DOMAIN"]);
-        static::$client->setServerParameter('HTTPS', 'https');
-
-        $conn = $this->getConnection();
-
-        $conn->executeStatement(
-            "REPLACE INTO " . $this->forumTable('sessions') . "
-                (session_id, session_user_id, session_last_visit, session_start, session_time,
-                 session_ip, session_browser, session_forwarded_for, session_page, session_autologin)
-            VALUES (?, ?, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), '127.0.0.1', 'phpunit', '', 'index.php', 1)",
-            [self::FAKE_PHPBB_SID, $userId]
-        );
-
-        $conn->executeStatement(
-            "REPLACE INTO " . $this->forumTable('sessions_keys') . " (key_id, user_id, last_ip, last_login)
-            VALUES (MD5(?), ?, '127.0.0.1', UNIX_TIMESTAMP())",
-            [self::FAKE_PHPBB_RAW_KEY, $userId]
-        );
-
-        $this->arrForgedUserIds[] = $userId;
-
-        $cookieBasename = phpBBCookiesAuthenticator::COOKIE_BASENAME_PHPBB;
-        $cookieJar      = static::$client->getCookieJar();
-        $cookieJar->set( new Cookie($cookieBasename . 'u',   (string)$userId) );
-        $cookieJar->set( new Cookie($cookieBasename . 'sid', self::FAKE_PHPBB_SID) );
-        $cookieJar->set( new Cookie($cookieBasename . 'k',   self::FAKE_PHPBB_RAW_KEY) );
+        $this->loginBrowserAs($userId);
 
         $crawler = static::$client->request('GET', '/scrivi');
-        $this->assertResponseIsSuccessful("GET /scrivi failed for the forged login of user $userId");
+        $this->assertResponseIsSuccessful("GET /scrivi failed for user $userId");
 
         $this->assertCount(
             1, $crawler->filter('input[name="' . BaseController::CSRF_TOKEN_PARAM_NAME . '"]'),
-            "The new-article form is not on /scrivi: the forged phpBB cookie login of user $userId did not " .
-            "authenticate (the logged-out template was rendered instead)"
+            "The new-article form is not on /scrivi: the login of user $userId did not authenticate (the logged-out " .
+            "template was rendered instead)"
         );
 
         return $crawler;
@@ -259,35 +221,13 @@ class ArticleNewSponsorFormatTest extends BaseT
     #[\Override]
     protected function tearDown() : void
     {
-        $conn = $this->getConnection();
-
         // with their junctions and search documents. A FAILED run can create an article before the failing assertion
         // (e.g. a POST that should have been rejected goes through instead): swept by title so red runs don't leak rows
         static::deleteTestArticles(self::TITLE_PREFIX, $this->arrCreatedArticleIds);
-
-        foreach($this->arrForgedUserIds as $userId) {
-
-            $conn->executeStatement(
-                "DELETE FROM " . $this->forumTable('sessions') . " WHERE session_id = ? AND session_user_id = ?",
-                [self::FAKE_PHPBB_SID, $userId]
-            );
-
-            $conn->executeStatement(
-                "DELETE FROM " . $this->forumTable('sessions_keys') . " WHERE key_id = MD5(?) AND user_id = ?",
-                [self::FAKE_PHPBB_RAW_KEY, $userId]
-            );
-        }
-
         parent::tearDown();
     }
 
 
     private function getConnection() : Connection { return static::getEntityManager()->getConnection(); }
-
-
-    private function forumTable(string $tableName) : string
-    {
-        return $_ENV["APP_FORUM_DB_NAME"] . ".phpbb_" . $tableName;
-    }
     //</editor-fold>
 }

@@ -4,11 +4,9 @@ namespace App\Tests\Security;
 use App\Controller\BaseController;
 use App\Controller\Editor\ArticleNewController;
 use App\Enum\ArticleFormat;
-use App\Security\phpBBCookiesAuthenticator;
 use App\Service\User;
 use App\Tests\BaseT;
 use Doctrine\DBAL\Connection;
-use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\HttpFoundation\Response;
 
 
@@ -24,7 +22,7 @@ use Symfony\Component\HttpFoundation\Response;
  * the POST erased the very token it was about to validate ➡ 403. Founders (user_type = 3, i.e. Zane) derive the
  * same roles on both paths, so the bug was invisible to them. Fix: `stateless: true` on the firewall.
  *
- * This test drives the real HTTP flow (forged phpBB session cookies, like a real browser) as a GROUP-privileged
+ * This test drives the real HTTP flow (phpBB login cookies, like a real browser) as a GROUP-privileged
  * non-founder — the exact class of user that was broken — and pins both properties:
  *
  *   - a POST with a tampered token ➡ 403 ........ the CSRF check is ON (finding #17 stays fixed);
@@ -38,15 +36,11 @@ use Symfony\Component\HttpFoundation\Response;
  * roles diverging again between login-time and refresh-time hydration). A non-403 on the tampered-token POST
  * means someone disabled validateCsrfToken() again.
  *
- * The group membership for SYSTEM, the phpBB session rows and the created draft are temporary and removed in
- * tearDown().
+ * The group membership for SYSTEM, its login and the created draft are temporary and removed in tearDown().
  */
 class ArticleNewCsrfTest extends BaseT
 {
-    // any 32-char id works: the Symfony-side lookup only joins sessions + sessions_keys by exact value
-    private const string FAKE_PHPBB_SID     = 'c1aade5600000000000000000000cafe';
-    private const string FAKE_PHPBB_RAW_KEY = 'csrf-56-regression-autologin-key';
-    private const string STAFF_GROUP_NAME   = 'ADMINISTRATORS';
+    private const string STAFF_GROUP_NAME = 'ADMINISTRATORS';
 
     private bool $groupMembershipAdded  = false;
     private ?int $createdArticleId      = null;
@@ -54,17 +48,17 @@ class ArticleNewCsrfTest extends BaseT
 
     public function testGroupStaffCanPassCsrfOnNewArticleSubmit() : void
     {
-        $this->createBrowserWithForgedPhpBBLogin();
+        $this->loginAsNonFounderStaff();
 
         // 1️⃣ GET /scrivi as the staff member: must render the new-article form with the CSRF token
         $crawler = static::$client->request('GET', '/scrivi');
-        $this->assertResponseIsSuccessful('GET /scrivi failed for the forged staff login');
+        $this->assertResponseIsSuccessful('GET /scrivi failed for the staff login');
 
         $tokenInput = $crawler->filter('input[name="' . BaseController::CSRF_TOKEN_PARAM_NAME . '"]');
         $this->assertCount(
             1, $tokenInput,
-            'The new-article form (with its CSRF hidden input) is not on /scrivi — the forged phpBB ' .
-            'cookie login did not authenticate: the logged-out template was rendered instead'
+            'The new-article form (with its CSRF hidden input) is not on /scrivi — the login did not ' .
+            'authenticate: the logged-out template was rendered instead'
         );
         $csrfToken = $tokenInput->attr('value');
         $this->assertNotEmpty($csrfToken);
@@ -110,19 +104,14 @@ class ArticleNewCsrfTest extends BaseT
     }
 
 
-    //<editor-fold defaultstate="collapsed" desc="*** 👷 Fixtures: forged phpBB login for a non-founder staff member ***">
+    //<editor-fold defaultstate="collapsed" desc="*** 👷 Fixtures: a non-founder staff member ***">
     /**
-     * Boots a browser authenticated as SYSTEM via forged phpBB cookies, with SYSTEM temporarily promoted to
-     * ADMINISTRATORS: a group-privileged NON-founder — the user class broken by issue #56. Symfony-side cookie
-     * auth (UserRepository::findOneByUserIdAndAutologinKey) only needs the phpbb_sessions_keys row (key_id = md5 of
-     * the raw "k" cookie; the phpbb_sessions row is for phpBB's own pages), so no real phpBB login is involved.
+     * A browser logged in as SYSTEM, temporarily promoted to ADMINISTRATORS: a group-privileged NON-founder, the user
+     * class broken by issue #56.
      */
-    private function createBrowserWithForgedPhpBBLogin() : void
+    private function loginAsNonFounderStaff() : void
     {
-        static::ensureKernelShutdown();
-        static::$client = static::createClient();
-        static::$client->setServerParameter('HTTP_HOST', $_ENV["APP_SITE_DOMAIN"]);
-        static::$client->setServerParameter('HTTPS', 'https');
+        $this->loginBrowserAs(User::ID_SYSTEM);
 
         $conn = $this->getConnection();
 
@@ -145,26 +134,6 @@ class ArticleNewCsrfTest extends BaseT
 
             $this->groupMembershipAdded = true;
         }
-
-        $conn->executeStatement(
-            "REPLACE INTO " . $this->forumTable('sessions') . "
-                (session_id, session_user_id, session_last_visit, session_start, session_time,
-                 session_ip, session_browser, session_forwarded_for, session_page, session_autologin)
-            VALUES (?, ?, UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), UNIX_TIMESTAMP(), '127.0.0.1', 'phpunit', '', 'index.php', 1)",
-            [self::FAKE_PHPBB_SID, User::ID_SYSTEM]
-        );
-
-        $conn->executeStatement(
-            "REPLACE INTO " . $this->forumTable('sessions_keys') . " (key_id, user_id, last_ip, last_login)
-            VALUES (MD5(?), ?, '127.0.0.1', UNIX_TIMESTAMP())",
-            [self::FAKE_PHPBB_RAW_KEY, User::ID_SYSTEM]
-        );
-
-        $cookieBasename = phpBBCookiesAuthenticator::COOKIE_BASENAME_PHPBB;
-        $cookieJar      = static::$client->getCookieJar();
-        $cookieJar->set( new Cookie($cookieBasename . 'u',   (string)User::ID_SYSTEM) );
-        $cookieJar->set( new Cookie($cookieBasename . 'sid', self::FAKE_PHPBB_SID) );
-        $cookieJar->set( new Cookie($cookieBasename . 'k',   self::FAKE_PHPBB_RAW_KEY) );
     }
 
 
@@ -187,14 +156,6 @@ class ArticleNewCsrfTest extends BaseT
         // with their junctions and search documents. A FAILED run can create a draft before the failing assertion
         // (e.g. a POST that should have been rejected goes through instead): swept by title so red runs don't leak rows
         static::deleteTestArticles('Test anti-regressione CSRF numero 56', array_filter([$this->createdArticleId]));
-
-        $conn->executeStatement(
-            "DELETE FROM " . $this->forumTable('sessions') . " WHERE session_id = ?", [self::FAKE_PHPBB_SID]
-        );
-
-        $conn->executeStatement(
-            "DELETE FROM " . $this->forumTable('sessions_keys') . " WHERE key_id = MD5(?)", [self::FAKE_PHPBB_RAW_KEY]
-        );
 
         if( $this->groupMembershipAdded ) {
 

@@ -127,7 +127,7 @@ Cosa c'è in ogni cartella:
 ### Scrivere un test
 
 - **`static::getFactory()` e gli altri metodi con un tipo di BaseT**, mai `getService(Factory::class)`: PHPStan lo vede come `?object` e smette di controllare
-- **`loginAsSystem()` e `loginAs($userId)` valgono solo per i servizi.** Una pagina riconosce l'utente dai cookie di phpBB: [ArticleEditorMenusTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Editor/ArticleEditorMenusTest.php) mostra come prepararli
+- **`loginAsSystem()` e `loginAs($userId)` valgono solo per i servizi.** Una pagina riconosce l'utente dai cookie di phpBB: li prepara `$this->loginBrowserAs($userId)`, e poi ogni `static::$client->request()` è sua. Non `browse()` e `fetchHtml()`, che riavviano il browser e perdono i cookie. Per gli endpoint dell'editor c'è già una classe base, [EditorEndpointBaseT.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Editor/EditorEndpointBaseT.php)
 - **Il client dei test non segue i redirect**: uno previsto si controlla con `expectRedirect()`
 - **Il client dei test non passa da nginx.** Quello che fanno nginx o le *special page* si prova con richieste HTTP vere al sito; se il sito non risponde, il test si salta da solo
 - **L'ora si sposta con `mockTime()`** (`ClockSensitiveTrait`), anche per il "now" del test: [dev-snippet.md](https://github.com/TurboLabIt/TurboLab.it/blob/main/docs/dev-snippet.md). In un anno lontano (2036 in [ArticlePlannerTest.php](https://github.com/TurboLabIt/TurboLab.it/blob/main/tests/Editor/ArticlePlannerTest.php)) i dati veri non interferiscono. ⚠️ Il `NOW()` di MySQL non la segue

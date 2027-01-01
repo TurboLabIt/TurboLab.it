@@ -4,6 +4,7 @@ namespace App\Tests;
 use App\Entity\Cms\Article as ArticleEntity;
 use App\Enum\ArticleFormat;
 use App\Enum\PublishingStatus;
+use App\Security\phpBBCookiesAuthenticator;
 use App\Service\Cms\Article;
 use App\Service\Cms\ArticleEditor;
 use App\Service\Cms\ArticleUrlGenerator;
@@ -24,6 +25,7 @@ use Doctrine\ORM\EntityManagerInterface;
 use Meilisearch\Bundle\SearchManagerInterface;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
+use Symfony\Component\BrowserKit\Cookie;
 use Symfony\Component\DomCrawler\Crawler;
 use Symfony\Component\DomCrawler\Form;
 use Symfony\Component\HttpFoundation\Request;
@@ -46,10 +48,13 @@ abstract class BaseT extends WebTestCase
     protected static ?KernelBrowser $client = null;
     protected static ?Crawler $crawler;
 
+    private array $arrLoginKeyIds = [];
+
 
     #[\Override]
     protected function tearDown() : void
     {
+        $this->deleteLoginKeys();
         self::ensureKernelShutdown();
         static::$crawler = null;
     }
@@ -80,18 +85,24 @@ abstract class BaseT extends WebTestCase
     protected static function loginAsSystem() : void { static::loginAs(User::ID_SYSTEM); }
 
 
-    /** for the service layer only: a page is reached through the phpBB cookies (the tli-logged-in-check skill) */
+    /** for the service layer only: a page is opened as somebody with loginBrowserAs() */
     protected static function loginAs(int $userId) : void
     {
-        // Force a freshly-booted kernel: between tests, tearDown() shuts the kernel down while
-        // static::$client retains a stale reference, and loginUser() would throw on getContainer().
+        self::createFreshClient();
+
+        $userEntity = static::getEntityManager()->find(UserEntity::class, $userId);
+        static::$client->loginUser($userEntity, 'tli_phpbb_cookies');
+    }
+
+
+    // Force a freshly-booted kernel: between tests, tearDown() shuts the kernel down while
+    // static::$client retains a stale reference, and loginUser() would throw on getContainer().
+    private static function createFreshClient() : void
+    {
         static::ensureKernelShutdown();
         static::$client = static::createClient();
         static::$client->setServerParameter('HTTP_HOST', $_ENV["APP_SITE_DOMAIN"]);
         static::$client->setServerParameter('HTTPS', 'https');
-
-        $userEntity = static::getEntityManager()->find(UserEntity::class, $userId);
-        static::$client->loginUser($userEntity, 'tli_phpbb_cookies');
     }
 
     protected static function getMailer() : Mailer { return static::getService(Mailer::class); }
@@ -153,6 +164,95 @@ abstract class BaseT extends WebTestCase
     {
         return static::getFactory()->createFile()->load($fileId);
     }
+    //</editor-fold>
+
+
+    //<editor-fold defaultstate="collapsed" desc="*** 🔑 A page as a given user ***">
+    /**
+     * A fresh browser logged in as $userId: static::$client->request() then opens a page, or calls an endpoint, as them.
+     * browse() doesn't, nor does whatever calls it (fetchHtml(), fetchDomNode()...): it restarts the client, which
+     * drops the cookies
+     */
+    protected function loginBrowserAs(int $userId) : void
+    {
+        self::createFreshClient();
+        $this->setLoginCookies($userId);
+    }
+
+
+    /**
+     * The cookies of a phpBB "remember me" login, for the current client: the stateless firewall reads the user from
+     * them at each request (docs/users.md). The key is a real one, in phpBB's table until tearDown(); the "sid" must be
+     * there, but its value is never looked up
+     */
+    protected function setLoginCookies(int $userId) : void
+    {
+        $rawKey                 = bin2hex(random_bytes(16));
+        $this->arrLoginKeyIds[] = md5($rawKey);
+
+        static::getEntityManager()->getConnection()->executeStatement("
+            INSERT INTO " . self::getForumTableName('sessions_keys') . " (key_id, user_id, last_ip, last_login)
+            VALUES (?, ?, '127.0.0.1', UNIX_TIMESTAMP())
+        ", [md5($rawKey), $userId]);
+
+        $cookieJar = static::$client->getCookieJar();
+        foreach(['u' => (string)$userId, 'k' => $rawKey, 'sid' => md5($rawKey)] as $name => $value) {
+            $cookieJar->set( new Cookie(phpBBCookiesAuthenticator::COOKIE_BASENAME_PHPBB . $name, $value) );
+        }
+    }
+
+
+    private function deleteLoginKeys() : void
+    {
+        if( empty($this->arrLoginKeyIds) ) {
+            return;
+        }
+
+        static::getEntityManager()->getConnection()->executeStatement(
+            "DELETE FROM " . self::getForumTableName('sessions_keys') . " WHERE key_id IN (?)",
+            [$this->arrLoginKeyIds], [ArrayParameterType::STRING]
+        );
+
+        $this->arrLoginKeyIds = [];
+    }
+
+
+    /** a member of the staff who is no administrator, from the copy of the forum */
+    protected function findEditorId() : int { return $this->findUserIdByStaffMembership(true); }
+
+    /** a plain registered user, no staff, other than the tester: the author of nothing the tests create */
+    protected function findRegisteredUserId() : int { return $this->findUserIdByStaffMembership(false); }
+
+
+    // the groups of App\Entity\PhpBB\User::getRoles(), read as the login reads them
+    private function findUserIdByStaffMembership(bool $isEditor) : int
+    {
+        $memberOf = fn(string $groupNames) => "
+            SELECT 1 FROM " . self::getForumTableName('user_group') . " AS user_group
+            INNER JOIN " . self::getForumTableName('groups') . " AS `groups` ON `groups`.group_id = user_group.group_id
+            WHERE user_group.user_id = users.user_id AND user_group.user_pending = 0 AND `groups`.group_name IN($groupNames)
+        ";
+
+        // user_type 0: a normal user, whom the login takes. A founder (3) is an administrator whatever the groups
+        $userId =
+            static::getEntityManager()->getConnection()->fetchOne("
+                SELECT users.user_id FROM " . self::getForumTableName('users') . " AS users
+                WHERE
+                    users.user_type = 0 AND users.user_id <> ? AND
+                    " . ($isEditor ? "" : "NOT ") . "EXISTS(" . $memberOf("'TLI-Staff', 'GLOBAL_MODERATORS'") . ") AND
+                    NOT EXISTS(" . $memberOf("'ADMINISTRATORS'") . ")
+                ORDER BY users.user_id LIMIT 1
+            ", [User::ID_TESTER]);
+
+        if( $userId === false ) {
+            $this->markTestSkipped("The forum has no " . ($isEditor ? "editor who is no administrator" : "plain registered user"));
+        }
+
+        return (int)$userId;
+    }
+
+
+    private static function getForumTableName(string $table) : string { return $_ENV["APP_FORUM_DB_NAME"] . ".phpbb_$table"; }
     //</editor-fold>
 
 
