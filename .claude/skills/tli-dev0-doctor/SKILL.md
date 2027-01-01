@@ -41,7 +41,7 @@ running, disk, and whether forum e-mail is off.
 | "Call to undefined method Twig\Extension\…" in the tests, after a Symfony or Twig update | Templates compiled on the old version, still in that environment's cache | `php bin/console cache:clear --env=test --no-optional-warmers` |
 | The smoke tests fail right after the production database was imported | The data: no nightly job runs on a dev box, so what production heals at night stays broken here | Look at the data before the code: "Quando un test fallisce" in `docs/server-dev.md` |
 | A fix behind `$this->cache->get()` doesn't show | `cache:clear` doesn't empty `cache.app` | `php bin/console cache:pool:clear cache.app` ("Cached response" in `docs/dev-snippet.md`) |
-| Some images answer 500 through nginx, after tests run one by one with `php bin/phpunit` | The test created their cache folder as the developer, and PHP-FPM (`www-data`) can't write in it. `scripts/test-runner.sh` resets the permissions at the end, a single test doesn't | `chmod -R ugo+rwX var/uploaded-assets/images/cache` |
+| Some images answer 500 through nginx, after tests run one by one with `php bin/phpunit` | The test created their folder as the developer, and PHP-FPM (`www-data`) can't write in it. New folders take the web server's group only while `var/uploaded-assets/images/cache` has its setgid bit, which `scripts/cache-clear.sh` sets: a cache folder made any other way lacks it | `D=var/uploaded-assets/images/cache; sudo chgrp -R www-data $D && sudo find $D -type d -exec chmod g+rwxs {} +` |
 | Every page fails after a build or an update | `vendor/` or `public/build` is missing or half-made | The doctor says which. `vendor/`: the `tli-deps` skill. Assets: `yarn dev` |
 
 ## Before measuring or testing anything

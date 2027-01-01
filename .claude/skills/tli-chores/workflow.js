@@ -49,6 +49,9 @@ Rules of the run:
 - Don't start scripts/cache-clear.sh, scripts/test-runner.sh, a deploy, a composer or yarn command that writes, or a
   build, unless your lane says so. PHPUnit on the files that cover your change is fine; split a long list of test files
   in groups that don't depend on each other and run two or three at once, no more: the box is small.
+- Never write a unit test, in any repository: the maintainer's rule for these runs. A fix that deserves a test gets a functional one, which
+  goes in where a user, the cron or a reader goes in; where that can't be done, prove the fix by hand, old code against
+  new, and say so in the report.
 - No SSH to production, no request to it but reading a public page; nothing posted on the forum, on GitHub or on a
   social network; no e-mail.
 - Stop at ${A.stop}: check \`date +%s\` now and then. Before that time everything you touched must be finished or put back as
@@ -358,7 +361,8 @@ If you are in doubt, object: the lead can only judge what you name.`
           key: `private-${id}-outsider`,
           brief: `You are the last reader of a text before it is pushed to a public repository. Read it as four people would: somebody
 who wants to break into the site or its servers; a journalist or a competitor; a sponsor or a partner of the site; a person
-it talks about. What does each of them learn that the maintainer wouldn't tell them?
+it talks about. What does each of them learn that the maintainer wouldn't tell them? Read the commit messages as
+closely as the diffs: they are published too.
 
 ${what}`,
         },
