@@ -32,6 +32,10 @@ Il gateway-2 si connette infine al server che eroga l'istanza di test del sito (
 
 Su tale server è attivo l'[autodeploy di Webstackup](https://github.com/TurboLabIt/webstackup/blob/master/script/php-pages/readme.md#how-to-autodeploy) che esegue automaticamente [deploy.sh](https://github.com/TurboLabIt/TurboLab.it/blob/main/scripts/deploy.sh) a ogni push sul branch `main`.
 
+Il deploy è completo, come in produzione: installa le dipendenze, esegue le migrazioni e ricostruisce gli asset. Con `fast` salterebbe tutti e tre, e staging mostrerebbe il codice nuovo sopra dipendenze e asset vecchi: un build rotto si scoprirebbe solo in produzione.
+
+Un push che arriva durante un deploy aspetta che finisca e viene pubblicato subito dopo (`flock`, in [config/custom/staging/cron](https://github.com/TurboLabIt/TurboLab.it/blob/main/config/custom/staging/cron)). ⚠️ Quando il deploy modifica `scripts/script_begin.sh` si ferma subito dopo il `git pull`, con `The deploy script or script_begin.sh has been updated by the pull! Please run it again!`: riparte al push successivo, oppure a mano.
+
 
 ## Attivazione server finale di staging
 
